@@ -4,7 +4,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CurrentUser } from "../src/lib/current-user";
 import type { Db } from "../src/lib/db/client";
 import { funds, operations } from "../src/lib/db/schema";
-import { addUser, testDb } from "./support/db";
+import { addLiveFund, addUser, testDb } from "./support/db";
 
 // The routes as the server runs them, with the session and the database standing in.
 const state = vi.hoisted(() => ({ user: null as CurrentUser | null, db: null as unknown }));
@@ -43,6 +43,8 @@ beforeAll(async () => {
     .values({ name: "Draft", agreedExpense: "x", weeklyFee: 1n, weeklyCap: 1n, balanceCap: 1n, creatorId: ana.id, inviteCode: "draft-code" })
     .returning();
   draftId = draft!.id;
+  // Ana is in the live fund at FUND; Juan isn't.
+  await addLiveFund(db, { creatorId: ana.id, address: FUND, members: [ana.id] });
   ({ POST: record } = await import("../src/app/api/operations/route"));
   ({ POST: finish } = await import("../src/app/api/operations/done/route"));
 });
@@ -100,6 +102,18 @@ describe("POST /api/operations", () => {
   it("keeps a key change, with no fund: it swaps the passkey of the member's own account (spec, 9.5)", async () => {
     expect((await record(post("/api/operations", { userOpHash: OP, kind: "key-change" }))).status).toBe(200);
     expect(await db.select().from(operations)).toMatchObject([{ userOpHash: OP, userId: ana.id, kind: "key-change", fund: null, success: null }]);
+  });
+
+  it("keeps an operation in a fund only from one of its members, as the bundler sponsors it only for them", async () => {
+    state.user = juan;
+    const response = await record(post("/api/operations", { userOpHash: OP, kind: "vote", fund: FUND }));
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({ error: "No encontramos ese fondo." });
+    // Nor in an address that is no live fund, for anyone.
+    state.user = ana;
+    const nowhere = getAddress("0x00000000000000000000000000000000000f00d2");
+    expect((await record(post("/api/operations", { userOpHash: OP, kind: "contribute", fund: nowhere, amount: "1", token: "currency" }))).status).toBe(404);
+    expect(await db.select().from(operations)).toEqual([]);
   });
 
   it("keeps the draft a create-fund deploys, only if it is the caller's", async () => {

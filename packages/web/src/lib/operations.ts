@@ -1,7 +1,7 @@
 import { and, desc, eq, gt, isNull, max } from "drizzle-orm";
 import type { Address, Hash } from "viem";
 import type { Db } from "./db/client";
-import { funds, operations } from "./db/schema";
+import { funds, memberships, operations } from "./db/schema";
 
 /** Which of a fund's two tokens an operation moves: its currency, or the dollar it also takes (whatever they are). */
 export type OperationToken = "currency" | "dollar";
@@ -72,6 +72,19 @@ export async function ownsDraft(db: Db, userId: string, draftId: string): Promis
     .from(funds)
     .where(and(eq(funds.id, draftId), eq(funds.creatorId, userId)));
   return draft !== undefined;
+}
+
+/**
+ * Whether this person is a member of the live fund at `fund`: only they can say an operation is in it, as /api/bundler
+ * sponsors one only for them.
+ */
+export async function inLiveFund(db: Db, userId: string, fund: Address): Promise<boolean> {
+  const [row] = await db
+    .select({ id: funds.id })
+    .from(funds)
+    .innerJoin(memberships, eq(memberships.fundId, funds.id))
+    .where(and(eq(funds.address, fund), eq(funds.status, "live"), eq(memberships.userId, userId)));
+  return row !== undefined;
 }
 
 /**

@@ -6,7 +6,7 @@ import { type Db, getDb } from "../../../lib/db/client";
 import { draftCountryOf, fundCountryOf } from "../../../lib/fund-country";
 import { jsonError, readJson } from "../../../lib/http";
 import { messagesOf } from "../../../lib/i18n/request";
-import { operationToken, ownsDraft, recordOperation } from "../../../lib/operations";
+import { inLiveFund, operationToken, ownsDraft, recordOperation } from "../../../lib/operations";
 import { addressSchema, hashSchema } from "../../../lib/schemas";
 
 const Operation = z
@@ -51,6 +51,8 @@ export async function POST(request: Request) {
   if (rest.draftId !== undefined && !(await ownsDraft(db, user.id, rest.draftId))) {
     return jsonError(403, messagesOf(request, await countryOf(db, rest)).errors.notYourDraft);
   }
+  // Someone outside the fund is answered as for a fund that isn't there, in the request's country, as the expenses' route does.
+  if (rest.fund !== undefined && !(await inLiveFund(db, user.id, rest.fund))) return jsonError(404, messagesOf(request).errors.fundNotFound);
   await recordOperation(db, user.id, {
     ...rest,
     amount: amount === undefined ? undefined : BigInt(amount),
