@@ -1,6 +1,6 @@
 import { type Address, type Hex, type Log, encodeFunctionData, formatUnits, isAddressEqual, parseAbi, parseEventLogs } from "viem";
-import { AGENT_ADDRESS, CELO_CHAIN_ID, FEE_RECIPIENT, FUND_FACTORY, FUND_FACTORY_V2, IDENTITY_REGISTRY, WARS } from "./chain";
-import { FEE_BPS, currencyOf } from "./currencies";
+import { AGENT_ADDRESS, CELO_CHAIN_ID, FEE_RECIPIENT, FUND_FACTORY, FUND_FACTORY_V2, IDENTITY_REGISTRY } from "./chain";
+import { CURRENCIES, FEE_BPS } from "./currencies";
 import { LIMITS } from "./limits";
 
 export const identityRegistryAbi = parseAbi([
@@ -36,28 +36,34 @@ function amount(value: bigint, decimals: number): string {
 
 /** The ERC-8004 registration file (registration-v1): who the agent is, what it does and its limits. */
 export function agentRegistration() {
-  // The web creates funds in wARS with USDT only, so the file says so: it names no other currency until the web offers it.
-  const wars = currencyOf(WARS);
-  if (wars === undefined) throw new Error("wARS is not in CURRENCIES");
+  // The web creates funds in the currencies it offers (wARS with USDT, and wMXN without a dollar), so the file names
+  // those and no other until the web offers it.
+  const offered = CURRENCIES.filter((currency) => currency.offered);
+  const limits = offered
+    .map(
+      ({ symbol, limits, decimals }) =>
+        `${amount(limits.reimbursement, decimals)} ${symbol} per reimbursement and ${amount(limits.dailyReimbursed, decimals)} ${symbol} a day`,
+    )
+    .join(", or ");
   return {
     type: "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
     name: "TesorerIA",
     description:
-      "TesorerIA runs a group's shared fund in Argentine pesos (wARS) on Celo. Members contribute wARS or USDT; " +
-      "the agent converts the USDT to wARS on Uniswap, pays members back for the expense the group agreed on, " +
-      "up to a weekly cap, and turns every other payment into a proposal the members vote on. " +
+      "TesorerIA runs a group's shared fund on Celo, in Argentine pesos (wARS) or Mexican pesos (wMXN). Members " +
+      "contribute the fund's currency, and in a fund in wARS also USDT, which the agent converts to wARS on Uniswap. " +
+      "The agent pays members back for the expense the group agreed on, up to a weekly cap, and turns every other " +
+      "payment into a proposal the members vote on. " +
       "At the close of each week it writes the group a summary of who owes what and what happened, for a member " +
       "to share in the group's chat. A contract " +
       `deployed by FundFactory ${FUND_FACTORY} or FundFactoryV2 ${FUND_FACTORY_V2} enforces its limits: it can only ` +
       "pay members, never above the weekly cap, and, in a FundFactoryV2 fund, send the fee the fund sets aside to " +
       `TesorerIA's account, ${FEE_RECIPIENT}, which anyone can do; and it can't change the rules. Each FundFactoryV2 ` +
-      "fund sets its own fee, fixed when it's created: new funds are created in FundFactoryV2, today in wARS, and the " +
-      `app gives them a ${FEE_BPS / 100}% fee, which pays for gas. Its own code adds more: at most ` +
-      `${amount(wars.limits.reimbursement, wars.decimals)} wARS per reimbursement and ` +
-      `${amount(wars.limits.dailyReimbursed, wars.decimals)} wARS a day per fund (limits in other currencies are set per currency), ` +
+      `fund sets its own fee, fixed when it's created: new funds are created in FundFactoryV2, today in ${offered.map((currency) => currency.symbol).join(" or ")}, and the ` +
+      `app gives them a ${FEE_BPS / 100}% fee, which pays for gas. Its own code adds more, per fund: at most ${limits}, ` +
+      "by the fund's currency (limits in other currencies are set per currency), " +
       `${amount(LIMITS.maxConversionDollar, 0)} USDT per conversion and ` +
       `${amount(LIMITS.maxDailyConvertedDollar, 0)} USDT a day, and ${LIMITS.maxDailyTransactions} transactions a ` +
-      `day per fund. Its wallet, ${AGENT_ADDRESS}, pays gas in USDT and tags every transaction with ` +
+      `day. Its wallet, ${AGENT_ADDRESS}, pays gas in USDT and tags every transaction with ` +
       "celo_fbe4d00a2cb4.",
     image: AGENT_IMAGE,
     services: [{ name: "web", endpoint: "https://tesoreria.finance" }],

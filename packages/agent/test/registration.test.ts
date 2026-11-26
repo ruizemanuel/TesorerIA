@@ -52,26 +52,28 @@ describe("the ERC-8004 registration", () => {
     expect(file.description).toContain("100,000 wARS per reimbursement");
     expect(file.description).toContain("500 USDT per conversion");
     expect(file.description).toContain("At the close of each week it writes the group a summary of who owes what and what happened");
+    expect(file.description).toContain("in Argentine pesos (wARS) or Mexican pesos (wMXN)");
     expect(file.services).toEqual([{ name: "web", endpoint: "https://tesoreria.finance" }]);
     expect(file.active).toBe(true);
   });
 
-  it("names both factories, says each FundFactoryV2 fund sets its own fee, new ones in wARS at 0.25%, and promises no other currency", () => {
+  it("names both factories, says each FundFactoryV2 fund sets its own fee, new ones in wARS or wMXN at 0.25%, and promises no other currency", () => {
     const { description } = agentRegistration();
     expect(description).toContain(`FundFactory ${FUND_FACTORY}`);
     expect(description).toContain(`FundFactoryV2 ${FUND_FACTORY_V2}`);
     expect(description).toContain(
-      "Each FundFactoryV2 fund sets its own fee, fixed when it's created: new funds are created in FundFactoryV2, today in wARS, and the app gives them a 0.25% fee, which pays for gas.",
+      "Each FundFactoryV2 fund sets its own fee, fixed when it's created: new funds are created in FundFactoryV2, today in wARS or wMXN, and the app gives them a 0.25% fee, which pays for gas.",
     );
     // The fee goes to TesorerIA's account, not to a member: the agent sends it, as anyone may.
     expect(description).toContain(
       `it can only pay members, never above the weekly cap, and, in a FundFactoryV2 fund, send the fee the fund sets aside to TesorerIA's account, ${FEE_RECIPIENT}, which anyone can do; and it can't change the rules.`,
     );
-    // wARS's limits, and the other currencies' set per currency.
-    expect(description).toContain("100,000 wARS per reimbursement and 150,000 wARS a day per fund");
+    // The limits of each currency the web offers, and the other currencies' set per currency.
+    expect(description).toContain("100,000 wARS per reimbursement and 150,000 wARS a day");
+    expect(description).toContain("1,100 wMXN per reimbursement and 1,650 wMXN a day");
     expect(description).toContain("limits in other currencies are set per currency");
-    // The web doesn't offer them yet: none is named as one a group can pick.
-    for (const symbol of ["wBRL", "wMXN", "wCOP", "wPEN", "wCLP"]) expect(description).not.toContain(symbol);
+    // The ones it doesn't offer yet: none is named as one a group can pick.
+    for (const symbol of ["wBRL", "wCOP", "wPEN", "wCLP"]) expect(description).not.toContain(symbol);
   });
 
   it("shows the agent's avatar as its image, a square PNG served from this repo on GitHub next to the file", () => {

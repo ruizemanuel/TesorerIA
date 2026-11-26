@@ -118,6 +118,32 @@ describe("/llms.txt: the site for an agent that reads it (llmstxt.org)", () => {
     expect(text).toContain("the last 86,400 blocks");
   });
 
+  it("says the agent's limits in wMXN too, the other currency the web creates funds in", async () => {
+    const text = await GET().text();
+    expect(text).toContain("1,100 wMXN per reimbursement");
+    expect(text).toContain("1,650 wMXN a day");
+  });
+
+  it("names wMXN, Ripio's Mexican peso, by its address, and says its funds take no dollar", async () => {
+    const tokens = section(await GET().text(), "## Tokens and market");
+    expect(tokens).toContain("[wMXN](https://celo.blockscout.com/address/0x337E7456B420bD3481e7FA61fA9850343d610d34): Ripio's Mexican peso, 18 decimals");
+    expect(tokens).toContain("no pool");
+  });
+
+  it("says where wMXN comes from and where it goes: Ripio's ramp, paid by SPEI and sold to a CLABE", async () => {
+    const text = section(await GET().text(), "### Where the money comes from");
+    expect(text).toContain("In Mexico");
+    expect(text).toContain("SPEI");
+    expect(text).toContain("CLABE");
+    expect(text).toContain("any Celo wallet that holds wMXN");
+  });
+
+  it("says in its summary that a fund is in Argentine or Mexican pesos", async () => {
+    const summary = (await GET().text()).split("\n")[2]!;
+    expect(summary).toContain("Argentine pesos (wARS)");
+    expect(summary).toContain("Mexican pesos (wMXN)");
+  });
+
   it("says the agent's own limits live in its code, so the chain can't check them", async () => {
     const text = await GET().text();
     expect(text).toContain("They live in the agent's code, not in the contract");
@@ -277,7 +303,7 @@ describe("/llms.txt: the site for an agent that reads it (llmstxt.org)", () => {
     const v2 = section(await GET().text(), "## Version 2");
     expect(v2).toContain("any wFIAT");
     expect(v2).toContain("`currency()`");
-    expect(v2).toContain("the web creates them in wARS with USDT");
+    expect(v2).toContain("the web creates them in wARS with USDT, and in wMXN without a dollar");
   });
 
   it("keeps version 1's rules as they were, marked as version 1's", async () => {
