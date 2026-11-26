@@ -1,5 +1,5 @@
 import { and, desc, eq, gt, isNull, max } from "drizzle-orm";
-import type { Address, Hash } from "viem";
+import { type Address, type Hash, getAddress } from "viem";
 import type { Db } from "./db/client";
 import { funds, memberships, operations } from "./db/schema";
 
@@ -83,7 +83,7 @@ export async function inLiveFund(db: Db, userId: string, fund: Address): Promise
     .select({ id: funds.id })
     .from(funds)
     .innerJoin(memberships, eq(memberships.fundId, funds.id))
-    .where(and(eq(funds.address, fund), eq(funds.status, "live"), eq(memberships.userId, userId)));
+    .where(and(eq(funds.address, getAddress(fund)), eq(funds.status, "live"), eq(memberships.userId, userId)));
   return row !== undefined;
 }
 

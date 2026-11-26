@@ -1,8 +1,10 @@
 "use client";
 
 import type { Chat } from "@ai-sdk/react";
-import { type ReactNode, createContext, useContext, useState } from "react";
+import { type ReactNode, createContext, useContext, useEffect, useState } from "react";
 import type { ChatUIMessage } from "../lib/chat/tools";
+import type { CountryCode } from "../lib/countries";
+import { useCountry } from "../lib/i18n/client";
 
 /**
  * The fund's conversation with its agent (spec, 9.2): one per fund and per page load, kept above the pages and the
@@ -12,6 +14,11 @@ import type { ChatUIMessage } from "../lib/chat/tools";
  */
 export type FundConversation = {
   fund: string;
+  /**
+   * The fund's page's country, the latest its LocaleProvider says: the Chat outlives a refresh that corrects it (when
+   * the fund's row couldn't be read, the layout speaks the IP's), so its transport reads it on every send.
+   */
+  country: CountryCode;
   chat: Chat<ChatUIMessage> | null;
   /** The tool calls of the cards whose expense is being loaded right now: a new message must not dismiss them. */
   confirming: Set<string>;
@@ -21,7 +28,11 @@ const FundChat = createContext<FundConversation | null>(null);
 
 /** Holds the fund's conversation (FundConversation). The cards being confirmed live here too: closing the panel in the middle of a confirmation unmounts the card. */
 export function ChatProvider({ fund, children }: { fund: string; children: ReactNode }) {
-  const [conversation] = useState<FundConversation>(() => ({ fund, chat: null, confirming: new Set() }));
+  const { code } = useCountry();
+  const [conversation] = useState<FundConversation>(() => ({ fund, country: code, chat: null, confirming: new Set() }));
+  useEffect(() => {
+    conversation.country = code;
+  }, [conversation, code]);
   return <FundChat value={conversation}>{children}</FundChat>;
 }
 

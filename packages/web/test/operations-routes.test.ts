@@ -158,6 +158,15 @@ describe("POST /api/operations", () => {
   });
 });
 
+describe("inLiveFund", () => {
+  it("finds the member's live fund by its address in any case", async () => {
+    const { inLiveFund } = await import("../src/lib/operations");
+    expect(await inLiveFund(db, ana.id, FUND)).toBe(true);
+    expect(await inLiveFund(db, ana.id, FUND.toLowerCase() as typeof FUND)).toBe(true);
+    expect(await inLiveFund(db, juan.id, FUND)).toBe(false);
+  });
+});
+
 describe("POST /api/operations/done", () => {
   it("settles the caller's own operation and nobody else's", async () => {
     await record(post("/api/operations", { userOpHash: OP, kind: "vote", fund: FUND }));
