@@ -36,8 +36,8 @@ function amount(value: bigint, decimals: number): string {
 
 /** The ERC-8004 registration file (registration-v1): who the agent is, what it does and its limits. */
 export function agentRegistration() {
-  // The web creates funds in the currencies it offers (wARS with USDT, and wMXN without a dollar), so the file names
-  // those and no other until the web offers it.
+  // The web creates funds in the currencies it offers: wARS with USDT, and wMXN without a dollar. The summary names
+  // them by hand, and the limits come from the table, for each currency offered.
   const offered = CURRENCIES.filter((currency) => currency.offered);
   const limits = offered
     .map(
@@ -59,8 +59,8 @@ export function agentRegistration() {
       "pay members, never above the weekly cap, and, in a FundFactoryV2 fund, send the fee the fund sets aside to " +
       `TesorerIA's account, ${FEE_RECIPIENT}, which anyone can do; and it can't change the rules. Each FundFactoryV2 ` +
       `fund sets its own fee, fixed when it's created: new funds are created in FundFactoryV2, today in ${offered.map((currency) => currency.symbol).join(" or ")}, and the ` +
-      `app gives them a ${FEE_BPS / 100}% fee, which pays for gas. Its own code adds more, per fund: at most ${limits}, ` +
-      "by the fund's currency (limits in other currencies are set per currency), " +
+      `app gives them a ${FEE_BPS / 100}% fee, which pays for gas. Its own code adds more, per fund: at most ${limits} ` +
+      "(limits in other currencies are set per currency), " +
       `${amount(LIMITS.maxConversionDollar, 0)} USDT per conversion and ` +
       `${amount(LIMITS.maxDailyConvertedDollar, 0)} USDT a day, and ${LIMITS.maxDailyTransactions} transactions a ` +
       `day. Its wallet, ${AGENT_ADDRESS}, pays gas in USDT and tags every transaction with ` +

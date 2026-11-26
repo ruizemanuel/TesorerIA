@@ -59,9 +59,10 @@ const schema = z
      */
     CREATE_FUND_DAILY_LIMIT: blank(z.coerce.number().int().positive().default(10)),
     /**
-     * Countries to offer on top of the ones the agent's table offers, as "MX" or "AR,MX", for a local run on the fork
-     * (and the end-to-end test) to try one before it goes live. Empty when missing; any other value is refused on
-     * mainnet and on a Vercel deployment, where it would create real funds in a country not yet offered.
+     * Countries of COUNTRIES to offer on top of the ones the agent's table offers, as a list of codes ("AR,MX"), for a
+     * local run on the fork to try one before it goes live. Both countries in COUNTRIES are offered since 26/11/2026,
+     * so it waits for the next one. Empty when missing; any other value is refused on mainnet and on a Vercel
+     * deployment, where it would create real funds in a country not yet offered.
      */
     EXTRA_COUNTRIES: blank(
       z

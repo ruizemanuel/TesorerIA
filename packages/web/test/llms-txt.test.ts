@@ -127,7 +127,7 @@ describe("/llms.txt: the site for an agent that reads it (llmstxt.org)", () => {
   it("names wMXN, Ripio's Mexican peso, by its address, and says its funds take no dollar", async () => {
     const tokens = section(await GET().text(), "## Tokens and market");
     expect(tokens).toContain("[wMXN](https://celo.blockscout.com/address/0x337E7456B420bD3481e7FA61fA9850343d610d34): Ripio's Mexican peso, 18 decimals");
-    expect(tokens).toContain("no pool");
+    expect(tokens).toContain("no Uniswap v3 pool of wMXN and USDT");
   });
 
   it("says where wMXN comes from and where it goes: Ripio's ramp, paid by SPEI and sold to a CLABE", async () => {

@@ -22,6 +22,7 @@ import {
 } from "@tesoreria/agent";
 import { type Abi, type AbiFunction, type Address, formatUnits, getAddress, toFunctionSelector } from "viem";
 import { formatAbiItem } from "viem/utils";
+import { COUNTRIES } from "./countries";
 import { USDT_UNIT, WARS_UNIT } from "./format";
 import { ProposalAction, memberFundAbi } from "./fund-abi";
 
@@ -88,8 +89,7 @@ export function llmsTxt(origin: string, publicFund: Address | null): string {
   const functionsV2 = fundV2Functions();
   // The agent's own limits this page gives are those of each currency the web creates funds in, from the table.
   const offered = CURRENCIES.filter((currency) => currency.offered);
-  const mxn = CURRENCIES.find((currency) => currency.symbol === "wMXN");
-  if (mxn === undefined) throw new Error("wMXN is not in CURRENCIES");
+  const mxn = COUNTRIES.MX.currency;
   return `# TesorerIA
 
 > A group's shared fund on Celo, in Argentine pesos (wARS) or Mexican pesos (wMXN), run by an agent within limits that a contract enforces. Members contribute the fund's currency, and in a fund in wARS also USDT, which the agent converts to wARS. The agent pays members back for the expense the group agreed on, up to a weekly cap, and turns every other payment into a proposal the members vote on.
@@ -118,7 +118,7 @@ ${
 - [wARS](${address(WARS)}): Ripio's Argentine peso, ${decimals(WARS_UNIT)} decimals
 - [USDT](${address(USDT)}): ${decimals(USDT_UNIT)} decimals
 - [The wARS/USDT pool](${address(POOL)}): Uniswap v3, fee tier ${POOL_FEE} (${POOL_FEE / 10_000} %), where the agent converts USDT to wARS
-- [wMXN](${address(mxn.token)}): Ripio's Mexican peso, ${mxn.decimals} decimals. Its funds take only wMXN: with no pool of wMXN and USDT on Celo, they have no dollar
+- [wMXN](${address(mxn.token)}): Ripio's Mexican peso, ${mxn.decimals} decimals. Its funds take only wMXN: with no Uniswap v3 pool of wMXN and USDT on Celo, they have no dollar
 
 ### Where the money comes from
 
