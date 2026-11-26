@@ -1,5 +1,5 @@
 // The fund chat-check.ts --fork asks about: a Mexican one, in wMXN, created on this machine's anvil fork of Celo and
-// kept in an in-memory database. Mexico isn't offered yet, so there's no real fund in Mexican pesos to read.
+// kept in an in-memory database. There's no real fund in Mexican pesos to read yet (Mexico was offered on 26/11/2026).
 // It goes the web's own way wherever the web has one: the draft, the joins, the createFund call and its confirmation
 // are funds.ts's, at Mexico's defaults (countries.ts), so the fund has exactly the terms a Mexican draft gets. The rest
 // is the fork's, as in the e2e (e2e/support.ts): the members' wMXN is written into the token's storage, and every

@@ -81,7 +81,7 @@ export const CURRENCIES: readonly Currency[] = [
     reference: { chain: "base", feed: "0x9e8Ee77c76d4fa41306056D1C3196AF5da1600bd", perUsd: false, maxAge: MXN_MAX_AGE },
     dollar: null,
     limits: { reimbursement: 1_100n * UNIT, dailyReimbursed: 1_650n * UNIT, balanceCap: 5_000n * UNIT },
-    offered: false,
+    offered: true,
   },
   {
     symbol: "wCOP",

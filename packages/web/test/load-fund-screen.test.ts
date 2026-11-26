@@ -52,14 +52,14 @@ vi.mock("@tesoreria/agent", async (importOriginal) => ({
 const waitForBlock = vi.hoisted(() => vi.fn(async () => true));
 vi.mock("../src/lib/read-your-writes", () => ({ waitForBlock }));
 
-// The viewer's request: their IP's country, and the countries this run offers on top of the agent's (EXTRA_COUNTRIES).
-const visitor = vi.hoisted(() => ({ ipCountry: null as string | null, extraCountries: [] as ("AR" | "MX")[] }));
+// The viewer's request: their IP's country.
+const visitor = vi.hoisted(() => ({ ipCountry: null as string | null }));
 vi.mock("next/headers", () => ({
   cookies: async () => ({ get: () => undefined }),
   headers: async () => new Headers(visitor.ipCountry === null ? {} : { "x-vercel-ip-country": visitor.ipCountry }),
 }));
 // The summary's link to the fund (spec, 9.4) is the site's own origin.
-vi.mock("../src/lib/env", () => ({ env: () => ({ ORIGIN: "https://tesoreriaia.vercel.app", EXTRA_COUNTRIES: visitor.extraCountries }) }));
+vi.mock("../src/lib/env", () => ({ env: () => ({ ORIGIN: "https://tesoreriaia.vercel.app", EXTRA_COUNTRIES: [] }) }));
 
 /** The screens these tests read are in Spanish, unless a test says otherwise. */
 const loadFundScreen = (address: Address, viewer: CurrentUser | null, options: Partial<Parameters<typeof loadScreen>[2]> = {}) =>
@@ -124,7 +124,6 @@ beforeEach(() => {
   agent.readFundEvents.mockReset();
   setHistory([]);
   visitor.ipCountry = null;
-  visitor.extraCountries = [];
 });
 
 describe("loadFundScreen: who sees a fund", () => {
@@ -641,9 +640,8 @@ describe("loadFundScreen: the fund's country (spec, 6)", () => {
   });
 
   it("keeps the football fund in Rioplatense for a viewer with a Mexican IP", async () => {
-    // Outside a fund, this viewer's pages are Mexico's: the IP says so, and this run offers Mexico.
+    // Outside a fund, this viewer's pages are Mexico's: the IP says so, and Mexico is offered.
     visitor.ipCountry = "MX";
-    visitor.extraCountries = ["MX"];
     expect(await getPageCountry()).toBe("MX");
     setHistory([event("FeePaid", { amount: 10_000n * WARS }, BLOCK - 100n)]);
     const address = await liveFundIn(WARS_TOKEN);

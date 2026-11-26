@@ -27,8 +27,6 @@ const state = vi.hoisted(() => ({
   screenLocales: [] as string[],
   memberLimit: 30,
   globalLimit: 150,
-  /** The countries this run offers besides the table's (EXTRA_COUNTRIES): what a request's IP may pick. */
-  extraCountries: [] as string[],
 }));
 vi.mock("../src/lib/current-user", () => ({ currentUser: async () => state.user }));
 vi.mock("../src/lib/db/client", async (importOriginal) => ({
@@ -36,7 +34,7 @@ vi.mock("../src/lib/db/client", async (importOriginal) => ({
   getDb: async () => state.db,
 }));
 vi.mock("../src/lib/env", () => ({
-  env: () => ({ CHAT_MEMBER_DAILY_LIMIT: state.memberLimit, CHAT_DAILY_LIMIT: state.globalLimit, EXTRA_COUNTRIES: state.extraCountries }),
+  env: () => ({ CHAT_MEMBER_DAILY_LIMIT: state.memberLimit, CHAT_DAILY_LIMIT: state.globalLimit, EXTRA_COUNTRIES: [] }),
 }));
 vi.mock("../src/lib/chat/model", () => ({
   chatEnabled: () => state.enabled,
@@ -153,7 +151,6 @@ beforeEach(async () => {
   state.enabled = true;
   state.memberLimit = 30;
   state.globalLimit = 150;
-  state.extraCountries = [];
   state.model = answers("Beto debe $ 10.000 de esta semana.");
   fundId = fund.id;
   state.screenLocales = [];
@@ -241,7 +238,6 @@ describe("POST /api/funds/:address/chat (spec, 8.2)", () => {
     expect(missing.status).toBe(404);
     expect(await missing.json()).toEqual({ error: neutral.chat.notFound });
     // An Argentine fund's answers stay Rioplatense, whatever the request's IP says.
-    state.extraCountries = ["MX"];
     state.screen = new Error("forno is down");
     const fromMexico = { headers: { "content-type": "application/json", "x-vercel-ip-country": "MX" } };
     expect(await (await chat([user("Hola")], FUND, fromMexico)).json()).toEqual({ error: es.chat.unavailable });
@@ -255,7 +251,6 @@ describe("POST /api/funds/:address/chat (spec, 8.2)", () => {
       },
     };
     state.screen = new Error("forno is down");
-    state.extraCountries = ["MX"];
     const fromMexico = { headers: { "content-type": "application/json", "x-vercel-ip-country": "MX" } };
     const there = await chat([user("Hola")], FUND, fromMexico);
     expect(there.status).toBe(503);

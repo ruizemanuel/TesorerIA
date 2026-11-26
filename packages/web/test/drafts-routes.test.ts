@@ -13,11 +13,15 @@ import { addUser, testDb } from "./support/db";
 import { WARS } from "./support/fixtures";
 
 // The routes as the server runs them, with the session and the database standing in.
-const state = vi.hoisted(() => ({ user: null as CurrentUser | null, db: null as unknown, env: {} as Record<string, string> }));
+const state = vi.hoisted(() => ({ user: null as CurrentUser | null, db: null as unknown, env: {} as Record<string, string>, mexicoOff: false }));
 vi.mock("../src/lib/current-user", () => ({ currentUser: async () => state.user }));
-// The server's settings as it reads them from its variables, read again each time so a test can turn Mexico off
+// The agent's table, with Mexico turned off while state.mexicoOff says so: the country a test refuses.
+vi.mock("@tesoreria/agent", async (importOriginal) =>
+  (await import("./support/offered")).withMexicoSwitch(await importOriginal(), () => state.mexicoOff),
+);
+// The server's settings as it reads them from its variables, read again each time so a test can turn a country on
 // (mockEnv): a local run on the fork, and EXTRA_COUNTRIES through the real parser. A fixed base, not the shell's
-// variables, so an EXTRA_COUNTRIES exported there can't turn Mexico on behind a test.
+// variables, so an EXTRA_COUNTRIES exported there can't turn a country on behind a test.
 vi.mock("../src/lib/env", async (importOriginal) => {
   const { parseEnv } = await importOriginal<typeof import("../src/lib/env")>();
   const base = { CHAIN_MODE: "fork", RP_ID: "localhost", ORIGIN: "http://localhost:3000", SESSION_SECRET: "a-session-secret-for-tests-only-0123456789" };
@@ -74,8 +78,9 @@ beforeAll(async () => {
 });
 beforeEach(() => {
   state.user = people[0]!;
-  // Mexico on, as a local run turns it on: a draft asks for it (country), and a request from there (x-vercel-ip-country) sees it.
-  mockEnv({ EXTRA_COUNTRIES: "MX" });
+  // Mexico on, as the agent's table has it: a draft asks for it (country), and a request from there (x-vercel-ip-country) sees it.
+  state.mexicoOff = false;
+  mockEnv({});
 });
 
 describe("POST /api/drafts", () => {
@@ -108,10 +113,17 @@ describe("POST /api/drafts", () => {
     expect(await draftById(db, id)).toMatchObject({ weeklyFee: 10_000_500_000_000_000_000_000n, members: [{ userId: people[0]!.id }] });
   });
 
-  it("refuses a country that isn't offered, and creates one that is", async () => {
+  it("creates a Mexican draft, Mexico being offered", async () => {
+    const response = await createDraftRoute(json({ country: "MX", weeklyFee: "100", weeklyCap: "1,000", name: "F", agreedExpense: "c" }));
+    expect(response.status).toBe(200);
+    const { id } = (await response.json()) as { id: string };
+    expect(await draftById(db, id)).toMatchObject({ currency: MXN, balanceCap: 5_000n * WARS, weeklyFee: 100n * WARS, weeklyCap: 1_000n * WARS });
+  });
+
+  it("refuses a country that isn't offered, and creates it once a local run adds it", async () => {
     const answer = async (response: Response) => ({ status: response.status, ...((await response.json()) as { error?: string; id?: string }) });
     const mexican = { country: "MX", weeklyFee: "100", weeklyCap: "600", name: "F", agreedExpense: "c" };
-    mockEnv({});
+    state.mexicoOff = true;
     expect(await answer(await createDraftRoute(json(mexican)))).toEqual({ status: 400, error: "Todavía no se pueden crear fondos de ese país." });
     // A country the web has no table for isn't one it could offer.
     expect(await answer(await createDraftRoute(json({ ...mexican, country: "BR" })))).toEqual({ status: 400, error: "Faltan datos o no son válidos." });
@@ -222,7 +234,7 @@ describe("in the language of the request", () => {
 });
 
 describe("in the draft's country, and outside one in the IP's (spec, 6)", () => {
-  /** A browser in Mexico: Vercel says so in x-vercel-ip-country, and this run offers Mexico (EXTRA_COUNTRIES). */
+  /** A browser in Mexico: Vercel says so in x-vercel-ip-country, and Mexico is offered. */
   const fromMexico = (body: unknown) =>
     new Request("http://localhost:3000/api", { method: "POST", headers: { "content-type": "application/json", "x-vercel-ip-country": "MX" }, body: JSON.stringify(body) });
   const answer = async (response: Response) => ({ status: response.status, ...((await response.json()) as { error?: string }) });
@@ -276,7 +288,9 @@ describe("in the draft's country, and outside one in the IP's (spec, 6)", () => 
   it("lets a Mexican draft made while Mexico was offered be joined and created once it isn't", async () => {
     const created = await createDraftRoute(json({ ...DRAFT, country: "MX", weeklyFee: "100", weeklyCap: "600" }));
     const { id } = (await created.json()) as { id: string };
-    mockEnv({});
+    state.mexicoOff = true;
+    // Off now: a new Mexican draft is refused, and this one still goes on.
+    expect((await createDraftRoute(json({ ...DRAFT, country: "MX", weeklyFee: "100", weeklyCap: "600" }))).status).toBe(400);
     const { inviteCode } = (await draftById(db, id))!;
     for (const person of people.slice(1)) {
       state.user = person;

@@ -21,7 +21,7 @@ function render(country: CountryCode, offered: readonly CountryCode[], locale: L
 }
 
 describe("CreateFundForm (spec, 9)", () => {
-  it("doesn't ask where the group is from with one country offered, as in production today", () => {
+  it("doesn't ask where the group is from with one country offered", () => {
     const html = render("AR", ["AR"]);
     expect(html).not.toContain("¿De dónde es el grupo?");
     expect(html).not.toContain("/crear?country=");

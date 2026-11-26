@@ -13,7 +13,7 @@ import {
 import { and, eq } from "drizzle-orm";
 import { type Address, type Hash, type Hex, decodeFunctionData, encodeAbiParameters, encodeEventTopics, getAddress, pad, zeroAddress } from "viem";
 import { generatePrivateKey, privateKeyToAddress } from "viem/accounts";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { agentAddress } from "../src/lib/agent-address";
 import type { UserOperationFinder } from "../src/lib/chain";
 import type { DraftSettings } from "../src/lib/checks";
@@ -43,17 +43,20 @@ import { addLiveFund, addUser, randomAccount, recordTransactions, testDb } from 
 import { AGENT, FUND as NEW_FUND, WARS } from "./support/fixtures";
 import { en, es } from "./support/messages";
 
-// The server's settings as it reads them from its variables, EXTRA_COUNTRIES through the real parser, so a test can
-// turn Mexico on and off (mockEnv): a draft frozen while it was on is created all the same once it's off.
-const server = vi.hoisted(() => ({ env: {} as Record<string, string> }));
+// The server's settings as it reads them from its variables, through the real parser, and the agent's table with Mexico
+// turned off while server.mexicoOff says so: a draft frozen while it was on is created all the same once it's off.
+const server = vi.hoisted(() => ({ mexicoOff: false }));
+vi.mock("@tesoreria/agent", async (importOriginal) =>
+  (await import("./support/offered")).withMexicoSwitch(await importOriginal(), () => server.mexicoOff),
+);
 vi.mock("../src/lib/env", async (importOriginal) => {
   const { parseEnv } = await importOriginal<typeof import("../src/lib/env")>();
   const base = { CHAIN_MODE: "fork", RP_ID: "localhost", ORIGIN: "http://localhost:3000", SESSION_SECRET: "s".repeat(32) };
-  return { parseEnv, env: () => parseEnv({ ...base, ...server.env }) };
+  return { parseEnv, env: () => parseEnv(base) };
 });
-const mockEnv = (env: Record<string, string>) => {
-  server.env = env;
-};
+beforeEach(() => {
+  server.mexicoOff = false;
+});
 
 const TX: Hash = pad("0x7a", { size: 32 });
 const OP: Hash = pad("0x0b", { size: 32 });
@@ -673,7 +676,6 @@ describe("a fund in its country's currency (spec, 9: the draft is the deal)", ()
 
   it("still deploys a Mexican draft frozen before Mexico was turned off", async () => {
     const db = await testDb();
-    mockEnv({ EXTRA_COUNTRIES: "MX" });
     expect(offeredNow()).toEqual(["AR", "MX"]);
     const { people, fundId: mxDraft } = await group(db, 3, { m: MX, draft: MX_DRAFT });
     const creator = people[0]!.id;
@@ -681,7 +683,7 @@ describe("a fund in its country's currency (spec, 9: the draft is the deal)", ()
     const frozen = await deployCall(db, { fundId: mxDraft, userId: creator, votesRequired: 2, agent: AGENT, m: MX });
     if (!frozen.ok) throw new Error(frozen.error);
 
-    mockEnv({});
+    server.mexicoOff = true;
     expect(offeredNow()).toEqual(["AR"]);
     // The creator comes back to a closed tab: the same call, still in wMXN.
     expect(await deployCall(db, { fundId: mxDraft, userId: creator, votesRequired: 2, agent: AGENT, m: MX })).toEqual(frozen);

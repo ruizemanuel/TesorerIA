@@ -74,7 +74,7 @@ describe("parseEnv", () => {
     expect(problem({ ...fork, EXTRA_COUNTRIES: "Brazil" })).not.toContain("Brazil");
   });
 
-  it("refuses EXTRA_COUNTRIES on a Vercel deployment, where Mexico stays off until it's offered in the table", () => {
+  it("refuses EXTRA_COUNTRIES on a Vercel deployment, where a country stays off until it's offered in the table", () => {
     const message = problem({ ...base, EXTRA_COUNTRIES: "MX", VERCEL: "1" });
     expect(message).toContain("EXTRA_COUNTRIES");
     expect(message).toContain("deployment");

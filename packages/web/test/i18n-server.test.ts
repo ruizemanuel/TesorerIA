@@ -7,7 +7,12 @@ const request = vi.hoisted(() => ({
   headers: {} as Record<string, string>,
   /** The server's variables beyond the ones every run has, as mockEnv sets them. */
   env: {} as Record<string, string>,
+  /** Mexico turned off in the agent's table, for a country with a table that isn't offered. */
+  mexicoOff: false,
 }));
+vi.mock("@tesoreria/agent", async (importOriginal) =>
+  (await import("./support/offered")).withMexicoSwitch(await importOriginal(), () => request.mexicoOff),
+);
 vi.mock("next/headers", () => ({
   cookies: async () => ({ get: (name: string) => (name === "lang" && request.cookie !== undefined ? { name, value: request.cookie } : undefined) }),
   headers: async () => new Headers({ ...(request.acceptLanguage === null ? {} : { "accept-language": request.acceptLanguage }), ...request.headers }),
@@ -38,6 +43,7 @@ beforeEach(() => {
   request.acceptLanguage = null;
   mockHeaders({});
   mockEnv({});
+  request.mexicoOff = false;
 });
 
 describe("getLocale", () => {
@@ -61,27 +67,25 @@ describe("getLocale", () => {
 describe("the country of a page outside any fund (spec, 6)", () => {
   it("takes the IP's country only when it's offered", async () => {
     mockHeaders({ "x-vercel-ip-country": "MX" });
+    expect(await getPageCountry()).toBe("MX");
+    request.mexicoOff = true;
+    expect(await getPageCountry()).toBe("AR");
+    // A local run can add it back.
     mockEnv({ EXTRA_COUNTRIES: "MX" });
     expect(await getPageCountry()).toBe("MX");
-    mockHeaders({ "x-vercel-ip-country": "MX" });
-    mockEnv({});
-    expect(await getPageCountry()).toBe("AR");
     mockHeaders({});
-    mockEnv({ EXTRA_COUNTRIES: "MX" });
     expect(await getPageCountry()).toBe("AR");
   });
 
   it("speaks the IP's country when the page names none, and the one it names when it does", async () => {
     mockHeaders({ "x-vercel-ip-country": "MX" });
-    mockEnv({ EXTRA_COUNTRIES: "MX" });
     expect(await getMessages()).toBe(messagesFor("es", "MX"));
     expect(await getMessages("AR")).toBe(messagesFor("es", "AR"));
     request.cookie = "en";
     expect(await getMessages()).toBe(messagesFor("en", "MX"));
   });
 
-  it("gives Argentina to a country without a table or not offered, as production does today", async () => {
-    mockEnv({ EXTRA_COUNTRIES: "MX" });
+  it("gives Argentina to a country without a table", async () => {
     for (const ip of ["BR", "US", "", "XX"]) {
       mockHeaders({ "x-vercel-ip-country": ip });
       expect(await getPageCountry(), ip).toBe("AR");
@@ -91,16 +95,14 @@ describe("the country of a page outside any fund (spec, 6)", () => {
 
 describe("the country of an API request (spec, 6)", () => {
   it("takes the IP's country only when it's offered", () => {
-    mockEnv({ EXTRA_COUNTRIES: "MX" });
     expect(requestCountryOf(apiRequest({ "x-vercel-ip-country": "MX" }))).toBe("MX");
     expect(requestCountryOf(apiRequest({}))).toBe("AR");
     expect(requestCountryOf(apiRequest({ "x-vercel-ip-country": "BR" }))).toBe("AR");
-    mockEnv({});
+    request.mexicoOff = true;
     expect(requestCountryOf(apiRequest({ "x-vercel-ip-country": "MX" }))).toBe("AR");
   });
 
   it("answers in the request's language, for the country it's given or else the IP's", () => {
-    mockEnv({ EXTRA_COUNTRIES: "MX" });
     const mexican = apiRequest({ "x-vercel-ip-country": "MX" });
     expect(messagesOf(mexican)).toBe(messagesFor("es", "MX"));
     expect(messagesOf(mexican, "AR")).toBe(messagesFor("es", "AR"));

@@ -1,7 +1,15 @@
 import { WARS } from "@tesoreria/agent";
 import { getAddress } from "viem";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { COUNTRIES, countryOfCurrency, offeredCountries, requestCountry } from "../src/lib/countries";
+
+const offered = vi.hoisted(() => ({ mexicoOff: false }));
+vi.mock("@tesoreria/agent", async (importOriginal) =>
+  (await import("./support/offered")).withMexicoSwitch(await importOriginal(), () => offered.mexicoOff),
+);
+beforeEach(() => {
+  offered.mexicoOff = false;
+});
 
 describe("countries", () => {
   it("finds each country by its currency, and nothing for wBRL or an unknown token", () => {
@@ -10,7 +18,14 @@ describe("countries", () => {
     expect(countryOfCurrency("0xD76f5Faf6888e24D9F04Bf92a0c8B921FE4390e0")).toBeUndefined();
   });
 
-  it("offers the countries whose currency is offered, plus the extra ones", () => {
+  it("offers Argentina and Mexico, whose currencies the agent's table offers", () => {
+    expect(offeredCountries([])).toEqual(["AR", "MX"]);
+    // An extra country the table already offers is still offered once.
+    expect(offeredCountries(["MX"])).toEqual(["AR", "MX"]);
+  });
+
+  it("adds the extra ones to the countries whose currency is offered", () => {
+    offered.mexicoOff = true;
     expect(offeredCountries([])).toEqual(["AR"]);
     expect(offeredCountries(["MX"])).toEqual(["AR", "MX"]);
   });
