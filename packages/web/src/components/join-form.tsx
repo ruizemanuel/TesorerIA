@@ -2,11 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { post } from "../lib/client/api";
 import { userMessage } from "../lib/client/errors";
 import { createAccount } from "../lib/client/passkey";
 import { withAccount } from "../lib/client/sign-up";
-import { useMessages } from "../lib/i18n/client";
+import { useApi, useMessages } from "../lib/i18n/client";
 import { PersonFields, personFrom } from "./person-fields";
 import { Button } from "./ui";
 
@@ -17,6 +16,7 @@ import { Button } from "./ui";
 export function JoinForm({ code, loggedIn, label }: { code: string; loggedIn: boolean; label: string }) {
   const router = useRouter();
   const m = useMessages();
+  const api = useApi();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   // Once the account is made it stays made, even if the join fails: a retry never makes another.
@@ -36,9 +36,9 @@ export function JoinForm({ code, loggedIn, label }: { code: string; loggedIn: bo
             hasAccount,
             person: personFrom(form),
             problem: null,
-            createAccount,
+            createAccount: (person) => createAccount(api, person),
             created: () => setHasAccount(true),
-            then: () => post<{ fundId: string; status: string; address: string | null }>(`/api/invites/${encodeURIComponent(code)}/join`),
+            then: () => api.post<{ fundId: string; status: string; address: string | null }>(`/api/invites/${encodeURIComponent(code)}/join`),
             m,
           });
           if (joined.status === "requested") {

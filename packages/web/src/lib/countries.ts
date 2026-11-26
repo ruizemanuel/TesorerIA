@@ -12,6 +12,13 @@ export function isCountryCode(value: unknown): value is CountryCode {
 }
 
 /**
+ * The header the browser sends our routes with the country of the page that asked (lib/client/api.ts): a route that
+ * knows no fund of its own answers in that country's Spanish, so a Mexican fund's page never reads Rioplatense from
+ * one, whatever the IP (spec, 6).
+ */
+export const PAGE_COUNTRY_HEADER = "x-page-country";
+
+/**
  * How a language writes numbers in a country: an amount in its currency ("$ 87.500,50" in Argentina, "$87,500.50" in
  * Mexico), and a percentage, with the same decimal separator and, if `percentSpace`, a space that doesn't break before
  * the sign ("0,25 %" in Argentina, "0.25%" in Mexico, as Intl writes es-MX).

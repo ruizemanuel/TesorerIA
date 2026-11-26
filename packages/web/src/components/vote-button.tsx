@@ -5,7 +5,7 @@ import type { Address } from "viem";
 import { askAgentToRun } from "../lib/client/agent-run";
 import { isOnItsWay, userMessage } from "../lib/client/errors";
 import { loadMe, sendCalls } from "../lib/client/wallet";
-import { useMessages } from "../lib/i18n/client";
+import { useApi, useMessages } from "../lib/i18n/client";
 import { castVote } from "../lib/vote";
 import { useRefresh } from "./refresh-provider";
 import { Button } from "./ui";
@@ -16,6 +16,7 @@ import { Button } from "./ui";
  */
 export function VoteButton({ fund, proposalId, completes }: { fund: Address; proposalId: string; completes: boolean }) {
   const m = useMessages();
+  const api = useApi();
   const { refresh } = useRefresh();
   const [step, setStep] = useState<"idle" | "signing" | "sending">("idle");
   const [error, setError] = useState("");
@@ -29,11 +30,11 @@ export function VoteButton({ fund, proposalId, completes }: { fund: Address; pro
     setError("");
     try {
       setStep("signing");
-      const me = await loadMe();
+      const me = await loadMe(api);
       await castVote(
         (calls) => {
           setStep("signing"); // each operation the vote takes asks for its own confirmation
-          return sendCalls(me, calls, { kind: "vote", fund }, () => setStep("sending"));
+          return sendCalls(api, me, calls, { kind: "vote", fund }, () => setStep("sending"));
         },
         { fund, proposalId: BigInt(proposalId), completes },
       );

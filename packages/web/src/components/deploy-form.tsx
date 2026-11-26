@@ -2,11 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { del, post } from "../lib/client/api";
 import { isOnItsWay, userMessage } from "../lib/client/errors";
 import { loadMe, sendCalls, settleOperation } from "../lib/client/wallet";
 import type { DeployStep } from "../lib/funds";
-import { useMessages } from "../lib/i18n/client";
+import { useApi, useMessages } from "../lib/i18n/client";
 import { Button } from "./ui";
 
 type Call = Extract<DeployStep, { call: unknown }>["call"];
@@ -19,6 +18,7 @@ type Answer = Exclude<DeployStep, { call: unknown }> | { call: Call; nonce?: str
  */
 export function DeployForm({ fundId, memberCount, chosenVotes }: { fundId: string; memberCount: number; chosenVotes: number | null }) {
   const m = useMessages();
+  const api = useApi();
   const router = useRouter();
   const [votes, setVotes] = useState(chosenVotes ?? Math.max(2, Math.ceil(memberCount / 2)));
   const [step, setStep] = useState<"idle" | "signing" | "sending">("idle");
@@ -27,12 +27,12 @@ export function DeployForm({ fundId, memberCount, chosenVotes }: { fundId: strin
 
   /** The fund if it's already in Celo, or the call to sign. A createFund that went out is never sent again (spec, 6). */
   async function nextStep(): Promise<Exclude<Answer, { pending: unknown }>> {
-    const ask = () => post<Answer>(`/api/drafts/${fundId}/deploy`, { votesRequired: votes });
+    const ask = () => api.post<Answer>(`/api/drafts/${fundId}/deploy`, { votesRequired: votes });
     let next = await ask();
     while ("pending" in next) {
       // One went out and the server never got its receipt: the bundler's answer comes before anything else.
       setStep("sending");
-      await settleOperation(next.pending); // "en camino" while it isn't included
+      await settleOperation(api, next.pending); // "en camino" while it isn't included
       next = await ask();
     }
     return next;
@@ -40,10 +40,10 @@ export function DeployForm({ fundId, memberCount, chosenVotes }: { fundId: strin
 
   /** Signs and sends the call, pinned to `nonce` when it resends one that never came back; the fund's address. */
   async function create(call: Call, nonce: string | undefined): Promise<string> {
-    const me = await loadMe();
+    const me = await loadMe(api);
     const info = { kind: "create-fund", draftId: fundId } as const;
-    const result = await sendCalls(me, [call], info, () => setStep("sending"), nonce === undefined ? undefined : BigInt(nonce));
-    const { address } = await post<{ address: string }>(`/api/drafts/${fundId}/deployed`, { transactionHash: result.transactionHash });
+    const result = await sendCalls(api, me, [call], info, () => setStep("sending"), nonce === undefined ? undefined : BigInt(nonce));
+    const { address } = await api.post<{ address: string }>(`/api/drafts/${fundId}/deployed`, { transactionHash: result.transactionHash });
     return address;
   }
 
@@ -82,7 +82,7 @@ export function DeployForm({ fundId, memberCount, chosenVotes }: { fundId: strin
             // say while another tab is signing, leaves the draft as it is. Nor is one that went out and may still
             // land: reopening the draft would let the list change under a createFund that is about to be created.
             // The server also keeps the list frozen while a createFund is on its way.
-            if (built && !isOnItsWay(caught)) await del(`/api/drafts/${fundId}/deploy`).catch(() => {});
+            if (built && !isOnItsWay(caught)) await api.del(`/api/drafts/${fundId}/deploy`).catch(() => {});
             setError(userMessage(caught, m));
             setStep("idle");
           }

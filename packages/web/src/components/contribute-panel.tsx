@@ -24,7 +24,7 @@ import {
 } from "../lib/contribute";
 import { USDT_UNIT, formatMoney, formatPercent, formatUsdt, upToCentavo } from "../lib/format";
 import { memberFundAbi } from "../lib/fund-abi";
-import { useMessages } from "../lib/i18n/client";
+import { useApi, useMessages } from "../lib/i18n/client";
 import type { OperationToken } from "../lib/operations";
 import { AddressBox } from "./address-box";
 import { ContributeAmount } from "./contribute-amount";
@@ -80,6 +80,7 @@ export function ContributePanel({
   contributionOnItsWay: boolean;
 }) {
   const m = useMessages();
+  const api = useApi();
   const words = m.country.words[m.locale];
   const router = useRouter();
   const { refresh } = useRefresh();
@@ -168,8 +169,8 @@ export function ContributePanel({
     setError("");
     try {
       setStep("signing");
-      const me = await loadMe();
-      await sendCalls(me, contributeCalls({ fund, version, token: paidIn, amount, currency, dollar }), { kind: "contribute", fund, amount, token: tab }, () =>
+      const me = await loadMe(api);
+      await sendCalls(api, me, contributeCalls({ fund, version, token: paidIn, amount, currency, dollar }), { kind: "contribute", fund, amount, token: tab }, () =>
         setStep("sending"),
       );
       void askAgentToRun(); // convert now rather than at the next heartbeat, in either token (spec, 8.3)

@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { userMessage } from "../lib/client/errors";
 import { type KeyChangeStep, changeKey, confirmOnLoad } from "../lib/client/key-change";
 import { loadMe } from "../lib/client/wallet";
-import { useMessages } from "../lib/i18n/client";
+import { useApi, useMessages } from "../lib/i18n/client";
 import type { Messages } from "../lib/i18n/messages";
 import { useRefresh } from "./refresh-provider";
 import { Button, Card, CardTitle } from "./ui";
@@ -54,6 +54,7 @@ function statusText(m: Messages, step: KeyChangeStep | "starting" | null, outcom
  */
 function useKeyChange(resume = false) {
   const m = useMessages();
+  const api = useApi();
   const { refresh } = useRefresh();
   const [step, setStep] = useState<KeyChangeStep | "starting" | null>(null);
   const [outcome, setOutcome] = useState<Outcome>("open"); // changed or waiting: the button is not offered again
@@ -64,12 +65,12 @@ function useKeyChange(resume = false) {
   useEffect(() => {
     if (!resume || asked.current) return;
     asked.current = true;
-    void confirmOnLoad(resume).then((changed) => {
+    void confirmOnLoad(api, resume).then((changed) => {
       if (!changed) return;
       setOutcome("changed");
       refresh();
     });
-  }, [resume, refresh]);
+  }, [api, resume, refresh]);
 
   async function change() {
     if (busy.current) return;
@@ -77,8 +78,8 @@ function useKeyChange(resume = false) {
     setError("");
     setStep("starting");
     try {
-      const me = await loadMe();
-      const result = await changeKey(me, setStep);
+      const me = await loadMe(api);
+      const result = await changeKey(api, me, setStep);
       setOutcome(result);
       if (result === "changed") refresh();
     } catch (caught) {

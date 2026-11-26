@@ -3,7 +3,7 @@ import { type Address, type Hash, type Hex, createPublicClient, http } from "vie
 import { UserOperationReceiptNotFoundError, createBundlerClient, toWebAuthnAccount } from "viem/account-abstraction";
 import { celo } from "viem/chains";
 import type { OperationToken } from "../operations";
-import { get, post } from "./api";
+import type { Api } from "./api";
 import { OnItsWayError, UserFacingError } from "./errors";
 
 /** Where the member is in swapping their old-site passkey for a tesoreria.finance one (`keyChangeOf`, spec 9.5). */
@@ -32,12 +32,13 @@ export function celoBrowserClient() {
 }
 
 /**
- * The member, as the server has them.
+ * The member, as the server has them. `api` is the page's (useApi), as in every function here that asks our routes:
+ * their refusals, an expired session's included, then speak the page's country.
  *
  * Without an active passkey nothing can sign, so nothing is tried: the person is told to try again in a while.
  */
-export async function loadMe(): Promise<Me> {
-  const me = await get<MeAnswer>("/api/me");
+export async function loadMe(api: Api): Promise<Me> {
+  const me = await api.get<MeAnswer>("/api/me");
   if (!me.credential) throw new UserFacingError({ key: "generic" });
   return me as Me;
 }
@@ -93,6 +94,7 @@ export function memberBundlerClient(client: BrowserClient) {
  * viem's and the bundler's pass through for `userMessage` to map.
  */
 export async function sendCalls(
+  api: Api,
   me: Me,
   calls: Call[],
   info: OperationInfo,
@@ -108,7 +110,7 @@ export async function sendCalls(
   // pick a fresh key per operation, as before, so a contribution and a vote can be out at the same time.
   const useNonce = info.kind === "create-fund" ? (nonce ?? (await nonceOf(account))) : nonce;
   const record = (userOpHash: Hash) =>
-    post("/api/operations", { ...info, amount: info.amount?.toString(), nonce: useNonce?.toString(), userOpHash });
+    api.post("/api/operations", { ...info, amount: info.amount?.toString(), nonce: useNonce?.toString(), userOpHash });
   let sent = undefined as Hash | undefined; // the hash as soon as the bundler took the operation, whatever happens next
   let result: SendTaggedCallsResult;
   try {
@@ -129,14 +131,14 @@ export async function sendCalls(
     throw new OnItsWayError({ cause: error });
   }
   if (result.unrecorded !== undefined) await record(result.userOpHash).catch(() => {});
-  await recordDone(result);
+  await recordDone(api, result);
   if (!result.success) throw new UserFacingError({ key: "notCompleted" });
   return result;
 }
 
 /** Tells the server an operation landed. That has happened: a receipt without a block (viem reads null, whatever its type says), or a server that doesn't answer, must not fail it. */
-export async function recordDone(result: SendTaggedCallsResult): Promise<void> {
-  await post("/api/operations/done", {
+export async function recordDone(api: Api, result: SendTaggedCallsResult): Promise<void> {
+  await api.post("/api/operations/done", {
     userOpHash: result.userOpHash,
     transactionHash: result.transactionHash,
     blockNumber: result.blockNumber?.toString(),
@@ -155,7 +157,7 @@ async function nonceOf(account: Awaited<ReturnType<typeof createMemberAccount>>)
  * ran out): asks the bundler for it and records it. While it isn't included it throws "en camino", so nothing
  * is sent again in the meantime (spec, 6).
  */
-export async function settleOperation(userOpHash: Hash): Promise<void> {
+export async function settleOperation(api: Api, userOpHash: Hash): Promise<void> {
   const bundlerClient = createBundlerClient({ transport: bundlerTransport() });
   let receipt: Awaited<ReturnType<typeof bundlerClient.getUserOperationReceipt>>;
   try {
@@ -164,7 +166,7 @@ export async function settleOperation(userOpHash: Hash): Promise<void> {
     if (error instanceof UserOperationReceiptNotFoundError) throw new OnItsWayError({ cause: error });
     throw error;
   }
-  await post("/api/operations/done", {
+  await api.post("/api/operations/done", {
     userOpHash,
     transactionHash: receipt.receipt.transactionHash,
     blockNumber: receipt.receipt.blockNumber?.toString(), // null if the receipt has none: the server takes it without

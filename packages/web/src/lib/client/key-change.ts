@@ -1,6 +1,6 @@
 import { sendKeyChange, signPasskeyChallenge } from "@tesoreria/wallet";
 import type { Hash, Hex } from "viem";
-import { post } from "./api";
+import type { Api } from "./api";
 import { RefusedError, UserFacingError, wasCancelled } from "./errors";
 import { createPasskey, freshChallenge } from "./passkey";
 import { type Me, celoBrowserClient, memberAccount, memberBundlerClient, recordDone } from "./wallet";
@@ -38,10 +38,10 @@ export function keyChangeSteps({ keyChange }: Me): KeyChangeStep[] {
  * if it is of the site the server makes passkeys for, as when the swap landed before this tap. If it is still of
  * another, there is nothing the person can change yet, and it throws, as the server would refuse the start.
  */
-export async function changeKey(me: Me, onStep?: (step: KeyChangeStep) => void): Promise<"changed" | "waiting"> {
+export async function changeKey(api: Api, me: Me, onStep?: (step: KeyChangeStep) => void): Promise<"changed" | "waiting"> {
   const steps = keyChangeSteps(me);
   if (steps.length === 0) {
-    const { rpId } = await freshChallenge(); // the site the server makes passkeys for: the new one
+    const { rpId } = await freshChallenge(api); // the site the server makes passkeys for: the new one
     if (me.credential.rpId !== rpId) throw new UserFacingError({ key: "generic" });
     return "changed";
   }
@@ -51,28 +51,28 @@ export async function changeKey(me: Me, onStep?: (step: KeyChangeStep) => void):
     onStep?.(step);
     switch (step) {
       case "create":
-        publicKey = await start(me);
+        publicKey = await start(api, me);
         // The server won't start: a change is on its way, or the Safe already holds the pending key. The chain decides.
         if (publicKey === undefined) steps.splice(0, steps.length, "confirm");
         break;
       case "prove":
-        if (!(await proves(me.keyChange.pending!))) steps.unshift("create");
+        if (!(await proves(api, me.keyChange.pending!))) steps.unshift("create");
         break;
       case "sign":
         if (publicKey === undefined) throw new Error("There is no pending passkey to swap the key to");
-        await swap(me, publicKey);
+        await swap(api, me, publicKey);
         break;
       case "confirm":
-        return confirm();
+        return confirm(api);
     }
   }
 }
 
 /** Makes the new passkey and keeps it as the pending one: the key to swap to, or undefined when the server won't start (409). */
-async function start(me: Me): Promise<Hex | undefined> {
-  const passkey = await createPasskey(me.name);
+async function start(api: Api, me: Me): Promise<Hex | undefined> {
+  const passkey = await createPasskey(api, me.name);
   try {
-    return (await post<{ publicKey: Hex }>("/api/auth/key", passkey)).publicKey;
+    return (await api.post<{ publicKey: Hex }>("/api/auth/key", passkey)).publicKey;
   } catch (error) {
     if (error instanceof RefusedError && error.status === 409) return undefined;
     if (error instanceof RefusedError && error.status === 503) throw new UserFacingError({ key: "generic" }); // the chain couldn't be read: try again later
@@ -84,8 +84,8 @@ async function start(me: Me): Promise<Hex | undefined> {
  * Whether this device holds the pending passkey, shown by answering a fresh challenge with it, for its own site. The
  * browser says the same when the person has no such passkey here as when they dismiss the prompt, so both are false.
  */
-async function proves(pending: { id: string; rpId: string }): Promise<boolean> {
-  const { challenge } = await freshChallenge();
+async function proves(api: Api, pending: { id: string; rpId: string }): Promise<boolean> {
+  const { challenge } = await freshChallenge(api);
   let assertion: Awaited<ReturnType<typeof signPasskeyChallenge>>;
   try {
     assertion = await signPasskeyChallenge({ challenge, credentialId: pending.id, rpId: pending.rpId });
@@ -93,7 +93,7 @@ async function proves(pending: { id: string; rpId: string }): Promise<boolean> {
     if (wasCancelled(error)) return false;
     throw error;
   }
-  await post("/api/auth/key/prove", assertion);
+  await api.post("/api/auth/key/prove", assertion);
   return true;
 }
 
@@ -102,7 +102,7 @@ async function proves(pending: { id: string; rpId: string }): Promise<boolean> {
  * receipt doesn't come (the wait runs out, or /api/bundler closes its reads because another tab already confirmed
  * it), it returns: the chain says what became of it. An error from before it left is thrown as it is.
  */
-async function swap(me: Me, publicKey: Hex): Promise<void> {
+async function swap(api: Api, me: Me, publicKey: Hex): Promise<void> {
   const client = celoBrowserClient();
   const account = await memberAccount(me, client);
   let sent = undefined as Hash | undefined; // the hash as soon as the bundler took the operation, whatever happens next
@@ -114,14 +114,14 @@ async function swap(me: Me, publicKey: Hex): Promise<void> {
       publicKey,
       onSent: async (userOpHash) => {
         sent = userOpHash;
-        await post("/api/operations", { kind: "key-change", userOpHash }); // /api/bundler records it too: the same row
+        await api.post("/api/operations", { kind: "key-change", userOpHash }); // /api/bundler records it too: the same row
       },
     });
   } catch (error) {
     if (sent === undefined) throw error;
     return;
   }
-  await recordDone(result);
+  await recordDone(api, result);
   if (!result.success) throw new UserFacingError({ key: "notCompleted" });
 }
 
@@ -130,16 +130,16 @@ async function swap(me: Me, publicKey: Hex): Promise<void> {
  * the page that sent it closed, so the server is asked once to confirm it from the chain. Whether the change is
  * done, for the page to refresh and stop asking. Anything else is false and says nothing: the button is still there.
  */
-export async function confirmOnLoad(resume: boolean): Promise<boolean> {
-  return resume && (await confirm()) === "changed";
+export async function confirmOnLoad(api: Api, resume: boolean): Promise<boolean> {
+  return resume && (await confirm(api)) === "changed";
 }
 
 /**
  * Asks the server to confirm the swap from the chain. Whatever stops it from answering, the swap is still out: "waiting".
  */
-async function confirm(): Promise<"changed" | "waiting"> {
+async function confirm(api: Api): Promise<"changed" | "waiting"> {
   try {
-    const { result } = await post<{ result: "changed" | "waiting" | "none" }>("/api/auth/key/confirm");
+    const { result } = await api.post<{ result: "changed" | "waiting" | "none" }>("/api/auth/key/confirm");
     // "none": nothing is pending any more because another tab, or /api/me, already made the new passkey the active one.
     return result === "waiting" ? "waiting" : "changed";
   } catch {

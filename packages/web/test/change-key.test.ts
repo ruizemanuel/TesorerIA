@@ -1,6 +1,7 @@
 import { type Address, type Hash, type Hex, getAddress, pad } from "viem";
 import { UserOperationExecutionError, UserOperationSignatureError } from "viem/account-abstraction";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Api } from "../src/lib/client/api";
 
 // The wallet package is covered by its own tests: here only what changeKey decides around it.
 type Sent = { account: unknown; publicKey: Hex; onSent(userOpHash: Hash): Promise<void> };
@@ -22,14 +23,15 @@ vi.mock("viem/account-abstraction", async (importOriginal) => ({
 }));
 
 const created = vi.hoisted(() => ({
-  createPasskey: vi.fn(async (_name: string) => ({ credentialId: "fresh", attestationObject: "0xa1", userHandle: "0xb2", clientDataJSON: "{}" })),
+  createPasskey: vi.fn(async (_api: unknown, _name: string) => ({ credentialId: "fresh", attestationObject: "0xa1", userHandle: "0xb2", clientDataJSON: "{}" })),
   freshChallenge: vi.fn(async () => ({ challenge: "0xc0ffee" as Hex, rpId: "tesoreria.finance" })),
 }));
 // Only the passkeys it makes and the challenge are replaced.
 vi.mock("../src/lib/client/passkey", async (importOriginal) => ({ ...(await importOriginal<typeof import("../src/lib/client/passkey")>()), ...created }));
 
 const api = vi.hoisted(() => ({ post: vi.fn(async (_path: string, _body?: unknown): Promise<unknown> => ({ ok: true })), get: vi.fn() }));
-vi.mock("../src/lib/client/api", () => api);
+// What the library asks our routes: passed to it as the page would (useApi).
+const API = api as unknown as Api;
 
 import { changeKey, confirmOnLoad } from "../src/lib/client/key-change";
 import { RefusedError, UserFacingError, userMessage } from "../src/lib/client/errors";
@@ -59,7 +61,7 @@ const posted = () => api.post.mock.calls.map(([path]) => path);
 /** The steps `changeKey` reported. */
 function run(me: Me) {
   const steps: string[] = [];
-  return { steps, result: changeKey(me, (step) => steps.push(step)) };
+  return { steps, result: changeKey(API, me, (step) => steps.push(step)) };
 }
 
 beforeEach(() => {
@@ -86,7 +88,7 @@ describe("changeKey", () => {
 
     await expect(result).resolves.toBe("changed");
     expect(steps).toEqual(["create", "sign", "confirm"]);
-    expect(created.createPasskey).toHaveBeenCalledWith("Ema");
+    expect(created.createPasskey).toHaveBeenCalledWith(API, "Ema");
     expect(api.post).toHaveBeenCalledWith("/api/auth/key", { credentialId: "fresh", attestationObject: "0xa1", userHandle: "0xb2", clientDataJSON: "{}" });
     // The old passkey signs, for its own site, at the Safe's own address; the key it swaps to is the one the server read.
     expect(passkey.account).toHaveBeenCalledWith({ credential: OLD, rpId: LEGACY_RP_ID });
@@ -199,7 +201,7 @@ describe("changeKey", () => {
 
     it("lets any other refusal through as the route worded it", async () => {
       answers({ "/api/auth/key": new RefusedError("Esa passkey no se pudo registrar.", 400) });
-      await expect(changeKey(member())).rejects.toThrow("Esa passkey no se pudo registrar.");
+      await expect(changeKey(API, member())).rejects.toThrow("Esa passkey no se pudo registrar.");
       expect(wallet.sendKeyChange).not.toHaveBeenCalled();
     });
   });
@@ -223,25 +225,25 @@ describe("changeKey", () => {
         await onSent(OP);
         throw new Error("HTTP request failed. Status: 403");
       });
-      await expect(changeKey(member({ pending: PENDING, ready: true }))).resolves.toBe("changed");
+      await expect(changeKey(API, member({ pending: PENDING, ready: true }))).resolves.toBe("changed");
       expect(posted()).toContain("/api/auth/key/confirm");
     });
 
     it("says waiting when the confirmation itself fails: the operation is out, and the next /api/me confirms it", async () => {
       answers({ "/api/auth/key/confirm": new RefusedError("Algo falló. Probá de nuevo.", 500) });
-      await expect(changeKey(member({ pending: PENDING, ready: true }))).resolves.toBe("waiting");
+      await expect(changeKey(API, member({ pending: PENDING, ready: true }))).resolves.toBe("waiting");
     });
 
     it("says waiting while the Safe still holds the old key, and changed once it holds the new one", async () => {
       answers({ "/api/auth/key/confirm": { result: "waiting" } });
-      await expect(changeKey(member({ pending: PENDING, ready: true }))).resolves.toBe("waiting");
+      await expect(changeKey(API, member({ pending: PENDING, ready: true }))).resolves.toBe("waiting");
       answers({ "/api/auth/key/confirm": { result: "changed" } });
-      await expect(changeKey(member({ pending: PENDING, ready: true }))).resolves.toBe("changed");
+      await expect(changeKey(API, member({ pending: PENDING, ready: true }))).resolves.toBe("changed");
     });
 
     it("says changed when nothing is pending any more: another tab or /api/me confirmed it first", async () => {
       answers({ "/api/auth/key/confirm": { result: "none" } });
-      await expect(changeKey(member({ pending: PENDING, ready: true }))).resolves.toBe("changed");
+      await expect(changeKey(API, member({ pending: PENDING, ready: true }))).resolves.toBe("changed");
     });
 
     it("tells the server when the operation landed and failed, and doesn't confirm it", async () => {
@@ -249,7 +251,7 @@ describe("changeKey", () => {
         await onSent(OP);
         return { ...RECEIPT, success: false, reason: "reverted" };
       });
-      const error = await changeKey(member({ pending: PENDING, ready: true })).catch((caught) => caught);
+      const error = await changeKey(API, member({ pending: PENDING, ready: true })).catch((caught) => caught);
 
       expect(error).toBeInstanceOf(UserFacingError);
       expect(userMessage(error, es)).toBe("La operación no se pudo completar. No se movió plata.");
@@ -273,7 +275,7 @@ describe("changeKey", () => {
 
     it("lets a dismissed passkey prompt through, to be shown as a cancel", async () => {
       wallet.sendKeyChange.mockRejectedValue(Object.assign(new Error("not allowed"), { name: "NotAllowedError" }));
-      const error = await changeKey(member({ pending: PENDING, ready: true })).catch((caught) => caught);
+      const error = await changeKey(API, member({ pending: PENDING, ready: true })).catch((caught) => caught);
       expect(userMessage(error, es)).toBe("Cancelaste la confirmación. Probá de nuevo.");
       expect(posted()).toEqual([]);
     });
@@ -282,26 +284,26 @@ describe("changeKey", () => {
 
 describe("confirmOnLoad, for a page that finds a passkey pending", () => {
   it("asks nothing when no passkey is pending", async () => {
-    await expect(confirmOnLoad(false)).resolves.toBe(false);
+    await expect(confirmOnLoad(API, false)).resolves.toBe(false);
     expect(posted()).toEqual([]);
   });
 
   it("asks the server once to confirm from the chain, and says done once it changed", async () => {
-    await expect(confirmOnLoad(true)).resolves.toBe(true);
+    await expect(confirmOnLoad(API, true)).resolves.toBe(true);
     expect(posted()).toEqual(["/api/auth/key/confirm"]);
   });
 
   it("says done when another tab or /api/me confirmed it first", async () => {
     answers({ "/api/auth/key/confirm": { result: "none" } });
-    await expect(confirmOnLoad(true)).resolves.toBe(true);
+    await expect(confirmOnLoad(API, true)).resolves.toBe(true);
   });
 
   it("says not done, and nothing else, while the chain doesn't show it or can't be asked", async () => {
     answers({ "/api/auth/key/confirm": { result: "waiting" } });
-    await expect(confirmOnLoad(true)).resolves.toBe(false);
+    await expect(confirmOnLoad(API, true)).resolves.toBe(false);
     answers({ "/api/auth/key/confirm": new RefusedError("Algo falló. Probá de nuevo.", 500) });
-    await expect(confirmOnLoad(true)).resolves.toBe(false);
+    await expect(confirmOnLoad(API, true)).resolves.toBe(false);
     answers({ "/api/auth/key/confirm": new TypeError("Failed to fetch") });
-    await expect(confirmOnLoad(true)).resolves.toBe(false);
+    await expect(confirmOnLoad(API, true)).resolves.toBe(false);
   });
 });

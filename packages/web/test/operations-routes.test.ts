@@ -61,6 +61,18 @@ describe("POST /api/operations", () => {
     expect(await db.select().from(operations)).toEqual([]);
   });
 
+  it("answers an expired session in the Spanish of the page that asked: a Mexican fund's, from anywhere", async () => {
+    state.user = null;
+    const fromMexicanPage = new Request("http://localhost:3000/api/operations", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-page-country": "MX", "x-vercel-ip-country": "AR" },
+      body: JSON.stringify({ userOpHash: OP, kind: "cash-out", amount: "1", token: "currency" }),
+    });
+    const response = await record(fromMexicanPage);
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual({ error: "Entra con tu passkey." });
+  });
+
   it("keeps a contribution with its amount and nonce, and the fund in the form the database keeps", async () => {
     const response = await record(
       post("/api/operations", { userOpHash: OP, kind: "contribute", fund: FUND.toLowerCase(), amount: "10000000", token: "dollar", nonce: "7" }),

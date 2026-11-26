@@ -16,7 +16,8 @@ import {
   remainingText,
   waitingForText,
 } from "../lib/chat/view";
-import { useMessages } from "../lib/i18n/client";
+import { type CountryCode, PAGE_COUNTRY_HEADER } from "../lib/countries";
+import { useCountry, useMessages } from "../lib/i18n/client";
 import { Avatar } from "./avatar";
 import { useConfirmingCards, useFundConversation } from "./chat-provider";
 import { ExpenseProposalCard } from "./expense-proposal-card";
@@ -29,15 +30,22 @@ import { Button, FIELD } from "./ui";
  */
 function useFundChat(): Chat<ChatUIMessage> {
   const conversation = useFundConversation();
+  const { code } = useCountry();
   // Made on its first read, like a ref's first value: every later render, and every later panel, gets the same one.
-  conversation.chat ??= new Chat<ChatUIMessage>({
-    id: conversation.fund,
-    transport: new DefaultChatTransport({
-      api: `/api/funds/${conversation.fund}/chat`,
-      prepareSendMessagesRequest: ({ messages }) => ({ body: { messages: messages.slice(-MAX_HISTORY_MESSAGES) } }),
-    }),
-  });
+  conversation.chat ??= new Chat<ChatUIMessage>({ id: conversation.fund, transport: fundChatTransport(conversation.fund, code) });
   return conversation.chat;
+}
+
+/**
+ * How the chat reaches the fund's route: the last messages only, and the page's country (PAGE_COUNTRY_HEADER), which
+ * the route speaks before it has read the fund, an expired session included (spec, 6).
+ */
+export function fundChatTransport(fund: string, country: CountryCode) {
+  return new DefaultChatTransport<ChatUIMessage>({
+    api: `/api/funds/${fund}/chat`,
+    headers: { [PAGE_COUNTRY_HEADER]: country },
+    prepareSendMessagesRequest: ({ messages }) => ({ body: { messages: messages.slice(-MAX_HISTORY_MESSAGES) } }),
+  });
 }
 
 /** The chat with the agent (spec, 9.2): plain text both ways, a card to load an expense, and the day's cap. */

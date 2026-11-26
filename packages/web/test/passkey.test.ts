@@ -1,5 +1,6 @@
 import { type Hex, bytesToHex } from "viem";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Api } from "../src/lib/client/api";
 
 const RP_ID = "tesoreria.finance";
 const CHALLENGE: Hex = "0xc0ffee";
@@ -14,7 +15,8 @@ vi.mock("viem/account-abstraction", async (importOriginal) => ({
 }));
 
 const api = vi.hoisted(() => ({ post: vi.fn(async (_path: string, _body?: unknown): Promise<unknown> => ({ ok: true })) }));
-vi.mock("../src/lib/client/api", () => api);
+// What the library asks our routes: passed to it as the page would (useApi).
+const API = api as unknown as Api;
 
 import { RefusedError } from "../src/lib/client/errors";
 import { createAccount, logInWithPasskey } from "../src/lib/client/passkey";
@@ -40,7 +42,7 @@ afterEach(() => {
 
 describe("createAccount", () => {
   it("makes the passkey for the site the challenge names, and registers it by its attestation", async () => {
-    await createAccount({ name: " Ema ", email: "ema@example.com" });
+    await createAccount(API, { name: " Ema ", email: "ema@example.com" });
 
     const [creation] = viem.createWebAuthnCredential.mock.calls[0]!;
     expect(creation).toMatchObject({ challenge: CHALLENGE, rp: { id: RP_ID, name: "TesorerIA" }, name: "TesorerIA (Ema)" });
@@ -62,14 +64,14 @@ describe("createAccount", () => {
 
 describe("logInWithPasskey", () => {
   it("signs for the site the challenge names, and logs in with the assertion", async () => {
-    await logInWithPasskey();
+    await logInWithPasskey(API);
     expect(wallet.signPasskeyChallenge).toHaveBeenCalledWith({ challenge: CHALLENGE, rpId: RP_ID });
     expect(api.post).toHaveBeenLastCalledWith("/api/auth/login", { credentialId: "cred", signed: true });
   });
 
   it("ignores a site that an earlier version remembered, and writes nothing to the browser's storage", async () => {
     const items = storage({ [SITE_KEY]: "legacy" });
-    await logInWithPasskey();
+    await logInWithPasskey(API);
     expect(wallet.signPasskeyChallenge).toHaveBeenCalledWith({ challenge: CHALLENGE, rpId: RP_ID });
     expect(items.get(SITE_KEY)).toBe("legacy"); // left as it was: nothing reads it
     expect(items.size).toBe(1);
@@ -81,7 +83,7 @@ describe("logInWithPasskey", () => {
       return { challenge: CHALLENGE, rpId: RP_ID };
     });
 
-    await expect(logInWithPasskey()).rejects.toThrow("No pudimos reconocer tu passkey.");
+    await expect(logInWithPasskey(API)).rejects.toThrow("No pudimos reconocer tu passkey.");
 
     expect(wallet.signPasskeyChallenge).toHaveBeenCalledTimes(1);
     expect(api.post.mock.calls.filter(([path]) => path === "/api/auth/login")).toHaveLength(1);
@@ -89,7 +91,7 @@ describe("logInWithPasskey", () => {
 
   it("does not ask the server to log in when the person cancelled the prompt", async () => {
     wallet.signPasskeyChallenge.mockRejectedValueOnce(new DOMException("not allowed", "NotAllowedError"));
-    await expect(logInWithPasskey()).rejects.toThrow("not allowed");
+    await expect(logInWithPasskey(API)).rejects.toThrow("not allowed");
     expect(api.post.mock.calls.some(([path]) => path === "/api/auth/login")).toBe(false);
   });
 });

@@ -4,7 +4,7 @@ import type { Call } from "@tesoreria/wallet";
 import { useRef, useState } from "react";
 import { isOnItsWay, userMessage } from "../lib/client/errors";
 import { type OperationInfo, loadMe, sendCalls } from "../lib/client/wallet";
-import { useMessages } from "../lib/i18n/client";
+import { useApi, useMessages } from "../lib/i18n/client";
 import { useRefresh } from "./refresh-provider";
 import { Button } from "./ui";
 
@@ -16,6 +16,7 @@ import { Button } from "./ui";
  */
 export function OperationButton({ calls, operation, label }: { calls: () => Call[]; operation: OperationInfo; label: string }) {
   const m = useMessages();
+  const api = useApi();
   const { refresh } = useRefresh();
   const [step, setStep] = useState<"idle" | "signing" | "sending">("idle");
   const [error, setError] = useState("");
@@ -28,8 +29,8 @@ export function OperationButton({ calls, operation, label }: { calls: () => Call
     setError("");
     try {
       setStep("signing");
-      const me = await loadMe();
-      await sendCalls(me, calls(), operation, () => setStep("sending"));
+      const me = await loadMe(api);
+      await sendCalls(api, me, calls(), operation, () => setStep("sending"));
       setOutcome("done");
       refresh();
     } catch (caught) {

@@ -1,6 +1,7 @@
 "use client";
 
-import { type ReactNode, createContext, use } from "react";
+import { type ReactNode, createContext, use, useMemo } from "react";
+import { type Api, apiFor } from "../client/api";
 import { type Country, type CountryCode, DEFAULT_COUNTRY } from "../countries";
 import { DEFAULT_LOCALE, type Locale } from "./locales";
 import { type Messages, messagesFor } from "./messages";
@@ -25,4 +26,10 @@ export function useCountry(): Country {
 
 export function useMessages(): Messages {
   return use(Current);
+}
+
+/** Our routes, asked from this page: they hear its country (apiFor), so their answers speak it. */
+export function useApi(): Api {
+  const { code } = useCountry();
+  return useMemo(() => apiFor(code), [code]);
 }

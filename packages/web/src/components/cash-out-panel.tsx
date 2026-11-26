@@ -10,7 +10,7 @@ import { isOnItsWay, userMessage } from "../lib/client/errors";
 import { loadMe, sendCalls } from "../lib/client/wallet";
 import { moneyText } from "../lib/contribute";
 import { WARS_SPECK, formatMoney } from "../lib/format";
-import { useMessages } from "../lib/i18n/client";
+import { useApi, useMessages } from "../lib/i18n/client";
 import { NetworkWarning } from "./address-box";
 import { AmountField } from "./amount-field";
 import { useRefresh } from "./refresh-provider";
@@ -42,6 +42,7 @@ export function CashOutPanel({
   cashOutOnItsWay: boolean;
 }) {
   const m = useMessages();
+  const api = useApi();
   const words = m.country.words[m.locale];
   const { refresh } = useRefresh();
   // `changing`: right after a pass, until the account is read again, the balances are the old ones.
@@ -74,9 +75,9 @@ export function CashOutPanel({
     setError("");
     try {
       setStep("signing");
-      const me = await loadMe();
+      const me = await loadMe(api);
       const to = getAddress(destination);
-      const result = await sendCalls(me, cashOutCalls({ token: currency, to, amount }), { kind: "cash-out", amount, token: "currency" }, () => setStep("sending"));
+      const result = await sendCalls(api, me, cashOutCalls({ token: currency, to, amount }), { kind: "cash-out", amount, token: "currency" }, () => setStep("sending"));
       rememberRipioAddress(browserStorage(), account, currency, to);
       setSaved(to);
       setEditingAddress(false);

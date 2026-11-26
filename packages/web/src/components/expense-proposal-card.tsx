@@ -3,12 +3,11 @@
 import { useRef, useState } from "react";
 import type { ChatUIMessage } from "../lib/chat/tools";
 import { type ProposalRules, proposalPreview } from "../lib/chat/view";
-import { post } from "../lib/client/api";
 import { userMessage } from "../lib/client/errors";
 import { moneyText } from "../lib/contribute";
 import { expenseOutcome } from "../lib/expense-outcome";
 import { formatMoney } from "../lib/format";
-import { useMessages } from "../lib/i18n/client";
+import { useApi, useMessages } from "../lib/i18n/client";
 import { useConfirmingCards } from "./chat-provider";
 import { useRefresh } from "./refresh-provider";
 import { Button } from "./ui";
@@ -32,6 +31,7 @@ export function ExpenseProposalCard({
   onAnswer: (status: string) => Promise<void>;
 }) {
   const m = useMessages();
+  const api = useApi();
   const { refresh } = useRefresh();
   const confirming = useConfirmingCards();
   const [busy, setBusy] = useState(false);
@@ -64,7 +64,7 @@ export function ExpenseProposalCard({
     setBusy(true);
     setError("");
     try {
-      const answer = await post<{ status: string; duplicateOf?: string }>(`/api/funds/${fund}/expenses`, {
+      const answer = await api.post<{ status: string; duplicateOf?: string }>(`/api/funds/${fund}/expenses`, {
         // The same key for a retry of the same card; another one once the member says it's another expense.
         clientKey: confirmDuplicate ? `${toolCallId}:another` : toolCallId,
         kind: input.kind,

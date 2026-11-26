@@ -3,13 +3,12 @@
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { readDraft } from "../lib/checks";
-import { post } from "../lib/client/api";
 import { userMessage } from "../lib/client/errors";
 import { createAccount } from "../lib/client/passkey";
 import { withAccount } from "../lib/client/sign-up";
 import { moneyText } from "../lib/contribute";
 import type { CountryCode } from "../lib/countries";
-import { useMessages } from "../lib/i18n/client";
+import { useApi, useMessages } from "../lib/i18n/client";
 import { PersonFields, personFrom } from "./person-fields";
 import { Button, FIELD } from "./ui";
 
@@ -22,6 +21,7 @@ import { Button, FIELD } from "./ui";
 export function CreateFundForm({ loggedIn, country, offered }: { loggedIn: boolean; country: CountryCode; offered: readonly CountryCode[] }) {
   const router = useRouter();
   const m = useMessages();
+  const api = useApi();
   const countryLabel = useId();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -68,9 +68,9 @@ export function CreateFundForm({ loggedIn, country, offered }: { loggedIn: boole
               hasAccount,
               person: personFrom(form),
               problem: draft.ok ? null : draft.error,
-              createAccount,
+              createAccount: (person) => createAccount(api, person),
               created: () => setHasAccount(true),
-              then: () => post<{ id: string }>("/api/drafts", { ...fields, country }),
+              then: () => api.post<{ id: string }>("/api/drafts", { ...fields, country }),
               m,
             });
             router.push(`/f/borrador/${id}`);

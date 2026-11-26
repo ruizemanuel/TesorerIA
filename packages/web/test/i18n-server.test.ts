@@ -102,6 +102,18 @@ describe("the country of an API request (spec, 6)", () => {
     expect(requestCountryOf(apiRequest({ "x-vercel-ip-country": "MX" }))).toBe("AR");
   });
 
+  it("takes the country of the page that asked before the IP's, even one no longer offered", () => {
+    // A member of a Mexican fund, from Argentina: the fund's pages say which country they are.
+    expect(requestCountryOf(apiRequest({ "x-vercel-ip-country": "AR", "x-page-country": "MX" }))).toBe("MX");
+    expect(requestCountryOf(apiRequest({ "x-page-country": "AR", "x-vercel-ip-country": "MX" }))).toBe("AR");
+    expect(messagesOf(apiRequest({ "x-page-country": "MX" }))).toBe(messagesFor("es", "MX"));
+    // A fund's country is still its own after the country is turned off (spec of Mexico, 13).
+    request.mexicoOff = true;
+    expect(requestCountryOf(apiRequest({ "x-page-country": "MX" }))).toBe("MX");
+    // Anything but a country with a table is no hint at all.
+    for (const hint of ["BR", "mx", "", "XX"]) expect(requestCountryOf(apiRequest({ "x-page-country": hint })), hint).toBe("AR");
+  });
+
   it("answers in the request's language, for the country it's given or else the IP's", () => {
     const mexican = apiRequest({ "x-vercel-ip-country": "MX" });
     expect(messagesOf(mexican)).toBe(messagesFor("es", "MX"));

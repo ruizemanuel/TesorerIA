@@ -2,11 +2,10 @@
 
 import { MAX_NOTE_LENGTH } from "@tesoreria/agent";
 import { useRef, useState } from "react";
-import { post } from "../lib/client/api";
 import { userMessage } from "../lib/client/errors";
 import { type ExpenseKind, expenseFields, expenseLimits, panelOutcome } from "../lib/expense-fields";
 import { MAX_PESOS, amountExamples, formatAmount, formatMoney, parseMoney } from "../lib/format";
-import { useMessages } from "../lib/i18n/client";
+import { useApi, useMessages } from "../lib/i18n/client";
 import { useRefresh } from "./refresh-provider";
 import { Button, FIELD } from "./ui";
 
@@ -31,6 +30,7 @@ export function ExpensePanel({
   giveBackMax: bigint | null;
 }) {
   const m = useMessages();
+  const api = useApi();
   const { refresh } = useRefresh();
   // One key per opening: a double click or a retry sends the same one, and the server keeps one expense.
   const [clientKey, setClientKey] = useState(() => crypto.randomUUID());
@@ -63,7 +63,7 @@ export function ExpensePanel({
     setBusy(true);
     setError("");
     try {
-      const answer = await post<{ status: string; duplicateOf?: string }>(`/api/funds/${fund}/expenses`, {
+      const answer = await api.post<{ status: string; duplicateOf?: string }>(`/api/funds/${fund}/expenses`, {
         clientKey,
         kind,
         amount,
