@@ -8,6 +8,7 @@ import type { Db } from "../src/lib/db/client";
 import { funds, operations } from "../src/lib/db/schema";
 import { NBSP } from "../src/lib/format";
 import { draftById } from "../src/lib/funds";
+import { messagesFor } from "../src/lib/i18n/messages";
 import { PENDING_FOR_MS, recordOperation } from "../src/lib/operations";
 import { addUser, testDb } from "./support/db";
 import { WARS } from "./support/fixtures";
@@ -17,7 +18,7 @@ const state = vi.hoisted(() => ({ user: null as CurrentUser | null, db: null as 
 vi.mock("../src/lib/current-user", () => ({ currentUser: async () => state.user }));
 // The agent's table, with Mexico turned off while state.mexicoOff says so: the country a test refuses.
 vi.mock("@tesoreria/agent", async (importOriginal) =>
-  (await import("./support/offered")).withMexicoSwitch(await importOriginal(), () => state.mexicoOff),
+  (await import("./support/offered")).withOfferedSwitch(await importOriginal(), () => (state.mexicoOff ? { wMXN: false } : {})),
 );
 // The server's settings as it reads them from its variables, read again each time so a test can turn a country on
 // (mockEnv): a local run on the fork, and EXTRA_COUNTRIES through the real parser. A fixed base, not the shell's
@@ -53,7 +54,7 @@ const params = (values: Record<string, string>) => ({ params: Promise.resolve(va
 const asUser = (user: { id: string; name: string; account: string }): CurrentUser => ({ id: user.id, name: user.name, account: getAddress(user.account) });
 const DRAFT = { name: "Fútbol de los jueves", agreedExpense: "la cancha", weeklyFee: "10.000", weeklyCap: "60.000" };
 /** Each country's currency: what a draft keeps its money in. */
-const [ARS, MXN] = [COUNTRIES.AR.currency.token, COUNTRIES.MX.currency.token];
+const [ARS, MXN, BRL] = [COUNTRIES.AR.currency.token, COUNTRIES.MX.currency.token, COUNTRIES.BR.currency.token];
 
 async function draftOfThree() {
   state.user = people[0]!;
@@ -132,6 +133,53 @@ describe("POST /api/drafts", () => {
     expect(response.status).toBe(200);
     const { id } = (await response.json()) as { id: string };
     expect(await draftById(db, id)).toMatchObject({ currency: MXN, balanceCap: 5_000n * WARS, weeklyFee: 100n * WARS, weeklyCap: 1_000n * WARS });
+  });
+
+  it("refuses Brazil while it isn't offered, and creates its draft when it is", async () => {
+    const answer = async (response: Response) => ({ status: response.status, ...((await response.json()) as { error?: string; id?: string }) });
+    const brazilian = { country: "BR", weeklyFee: "30", weeklyCap: "180", name: "F", agreedExpense: "q" };
+    // The agent's table doesn't offer it, and no switch is needed: it's a country with a table that isn't offered. Asked
+    // from a page of Argentina, the refusal is Rioplatense, and from one of Brazil (x-page-country) it's Portuguese.
+    expect(await answer(await createDraftRoute(json(brazilian)))).toEqual({ status: 400, error: "Todavía no se pueden crear fondos de ese país." });
+    const fromBrazilianPage = new Request("http://localhost:3000/api", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-page-country": "BR" },
+      body: JSON.stringify(brazilian),
+    });
+    expect(await answer(await createDraftRoute(fromBrazilianPage))).toEqual({ status: 400, error: "Ainda não é possível criar fundos desse país." });
+    // A local run adds it (EXTRA_COUNTRIES), and the draft is read the Brazilian way: "1.500" is fifteen hundred.
+    mockEnv({ EXTRA_COUNTRIES: "BR" });
+    const response = await createDraftRoute(json({ ...brazilian, weeklyCap: "1.500" }));
+    expect(response.status).toBe(200);
+    const { id } = (await response.json()) as { id: string };
+    expect(await draftById(db, id)).toMatchObject({ currency: BRL, balanceCap: 1_500n * WARS, weeklyFee: 30n * WARS, weeklyCap: 1_500n * WARS });
+  });
+
+  it("reads and answers a Brazilian draft in Portuguese, and in English to a browser in Spanish", async () => {
+    mockEnv({ EXTRA_COUNTRIES: "BR" });
+    const brazilian = { country: "BR", weeklyFee: "30", weeklyCap: "180", name: "Futebol", agreedExpense: "a quadra" };
+    const from = (body: unknown, headers: Record<string, string> = {}) =>
+      new Request("http://localhost:3000/api", { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body) });
+    const answer = async (response: Response) => ({ status: response.status, ...((await response.json()) as { error?: string }) });
+    // Without a language, Brazil's own: the amounts' format is taught with Brazil's defaults, R$ 30.
+    expect(await answer(await createDraftRoute(from({ ...brazilian, weeklyFee: "1,000.50" })))).toEqual({
+      status: 400,
+      error: "Não entendemos a cota. Escreva como 30 ou 30,50.",
+    });
+    expect(await answer(await createDraftRoute(from({ ...brazilian, weeklyCap: "1.501" })))).toEqual({
+      status: 400,
+      error: `O limite semanal não pode passar do limite do fundo, de R$${NBSP}1.500.`,
+    });
+    // A browser in Spanish, which the page of Brazil doesn't speak, gets English, with Brazil's money written the English way.
+    const spanish = { "accept-language": "es-AR", cookie: "lang=es" };
+    expect(await answer(await createDraftRoute(from({ ...brazilian, weeklyFee: "30,50" }, spanish)))).toEqual({
+      status: 400,
+      error: "We couldn't read the weekly dues. Write them like 30 or 30.50.",
+    });
+    expect(await answer(await createDraftRoute(from({ ...brazilian, weeklyFee: "30", weeklyCap: "1,501" }, spanish)))).toEqual({
+      status: 400,
+      error: `The weekly cap can't be above the fund's cap of BRL${NBSP}1,500.`,
+    });
   });
 
   it("keeps creating Argentine drafts when the body has no country", async () => {
@@ -261,6 +309,39 @@ describe("in the draft's country, and outside one in the IP's (spec, 6)", () => 
     expect(await answer(await join(json({}), params({ code: inviteCode })))).toEqual({
       status: 409,
       error: "El fondo se está creando en este momento. Inténtalo en un rato.",
+    });
+  });
+
+  it("answers a Brazilian draft's invitation in Portuguese or English, never in Spanish or with pesos, whatever the browser's Spanish", async () => {
+    mockEnv({ EXTRA_COUNTRIES: "BR" });
+    const created = await createDraftRoute(json({ country: "BR", weeklyFee: "30", weeklyCap: "180", name: "Futebol", agreedExpense: "a quadra" }));
+    const { id } = (await created.json()) as { id: string };
+    const { inviteCode } = (await draftById(db, id))!;
+    for (const person of people.slice(1)) {
+      state.user = person;
+      expect((await join(json({}), params({ code: inviteCode }))).status).toBe(200);
+    }
+    state.user = people[0]!;
+    expect((await deploy(json({ votesRequired: 2 }), params({ id }))).status).toBe(200);
+    // The browser says Spanish and its cookie too, and the page of Brazil speaks Portuguese and English: it's English,
+    // the Brazilian one that says reais (the same messages the invitation page picks: i18n-server.test.ts).
+    const spanish = (body: unknown) =>
+      new Request("http://localhost:3000/api", {
+        method: "POST",
+        headers: { "content-type": "application/json", "accept-language": "es-AR", cookie: "lang=es", "x-vercel-ip-country": "AR" },
+        body: JSON.stringify(body),
+      });
+    const en = messagesFor("en", "BR");
+    const late = asUser(await addUser(db, "Dani"));
+    state.user = late;
+    const refused = await answer(await join(spanish({}), params({ code: inviteCode })));
+    expect(refused).toEqual({ status: 409, error: en.funds.beingCreated });
+    expect(refused.error).toBe("The fund is being created right now. Try again in a little while.");
+    expect(refused.error).not.toMatch(/pesos|fondo|creando/i);
+    // The same request without a language of its own is Brazil's, in Portuguese.
+    expect(await answer(await join(json({}), params({ code: inviteCode })))).toEqual({
+      status: 409,
+      error: "O fundo está sendo criado neste momento. Tente daqui a pouco.",
     });
   });
 

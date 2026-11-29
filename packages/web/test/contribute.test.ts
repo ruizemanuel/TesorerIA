@@ -70,6 +70,14 @@ describe("rampUrl", () => {
     expect(rampUrl(ME, wars, 10_000n * WARS_UNIT)).toBe(`https://ramp.ripio.com/?country=AR&chain=42220&token=WARS&amount=10000&address=${ME}`); // today's value
   });
 
+  it("sends a Brazilian fund to Ripio's ramp for Brazil and wBRL", () => {
+    const wbrl = currencyOf(COUNTRIES.BR.currency.token)!;
+    // The fee of a version 2 fund on its weekly R$ 30: what credits 30 whole is 30.08 to the centavo, as the ramp asks it.
+    expect(rampUrl(ME, wbrl, (30_08n * WARS_UNIT) / 100n)).toBe(`https://ramp.ripio.com/?country=BR&chain=42220&token=WBRL&amount=30.08&address=${ME}`);
+    expect(rampUrl(ME, wbrl, upToCentavo(withFee(30n * WARS_UNIT, 25)))).toBe(`https://ramp.ripio.com/?country=BR&chain=42220&token=WBRL&amount=30.08&address=${ME}`);
+    expect(rampUrl(ME, wbrl)).toBe(`https://ramp.ripio.com/?country=BR&chain=42220&token=WBRL&address=${ME}`);
+  });
+
   it("has no ramp for a currency Ripio's ramp doesn't serve, rather than a link to a token called null", () => {
     const wpen = CURRENCIES.find((currency) => currency.symbol === "wPEN")!;
     expect(wpen.rampToken).toBeNull();
@@ -146,6 +154,18 @@ describe("readPesosAmount", () => {
     const wmxnCap = COUNTRIES.MX.currency.limits.balanceCap;
     expect(readPesosAmount("100,5", { held, room: null, cap: wmxnCap }, messagesFor("es", "MX"))).toEqual({ ok: false, error: "Escríbelo como 100 o 100.50." });
     expect(readPesosAmount("100.000", { held, room: null, cap: wmxnCap }, messagesFor("en", "MX"))).toEqual({ ok: false, error: "Write it like 100 or 100.50." });
+  });
+
+  it("reads what people write in Brazil, and teaches its format at Brazil's scale: its weekly dues, R$ 30", () => {
+    const wbrlCap = COUNTRIES.BR.currency.limits.balanceCap;
+    const br = messagesFor("pt", "BR");
+    const asked = { held: pesos(1_000), room: null, cap: wbrlCap };
+    expect(readPesosAmount("30", asked, br)).toEqual({ ok: true, amount: pesos(30) });
+    expect(readPesosAmount("R$ 1.000,50", { ...asked, held: pesos(2_000) }, br)).toEqual({ ok: true, amount: pesos(1_000) + 50n * 10n ** 16n });
+    expect(moneyText(pesos(1_500), br)).toBe("1.500");
+    expect(readPesosAmount("30,5", asked, br)).toMatchObject({ ok: true });
+    expect(readPesosAmount("1,000.50", asked, br)).toEqual({ ok: false, error: "Escreva como 30 ou 30,50." });
+    expect(readPesosAmount("30.000", asked, messagesFor("en", "BR"))).toEqual({ ok: false, error: "Write it like 30 or 30.50." });
   });
 
   it("refuses an absurd amount before anything is encoded", () => {

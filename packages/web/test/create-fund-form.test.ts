@@ -40,4 +40,26 @@ describe("CreateFundForm (spec, 9)", () => {
     expect(html).toContain('value="600"');
     expect(render("AR", ["AR", "MX"], "en")).toContain("Where is the group from?");
   });
+
+  it("proposes Brazil's defaults on a Brazilian page, and lists Brasil with the others when it's offered", () => {
+    const html = render("BR", ["AR", "MX", "BR"], "pt");
+    // Brazil's, written its way: R$ 30 a week and a R$ 180 cap, with no Spanish around it.
+    expect(html).toContain('value="30"');
+    expect(html).toContain('value="180"');
+    expect(html).toContain("De onde é o grupo?");
+    expect(html).not.toMatch(/¿|\bdel grupo\b|pesos/);
+    expect(html).toMatch(/<a href="\/crear\?country=AR"[^>]*>Argentina<\/a>/);
+    expect(html).toMatch(/<a href="\/crear\?country=MX"[^>]*>México<\/a>/);
+    expect(html).toMatch(/<a href="\/crear\?country=BR" aria-current="page"[^>]*>Brasil<\/a>/);
+    expect(html).not.toMatch(/country=(AR|MX)" aria-current/);
+    // A page of Brazil in English keeps the same defaults, and names the country in English.
+    const en = render("BR", ["AR", "MX", "BR"], "en");
+    expect(en).toContain("Where is the group from?");
+    expect(en).toMatch(/<a href="\/crear\?country=BR" aria-current="page"[^>]*>Brazil<\/a>/);
+    expect(en).toContain('value="30"');
+    expect(en).toContain('value="180"');
+    // Without Brazil offered the picker doesn't list it, though a page of Brazil still renders its own defaults.
+    expect(render("AR", ["AR", "MX"], "es")).not.toContain("country=BR");
+    expect(render("BR", ["BR"], "pt")).not.toContain("De onde é o grupo?");
+  });
 });

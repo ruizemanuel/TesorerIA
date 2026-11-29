@@ -60,6 +60,38 @@ describe("a weekly cap against the fund's cap", () => {
     expect(fundCapProblem(6_000n * WARS_UNIT, es)).toBeNull();
   });
 
+  it("caps a Brazilian weekly cap at wBRL's, said the Brazilian way", () => {
+    const m = messagesFor("pt", "BR");
+    expect(COUNTRIES.BR.currency.limits.balanceCap).toBe(1_500n * WARS_UNIT);
+    expect(fundCapProblem(180n * WARS_UNIT, m)).toBeNull();
+    expect(fundCapProblem(1_500n * WARS_UNIT, m)).toBeNull();
+    expect(fundCapProblem(2_000n * WARS_UNIT, m)).toBe(m.checks.capAboveFundCap(`R$${NBSP}1.500`));
+    expect(fundCapProblem(2_000n * WARS_UNIT, m)).toBe(`O limite semanal não pode passar do limite do fundo, de R$${NBSP}1.500.`);
+    // The form reads it the Brazilian way, and checks it against the same cap before the passkey is made.
+    const read = readDraft({ ...DRAFT, weeklyFee: "30", weeklyCap: "1.500,01" }, m);
+    expect(read).toEqual({ ok: false, error: m.checks.capAboveFundCap(`R$${NBSP}1.500`) });
+    // The same cap, in the Brazilian English.
+    const mEn = messagesFor("en", "BR");
+    expect(fundCapProblem(2_000n * WARS_UNIT, mEn)).toBe(`The weekly cap can't be above the fund's cap of BRL${NBSP}1,500.`);
+    // An Argentine one is still checked against wARS's.
+    expect(fundCapProblem(2_000n * WARS_UNIT, es)).toBeNull();
+  });
+
+  it("teaches a Brazilian amount with Brazil's defaults, R$ 30 and R$ 180, which fit under its cap", () => {
+    const [br, brEn] = [messagesFor("pt", "BR"), messagesFor("en", "BR")];
+    const brazilian = { ...DRAFT, weeklyFee: "30", weeklyCap: "180" };
+    expect(readDraft({ ...brazilian, weeklyFee: "abc" }, br)).toEqual({ ok: false, error: "Não entendemos a cota. Escreva como 30 ou 30,50." });
+    expect(readDraft({ ...brazilian, weeklyCap: "1.0000" }, br)).toEqual({ ok: false, error: "Não entendemos o limite. Escreva como 180 ou 180,50." });
+    expect(readDraft({ ...brazilian, weeklyFee: "abc" }, brEn)).toEqual({ ok: false, error: "We couldn't read the weekly dues. Write them like 30 or 30.50." });
+    expect(readDraft({ ...brazilian, weeklyCap: "1.0000" }, brEn)).toEqual({ ok: false, error: "We couldn't read the weekly cap. Write it like 180 or 180.50." });
+    // Following the hint is never refused, and Brazil's money is read with its mark and its separators.
+    expect(readDraft({ ...brazilian, weeklyFee: "30,50", weeklyCap: "180,50" }, br)).toMatchObject({ ok: true });
+    expect(readDraft({ ...brazilian, weeklyFee: "R$ 30,50", weeklyCap: "R$ 1.500" }, br)).toMatchObject({
+      ok: true,
+      draft: { weeklyFee: 30n * WARS_UNIT + WARS_UNIT / 2n, weeklyCap: 1_500n * WARS_UNIT },
+    });
+  });
+
   it("teaches a Mexican amount with Mexico's defaults, $100 and $600, which fit under its cap", () => {
     const [mx, mxEn] = [messagesFor("es", "MX"), messagesFor("en", "MX")];
     const mexican = { ...DRAFT, weeklyFee: "100", weeklyCap: "600" };

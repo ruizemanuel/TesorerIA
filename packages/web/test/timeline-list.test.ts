@@ -5,6 +5,7 @@ import type { Address } from "viem";
 import { describe, expect, it, vi } from "vitest";
 import { TimelineList } from "../src/components/timeline-list";
 import { COUNTRIES } from "../src/lib/countries";
+import { NBSP } from "../src/lib/format";
 import { countryCodeOf } from "../src/lib/fund-country";
 import type { Locale } from "../src/lib/i18n/locales";
 import { messagesFor } from "../src/lib/i18n/messages";
@@ -157,7 +158,7 @@ describe("TimelineList: when a movement happened, on its fund's clock", () => {
       proposals: new Map(),
       expenses: [],
       pending: [],
-      dollar: currency === WMXN ? null : USDT,
+      dollar: currency === WARS_TOKEN ? USDT : null,
       currencyBalance: 100n * WARS,
       version: 2,
       feeBps: 25,
@@ -177,5 +178,17 @@ describe("TimelineList: when a movement happened, on its fund's clock", () => {
     const argentine = rendered(WARS_TOKEN, "es");
     expect(argentine).toContain("Hoy, 1:30");
     expect(argentine).not.toContain("22:30");
+  });
+
+  it("says it in Portuguese, with reais and Brasília's clock, in a wBRL fund, and in English in the Spanish browser's place", () => {
+    // Brasília and Buenos Aires keep the same hour, UTC-3, so it's Mexico City's 22:30 of the day before that it isn't.
+    const brazilian = rendered(COUNTRIES.BR.currency.token, "pt");
+    expect(brazilian).toContain(`Ana aportou R$${NBSP}100.`);
+    expect(brazilian).toContain("Hoje, 1:30");
+    expect(brazilian).not.toMatch(/22:30|Hoy|\bpesos?\b/);
+    const english = rendered(COUNTRIES.BR.currency.token, "en");
+    expect(english).toContain("Ana contributed BRL");
+    expect(english).toContain("Today, 1:30");
+    expect(english).not.toMatch(/\bpesos?\b/i);
   });
 });

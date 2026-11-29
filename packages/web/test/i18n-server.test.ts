@@ -11,7 +11,7 @@ const request = vi.hoisted(() => ({
   mexicoOff: false,
 }));
 vi.mock("@tesoreria/agent", async (importOriginal) =>
-  (await import("./support/offered")).withMexicoSwitch(await importOriginal(), () => request.mexicoOff),
+  (await import("./support/offered")).withOfferedSwitch(await importOriginal(), () => (request.mexicoOff ? { wMXN: false } : {})),
 );
 vi.mock("next/headers", () => ({
   cookies: async () => ({ get: (name: string) => (name === "lang" && request.cookie !== undefined ? { name, value: request.cookie } : undefined) }),
@@ -65,6 +65,30 @@ describe("getLocale", () => {
     request.cookie = undefined;
     request.acceptLanguage = null;
     expect(await getLocale("AR")).toBe("es");
+  });
+
+  it("gives a page of Brazil Portuguese or English, and English, the one that says reais, to a browser and a cookie in Spanish", async () => {
+    // A Brazilian draft's invitation reads these (invitacion/[code]/page.tsx: getMessages(countryCodeOf(draft.currency))).
+    request.cookie = "es";
+    request.acceptLanguage = "es-AR";
+    expect(await getLocale("BR")).toBe("en");
+    const spanishBrowser = await getMessages("BR");
+    expect(spanishBrowser).toBe(messagesFor("en", "BR"));
+    expect(spanishBrowser.fund.cashOut).toBe("Cash out to reais");
+    expect(spanishBrowser.country).toBe(COUNTRIES.BR);
+    // Its own language is Portuguese: the browser's, or none at all.
+    request.cookie = undefined;
+    request.acceptLanguage = "pt-BR,pt;q=0.9,en;q=0.8";
+    expect(await getMessages("BR")).toBe(messagesFor("pt", "BR"));
+    request.acceptLanguage = null;
+    expect(await getLocale("BR")).toBe("pt");
+    request.cookie = "en";
+    expect(await getMessages("BR")).toBe(messagesFor("en", "BR"));
+    // And the same browser in Spanish is Spanish for Argentina and Mexico, whose own language it is.
+    request.cookie = undefined;
+    request.acceptLanguage = "es-AR";
+    expect(await getLocale("AR")).toBe("es");
+    expect(await getLocale("MX")).toBe("es");
   });
 
   it("hands over that language's dictionary, for Argentina when the page names no country", async () => {

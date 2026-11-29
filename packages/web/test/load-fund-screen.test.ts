@@ -639,6 +639,72 @@ describe("loadFundScreen: the fund's country (spec, 6)", () => {
     expect(screen!.timeline.some((item) => /\$\d{1,3}(,\d{3})*(\.\d{2})?/.test(item.text))).toBe(true);
   });
 
+  describe("a wBRL fund (Brazil, which isn't offered: its pages are its fund's)", () => {
+    const BRL = COUNTRIES.BR.currency.token;
+    const brazilianFund = async () => {
+      setHistory([
+        event("Contribution", { member: getAddress(beto.account), token: BRL, amount: 1_000n * WARS, credited: 1_000n * WARS }, BLOCK - 100n),
+        event("FeePaid", { amount: 10n * WARS }, BLOCK - 90n),
+      ]);
+      return liveFundIn(BRL, { dollar: null, pool: null });
+    };
+
+    it("speaks a wBRL fund's Portuguese to a viewer whose browser is in Portuguese, and English to one in Spanish", async () => {
+      // Whoever's IP it is: the fund's country is its currency's, and Brazil isn't offered to anyone.
+      visitor.ipCountry = "AR";
+      const address = await brazilianFund();
+      const pt = await loadFundScreen(address, asViewer(ana), { locale: "pt" });
+      expect(pt!.country).toBe("BR");
+      expect(pt!.timeline.some((item) => /R\$\s\d{1,3}(\.\d{3})*(,\d{2})?/.test(item.text))).toBe(true);
+      expect(texts(pt!)).toEqual([
+        `Enviei R$${NBSP}10 da comissão de 0,25% para a TesorerIA, para cobrir o custo das operações do fundo.`,
+        `Beto aportou R$${NBSP}1.000.`,
+      ]);
+      // A browser in Spanish on a page of Brazil gets English (getLocale: i18n-server.test.ts), with Brazil's money in it.
+      const en = await loadFundScreen(address, asViewer(ana), { locale: "en" });
+      expect(en!.country).toBe("BR");
+      expect(en!.timeline.every((item) => !/\bpesos?\b/i.test(item.text))).toBe(true);
+      expect(en!.timeline.some((item) => item.text.includes(`BRL${NBSP}1,000`))).toBe(true);
+    });
+
+    it("writes a wBRL fund's week summary in Portuguese or English, with reais and not pesos", async () => {
+      const address = await brazilianFund();
+      const [fund] = await db.select().from(funds).where(eq(funds.address, address));
+      const facts: WeekSummaryFacts = {
+        week: 1n,
+        block: BLOCK - 604_800n,
+        startsAt: 1_791_764_388n + 604_800n,
+        endsAt: 1_791_764_388n + 2n * 604_800n,
+        balance: 1_200n * WARS,
+        dues: [ana, beto, caro].map((person) => ({ member: getAddress(person.account), owed: person === beto ? 30n * WARS : 0n })),
+        contributed: 600n * WARS,
+        reimbursements: [],
+        payments: [],
+        joined: [],
+      };
+      await db.insert(weekSummaries).values({ fundId: fund!.id, week: 1, block: BLOCK - 604_800n, facts: storeFacts(facts) });
+      const pt = (await loadFundScreen(address, asViewer(ana), { locale: "pt" }))!.weekSummaries[0]!.text;
+      expect(pt).toContain("Resumo da semana 2 (de 18/10 a 25/10)");
+      expect(pt).toContain(`O fundo tem R$${NBSP}1.200.`);
+      expect(pt).toContain(`· Beto, R$${NBSP}30`);
+      expect(pt.endsWith(`Para aportar: https://tesoreriaia.vercel.app/f/${address}`)).toBe(true);
+      expect(pt).not.toMatch(/\bpesos?\b|Miembro|(?<!R)\$\s\d/);
+      const en = (await loadFundScreen(address, asViewer(ana), { locale: "en" }))!.weekSummaries[0]!.text;
+      expect(en).toContain("Week 2 summary (Oct 18 to Oct 25)");
+      expect(en).toContain(`The fund holds BRL${NBSP}1,200.`);
+      expect(en).not.toMatch(/\bpesos?\b|ARS/);
+    });
+
+    it("keeps one public screen per fund and per language, as Brazil's", async () => {
+      const address = await brazilianFund();
+      await db.update(funds).set({ publicView: true }).where(eq(funds.address, address));
+      const shown = (await loadPublicFundScreen(address, "pt"))!;
+      expect(shown.country).toBe("BR");
+      expect(await loadPublicFundScreen(address.toLowerCase() as Address, "pt")).toBe(shown);
+      expect((await loadPublicFundScreen(address, "en"))!.country).toBe("BR");
+    });
+  });
+
   it("keeps the football fund in Rioplatense for a viewer with a Mexican IP", async () => {
     // Outside a fund, this viewer's pages are Mexico's: the IP says so, and Mexico is offered.
     visitor.ipCountry = "MX";

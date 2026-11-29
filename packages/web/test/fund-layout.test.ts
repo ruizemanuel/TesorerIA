@@ -57,6 +57,19 @@ describe("the fund's layout (spec, 6)", () => {
     expect(errors).not.toHaveBeenCalled();
   });
 
+  it("speaks a wBRL fund's country to its pages, with its lang, though Brazil isn't offered", async () => {
+    const db = state.db as Awaited<ReturnType<typeof testDb>>;
+    const ana = await addUser(db, "Ana");
+    const address = randomAccount();
+    await addLiveFund(db, { creatorId: ana.id, address, members: [ana.id], version: 2, currency: COUNTRIES.BR.currency.token });
+    const tree = await render(address);
+    expect(tree.type).toBe(LocaleProvider);
+    expect(tree.props.country).toBe("BR");
+    expect((tree.props.children as ReactElement<Props>).props.lang).toBe("pt-BR");
+    expect(holds(tree, PAGE)).toBe(true);
+    expect(errors).not.toHaveBeenCalled();
+  });
+
   it("still renders its pages when the database can't answer, in the root's country, and logs it", async () => {
     // The page's own read meets the same trouble inside the fund's error boundary (error.tsx), which retries by itself.
     state.dbError = new Error("the database took too long");

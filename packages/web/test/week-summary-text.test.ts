@@ -2,6 +2,7 @@ import type { WeekSummaryFacts } from "@tesoreria/agent";
 import { type Address, getAddress, pad, toHex } from "viem";
 import { describe, expect, it } from "vitest";
 import { NBSP } from "../src/lib/format";
+import { messagesFor } from "../src/lib/i18n/messages";
 import { weekSummaryText } from "../src/lib/week-summaries";
 import { WARS } from "./support/fixtures";
 import { en, es } from "./support/messages";
@@ -81,6 +82,53 @@ What happened:
 
 To contribute: ${LINK}`),
     );
+  });
+
+  it("writes a Brazilian week summary in Portuguese, with reais and Brasília's days", () => {
+    const pt = messagesFor("pt", "BR");
+    // The amounts are Brazil's: R$ with its thousands dots, the mark and the number kept together (formatMoney).
+    const brazilian = facts({
+      balance: 1_200n * WARS,
+      dues: facts().dues.map((d) => ({ ...d, owed: d.member === JUAN ? 30n * WARS : d.member === PEDRO ? 60n * WARS : 0n })),
+      contributed: 900n * WARS,
+      reimbursements: [{ member: EMA, amount: 135n * WARS }],
+      payments: [{ member: ALE, amount: 100n * WARS, note: "as bolas", givenBack: false }],
+    });
+    const written = text(brazilian, pt);
+    expect(written).toContain("R$");
+    // "$ 1" would be Argentina's mark alone: Brazil's "R$ 1" ends in a "$" too.
+    expect(written).not.toMatch(/\bpesos?\b|Miembro|(?<!R)\$\s\d/);
+    // The first week ran from Sunday 11/10 at 21:19 in Buenos Aires and in Brasília (00:19 of the 12th in UTC).
+    expect(written).toBe(
+      `TesorerIA · Fútbol de los jueves
+Resumo da semana 1 (de 11/10 a 18/10)
+
+O fundo tem R$${NBSP}1.200.
+
+6 de 8 pagaram a cota. Devem, no total:
+· Juan, R$${NBSP}30
+· Pedro, R$${NBSP}60
+
+O que aconteceu:
+· No total, foram aportados R$${NBSP}900.
+· Devolvi R$${NBSP}135 para Ema pela despesa com la cancha.
+· Aprovado: pagar R$${NBSP}100 para Ale (as bolas).
+
+Para aportar: ${LINK}`,
+    );
+  });
+
+  it("writes it in English with Brazil's money, not pesos or Argentina's, and the public view's names as 'Membro N'", () => {
+    const en = messagesFor("en", "BR");
+    const written = text(facts({ balance: 1_200n * WARS, contributed: 900n * WARS }), en);
+    expect(written).toContain(`The fund holds BRL${NBSP}1,200.`);
+    expect(written).not.toMatch(/\bpesos?\b|Miembro|ARS/);
+    // In the public view the names are the screen's own: Portuguese for the page of Brazil in Portuguese.
+    const pt = messagesFor("pt", "BR");
+    const names = new Map([...NAMES].map(([member], i) => [member, pt.common.member(i + 1)] as const));
+    const publicText = text(facts(), pt, null, names);
+    expect(publicText).toContain("Membro 2");
+    expect(publicText).not.toMatch(/Miembro|Para aportar/);
   });
 
   it("says a payment that gave a contribution back as one, without its note (spec, 7.3)", () => {

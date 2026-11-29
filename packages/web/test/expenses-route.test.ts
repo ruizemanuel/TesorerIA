@@ -7,6 +7,8 @@ import type { CurrentUser } from "../src/lib/current-user";
 import type { Db } from "../src/lib/db/client";
 import { acquireLock } from "../src/lib/db/lock";
 import { expenses, funds } from "../src/lib/db/schema";
+import { amountExamples } from "../src/lib/format";
+import { messagesFor } from "../src/lib/i18n/messages";
 import { fakeAgent } from "./support/agent";
 import { addLiveFund, addUser, testDb } from "./support/db";
 import { ANA, BETO, FUND, WARS, snapshot } from "./support/fixtures";
@@ -31,11 +33,11 @@ let ana: CurrentUser;
 let sent: unknown[];
 
 const asUser = (user: { id: string; name: string; account: string }): CurrentUser => ({ id: user.id, name: user.name, account: getAddress(user.account) });
-const expense = (body: Record<string, unknown> = {}) =>
+const expense = (body: Record<string, unknown> = {}, headers: Record<string, string> = {}) =>
   POST(
     new Request(`http://localhost:3000/api/funds/${FUND}/expenses`, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", ...headers },
       body: JSON.stringify({ clientKey: "k1", kind: "agreed", amount: "45.000", note: "la cancha", ...body }),
     }),
     { params: Promise.resolve({ address: FUND }) },
@@ -103,6 +105,30 @@ describe("POST /api/funds/:address/expenses", () => {
     expect(bad.status).toBe(400);
     // The example in Mexico's format and at its scale: its weekly dues (errors.amountFormat).
     expect(await bad.json()).toEqual({ error: "No entendimos el monto. Escríbelo como 100 o 100.50." });
+  });
+
+  it("reads a Brazilian fund's amount the Brazilian way", async () => {
+    // A wBRL fund without a dollar, within the agent's cap for it: the fund's row is what says how its amounts are written.
+    const BRL = COUNTRIES.BR.currency.token;
+    await db.update(funds).set({ version: 2, currency: BRL, balanceCap: 1_500n * WARS }).where(eq(funds.address, FUND));
+    const brazilian = snapshot({ version: 2, currency: BRL, dollar: null, pool: null, balanceCap: 1_500n * WARS, currencyBalance: 1_000n * WARS });
+    state.makeContext = fakeAgent({ snapshot: () => brazilian }).makeContext;
+
+    const ok = await expense({ kind: "agreed", amount: "R$ 135,00", note: "Quadra" });
+    expect(ok.status).toBe(200);
+    expect((await db.select().from(expenses)).map((kept) => kept.amount)).toEqual([135n * 10n ** 18n]);
+    const bad = await expense({ clientKey: "k2", kind: "agreed", amount: "1,000.50", note: "Quadra" }, { "accept-language": "pt-BR" });
+    expect(bad.status).toBe(400);
+    const m = messagesFor("pt", "BR");
+    // The example in Brazil's format and at its scale: its weekly dues, R$ 30 (errors.amountFormat, as the route builds it).
+    const { error } = (await bad.json()) as { error: string };
+    expect(error).toBe(`${m.expenses.amountUnreadable} ${m.errors.amountFormat(...amountExamples(COUNTRIES.BR.defaults.weeklyFee, m))}`);
+    expect(error).toBe("Não entendemos o valor. Escreva como 30 ou 30,50.");
+    // The same wrong amount from a Spanish browser reads English, with the English Brazil writes: 30 or 30.50.
+    const spanish = await expense({ clientKey: "k3", kind: "agreed", amount: "30,50", note: "Quadra" }, { "accept-language": "es-AR", cookie: "lang=es" });
+    expect(spanish.status).toBe(400);
+    expect(await spanish.json()).toEqual({ error: "We couldn't read the amount. Write it like 30 or 30.50." });
+    expect(await db.select().from(expenses)).toHaveLength(1);
   });
 
   it("keeps a contribution given back, which the agent always puts to the vote (spec, 7.3)", async () => {

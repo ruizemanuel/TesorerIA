@@ -22,7 +22,7 @@ import { offeredNow } from "../src/lib/countries-env";
 import { claimCreateFundNonce } from "../src/lib/create-fund-cap";
 import type { Db } from "../src/lib/db/client";
 import { createFundNonces, funds, memberships, operations } from "../src/lib/db/schema";
-import { MAX_PESOS, formatMoney } from "../src/lib/format";
+import { MAX_PESOS, NBSP, formatMoney } from "../src/lib/format";
 import { countryCodeOf, fundCountryOf } from "../src/lib/fund-country";
 import {
   NEW_FUND_VERSION,
@@ -43,19 +43,21 @@ import { addLiveFund, addUser, randomAccount, recordTransactions, testDb } from 
 import { AGENT, FUND as NEW_FUND, WARS } from "./support/fixtures";
 import { en, es } from "./support/messages";
 
-// The server's settings as it reads them from its variables, through the real parser, and the agent's table with Mexico
-// turned off while server.mexicoOff says so: a draft frozen while it was on is created all the same once it's off.
-const server = vi.hoisted(() => ({ mexicoOff: false }));
+// The server's settings as it reads them from its variables, through the real parser (server.extra is its
+// EXTRA_COUNTRIES, a local run's), and the agent's table with Mexico turned off while server.mexicoOff says so: a draft
+// frozen while its country was on is created all the same once it's off.
+const server = vi.hoisted(() => ({ mexicoOff: false, extra: "" }));
 vi.mock("@tesoreria/agent", async (importOriginal) =>
-  (await import("./support/offered")).withMexicoSwitch(await importOriginal(), () => server.mexicoOff),
+  (await import("./support/offered")).withOfferedSwitch(await importOriginal(), () => (server.mexicoOff ? { wMXN: false } : {})),
 );
 vi.mock("../src/lib/env", async (importOriginal) => {
   const { parseEnv } = await importOriginal<typeof import("../src/lib/env")>();
   const base = { CHAIN_MODE: "fork", RP_ID: "localhost", ORIGIN: "http://localhost:3000", SESSION_SECRET: "s".repeat(32) };
-  return { parseEnv, env: () => parseEnv(base) };
+  return { parseEnv, env: () => parseEnv({ ...base, EXTRA_COUNTRIES: server.extra }) };
 });
 beforeEach(() => {
   server.mexicoOff = false;
+  server.extra = "";
 });
 
 const TX: Hash = pad("0x7a", { size: 32 });
@@ -701,6 +703,89 @@ describe("a fund in its country's currency (spec, 9: the draft is the deal)", ()
     expect(await confirm(settingsFor(members, { weeklyCap: 600n * U, balanceCap: 5_000n * U }, 2))).toEqual({ ok: false, status: 409, error: MX.funds.mismatch });
     expect((await confirm(mexicanSettings(members))).ok).toBe(true);
     expect(await draftById(db, mxDraft)).toMatchObject({ status: "live", address: NEW_FUND, version: 2, currency: WMXN });
+  });
+
+  describe("a Brazilian one, Brazil being a country with a table that isn't offered", () => {
+    const BR = messagesFor("pt", "BR");
+    const WBRL = getAddress("0xD76f5Faf6888e24D9F04Bf92a0c8B921FE4390e0");
+    /** The football's draft in Brazil, with its defaults: R$ 30 a week and a R$ 180 cap. */
+    const BR_DRAFT = { ...DRAFT, weeklyFee: 30n * U, weeklyCap: 180n * U };
+    /** What the chain's fund made from BR_DRAFT for `members` returns, with one thing changed. */
+    const brazilianSettings = (members: Address[], change: Partial<Record<string, unknown>> = {}) =>
+      settingsFor(members, { weeklyCap: 180n * U, balanceCap: 1_500n * U, currency: WBRL, dollar: zeroAddress, pool: zeroAddress, ...change }, 2);
+
+    it("creates a Brazilian draft in wBRL with wBRL's balance cap", async () => {
+      const db = await testDb();
+      const creator = (await addUser(db, "Ana")).id;
+      const made = await createDraft(db, creator, { name: "Futebol", agreedExpense: "a quadra", weeklyFee: 30n * U, weeklyCap: 180n * U }, BR);
+      if (!made.ok) throw new Error(made.error);
+      expect(COUNTRIES.BR.currency.token).toBe(WBRL);
+      expect(await fundRow(db, made.id)).toMatchObject({ currency: WBRL, balanceCap: 1_500n * U, version: 2 });
+      expect(await draftById(db, made.id)).toMatchObject({ currency: WBRL, balanceCap: 1_500n * U, feeBps: FEE_BPS });
+      // A weekly cap above wBRL's balance cap is refused, in Brazil's words and Brazil's money.
+      expect(await createDraft(db, creator, { ...BR_DRAFT, weeklyCap: 1_500n * U + 1n }, BR)).toEqual({
+        ok: false,
+        status: 400,
+        error: BR.checks.capAboveFundCap(`R$${NBSP}1.500`),
+      });
+      expect(formatMoney(1_500n * U, BR)).toBe(`R$${NBSP}1.500`);
+    });
+
+    it("deploys a Brazilian draft with wBRL, no dollar, no pool, the fee and its cap", async () => {
+      const db = await testDb();
+      const { people, fundId: brDraft } = await group(db, 3, { m: BR, draft: BR_DRAFT });
+      const creator = people[0]!.id;
+      const result = await deployCall(db, { fundId: brDraft, userId: creator, votesRequired: 2, agent: AGENT, m: BR });
+      if (!result.ok) throw new Error(result.error);
+      expect(result.call.to).toBe(FUND_FACTORY_V2);
+      expect(v2Params(result.call.data)).toEqual({
+        name: "Fútbol de los jueves",
+        members: people.map((p) => getAddress(p.account)),
+        votesRequired: 2,
+        agent: AGENT,
+        agreedExpense: "la cancha",
+        weeklyCap: 180n * U,
+        balanceCap: 1_500n * U,
+        currency: WBRL,
+        dollar: zeroAddress,
+        pool: zeroAddress,
+        feeBps: 25,
+      });
+      // The bundler gateway sponsors that call and no other: built from the same row.
+      expect(await frozenCreateFunds(db, creator, () => AGENT)).toEqual([result.call]);
+    });
+
+    it("still deploys a Brazilian draft frozen while Brazil was on locally", async () => {
+      const db = await testDb();
+      // Brazil is on for this local run only (EXTRA_COUNTRIES), as the agent's table doesn't offer it.
+      expect(offeredNow()).toEqual(["AR", "MX"]);
+      server.extra = "BR";
+      expect(offeredNow()).toEqual(["AR", "MX", "BR"]);
+      const { people, fundId: brDraft } = await group(db, 3, { m: BR, draft: BR_DRAFT });
+      const creator = people[0]!.id;
+      const members = people.map((p) => getAddress(p.account));
+      const frozen = await deployCall(db, { fundId: brDraft, userId: creator, votesRequired: 2, agent: AGENT, m: BR });
+      if (!frozen.ok) throw new Error(frozen.error);
+
+      server.extra = "";
+      expect(offeredNow()).toEqual(["AR", "MX"]);
+      // The creator comes back to a closed tab with the run restarted without it: the same call, still in wBRL.
+      expect(await deployCall(db, { fundId: brDraft, userId: creator, votesRequired: 2, agent: AGENT, m: BR })).toEqual(frozen);
+      const confirm = (settings: unknown[]) =>
+        confirmDeploy(db, {
+          fundId: brDraft,
+          userId: creator,
+          transactionHash: TX,
+          client: fakeClient([{ address: FUND_FACTORY_V2, fund: NEW_FUND, creator: members[0]! }], settings, 2, { currency: WBRL, dollar: zeroAddress }) as never,
+          agent: AGENT,
+          m: BR,
+        });
+      // Only the fund the row describes is ours: not one with wARS's cap, nor one in wARS with its dollar and pool.
+      expect(await confirm(brazilianSettings(members, { balanceCap: 450_000n * U }))).toEqual({ ok: false, status: 409, error: BR.funds.mismatch });
+      expect(await confirm(settingsFor(members, { weeklyCap: 180n * U, balanceCap: 1_500n * U }, 2))).toEqual({ ok: false, status: 409, error: BR.funds.mismatch });
+      expect((await confirm(brazilianSettings(members))).ok).toBe(true);
+      expect(await draftById(db, brDraft)).toMatchObject({ status: "live", address: NEW_FUND, version: 2, currency: WBRL });
+    });
   });
 
   it("still creates the football's kind of draft exactly as before", async () => {

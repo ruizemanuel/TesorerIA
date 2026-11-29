@@ -5,7 +5,7 @@ import { COUNTRIES, countryOfCurrency, languagesOf, offeredCountries, requestCou
 
 const offered = vi.hoisted(() => ({ mexicoOff: false }));
 vi.mock("@tesoreria/agent", async (importOriginal) =>
-  (await import("./support/offered")).withMexicoSwitch(await importOriginal(), () => offered.mexicoOff),
+  (await import("./support/offered")).withOfferedSwitch(await importOriginal(), () => (offered.mexicoOff ? { wMXN: false } : {})),
 );
 beforeEach(() => {
   offered.mexicoOff = false;

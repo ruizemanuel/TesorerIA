@@ -2,7 +2,7 @@ import { CURRENCIES, USDT, WARS, currencyOf } from "@tesoreria/agent";
 import { decodeFunctionData, erc20Abi, getAddress } from "viem";
 import { describe, expect, it } from "vitest";
 import { cashOutCalls, cashOutProblem, offRampUrl, readCashOutAmount, rememberRipioAddress, rememberedRipioAddress } from "../src/lib/cash-out";
-import { COUNTRIES } from "../src/lib/countries";
+import { COUNTRIES, wordsOf } from "../src/lib/countries";
 import { NBSP, WARS_UNIT, formatMoney } from "../src/lib/format";
 import { messagesFor } from "../src/lib/i18n/messages";
 import { en, es } from "./support/messages";
@@ -21,6 +21,10 @@ const ours = { account: ACCOUNT, fund: FUND };
 const MISTYPED = RIPIO.replace("C51812", "c51812");
 const wars = currencyOf(WARS)!;
 const wmxn = currencyOf(WMXN)!;
+/** A Brazilian fund: its currency is wBRL and it has no dollar. */
+const BR_FUND = getAddress("0x00000000000000000000000000000000000f00d3");
+const WBRL = COUNTRIES.BR.currency.token;
+const wbrl = currencyOf(WBRL)!;
 
 describe("cashOutCalls", () => {
   it("is one transfer of wARS to the address, for the amount, with no value", () => {
@@ -54,6 +58,11 @@ describe("offRampUrl", () => {
     expect(offRampUrl(wmxn)).toBe("https://ramp.ripio.com/offramp?country=MX&chain=42220&token=WMXN");
   });
 
+  it("sells wBRL through Ripio's off-ramp for Brazil", () => {
+    expect(offRampUrl(wbrl, 50n * WARS_UNIT)).toBe("https://ramp.ripio.com/offramp?country=BR&chain=42220&token=WBRL&amount=50");
+    expect(offRampUrl(wbrl)).toBe("https://ramp.ripio.com/offramp?country=BR&chain=42220&token=WBRL");
+  });
+
   it("has no off-ramp for a currency Ripio's ramp doesn't serve, rather than a link to a token called null", () => {
     const wpen = CURRENCIES.find((currency) => currency.symbol === "wPEN")!;
     expect(wpen.rampToken).toBeNull();
@@ -70,6 +79,16 @@ describe("cashOutProblem: the Ripio address, checked before signing (spec, 9.2)"
     expect(cashOutProblem(WMXN.toLowerCase(), { account: ACCOUNT, fund: FUND }, es)).toBe(es.cashOut.ours);
     expect(cashOutProblem(MX_FUND, { account: ACCOUNT, fund: MX_FUND }, m)).toBe(m.cashOut.ours);
     expect(cashOutProblem(RIPIO, { account: ACCOUNT, fund: MX_FUND }, m)).toBeNull();
+  });
+
+  it("refuses wBRL and the Brazilian fund as the Ripio address, in Portuguese and in English", () => {
+    const [br, brEn] = [messagesFor("pt", "BR"), messagesFor("en", "BR")];
+    for (const text of [WBRL, WBRL.toLowerCase(), BR_FUND]) {
+      expect(cashOutProblem(text, { account: ACCOUNT, fund: BR_FUND }, br), text).toBe("Esse endereço é da TesorerIA, não da Ripio.");
+      expect(cashOutProblem(text, { account: ACCOUNT, fund: BR_FUND }, brEn), text).toBe(brEn.cashOut.ours);
+    }
+    expect(cashOutProblem(RIPIO, { account: ACCOUNT, fund: BR_FUND }, br)).toBeNull();
+    expect(cashOutProblem(ACCOUNT, { account: ACCOUNT, fund: BR_FUND }, br)).toBe("Esse é o endereço da sua conta do fundo. Cole o da Ripio.");
   });
 
   it("takes a Ripio address as the app shows it, checksummed or in lowercase, with the spaces of a paste", () => {
@@ -122,6 +141,28 @@ describe("readCashOutAmount", () => {
   it("teaches a Mexican fund's format at Mexico's scale: its weekly dues, $100", () => {
     expect(readCashOutAmount("50,5", 50n * WARS_UNIT, messagesFor("es", "MX"))).toEqual({ ok: false, error: "Escríbelo como 100 o 100.50." });
     expect(readCashOutAmount("50.000", 50n * WARS_UNIT, messagesFor("en", "MX"))).toEqual({ ok: false, error: "Write it like 100 or 100.50." });
+  });
+
+  it("teaches a Brazilian fund's format at Brazil's scale: its weekly dues, R$ 30", () => {
+    expect(readCashOutAmount("49,5", 50n * WARS_UNIT, messagesFor("pt", "BR"))).toEqual({ ok: true, amount: 49n * WARS_UNIT + WARS_UNIT / 2n });
+    expect(readCashOutAmount("50,000.50", 50n * WARS_UNIT, messagesFor("pt", "BR"))).toEqual({ ok: false, error: "Escreva como 30 ou 30,50." });
+    expect(readCashOutAmount("50.000", 50n * WARS_UNIT, messagesFor("en", "BR"))).toEqual({ ok: false, error: "Write it like 30 or 30.50." });
+    expect(readCashOutAmount("R$ 51", 50n * WARS_UNIT, messagesFor("pt", "BR"))).toEqual({
+      ok: false,
+      error: `Você tem R$${NBSP}50 na sua conta.`,
+    });
+  });
+
+  it("asks Brazil for the Pix key and names neither the CBU nor the CLABE", () => {
+    const m = messagesFor("pt", "BR");
+    const sellIntro = m.cashOut.sellIntro(wordsOf(m).bankAccount);
+    expect(sellIntro).toContain("chave Pix");
+    expect(sellIntro).not.toMatch(/CBU|CVU|CLABE|alias/);
+    // In English, the Pix key, and the reais that reach the bank (en-reais).
+    const en = messagesFor("en", "BR");
+    expect(en.cashOut.sellIntro(wordsOf(en).bankAccount)).toContain("Pix key");
+    expect(en.cashOut.sellIntro(wordsOf(en).bankAccount)).toContain("reais");
+    expect(en.cashOut.sellIntro(wordsOf(en).bankAccount)).not.toMatch(/CBU|CVU|CLABE|pesos/i);
   });
 
   it("has nothing to pass below half a cent, whatever was typed", () => {

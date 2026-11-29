@@ -11,9 +11,10 @@ import { WARS, addLiveFund, addUser, testDb } from "./support/db";
 
 const FUND = getAddress("0x9A74F670F3c59Ae4B8450fdD477b0461b89D2dfD");
 
-const state: { db: Db | null; acceptLanguage: string; reads: string[]; country: CountryCode; ip: string | null; mexicoOff: boolean } = {
+const state: { db: Db | null; acceptLanguage: string; cookie: string | undefined; reads: string[]; country: CountryCode; ip: string | null; mexicoOff: boolean } = {
   db: null,
   acceptLanguage: "es-AR",
+  cookie: undefined,
   reads: [],
   country: "AR",
   ip: null,
@@ -21,7 +22,7 @@ const state: { db: Db | null; acceptLanguage: string; reads: string[]; country: 
 };
 
 vi.mock("next/headers", () => ({
-  cookies: async () => ({ get: () => undefined }),
+  cookies: async () => ({ get: (name: string) => (name === "lang" && state.cookie !== undefined ? { name, value: state.cookie } : undefined) }),
   headers: async () => new Headers({ "accept-language": state.acceptLanguage, ...(state.ip === null ? {} : { "x-vercel-ip-country": state.ip }) }),
 }));
 // The server's settings as it reads them from its variables.
@@ -32,7 +33,7 @@ vi.mock("../src/lib/env", async (importOriginal) => {
 });
 // The agent's table, with Mexico turned off while state.mexicoOff says so.
 vi.mock("@tesoreria/agent", async (importOriginal) =>
-  (await import("./support/offered")).withMexicoSwitch(await importOriginal(), () => state.mexicoOff),
+  (await import("./support/offered")).withOfferedSwitch(await importOriginal(), () => (state.mexicoOff ? { wMXN: false } : {})),
 );
 vi.mock("../src/lib/db/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../src/lib/db/client")>()),
@@ -106,6 +107,7 @@ const ownOnly = (metadata: Metadata) => {
 beforeEach(async () => {
   state.db = await testDb();
   state.acceptLanguage = "es-AR";
+  state.cookie = undefined;
   state.reads = [];
   state.country = "AR";
   state.ip = null;
@@ -146,6 +148,21 @@ describe("each page's title in the link preview", () => {
       title: "You're invited to Fútbol de los jueves",
       description: "Join the group's fund on TesorerIA.",
     });
+  });
+
+  it("names the invitation to a fund of Brazil in Portuguese, or in English to a browser and a cookie in Spanish (spec of Brazil, Review Focus 1)", async () => {
+    const ana = await addUser(state.db!, "Ana");
+    const fund = await addLiveFund(state.db!, { creatorId: ana.id, address: FUND, members: [ana.id], currency: COUNTRIES.BR.currency.token });
+    const title = async () => {
+      const { title, description } = await invitation.generateMetadata(params({ code: fund.inviteCode }));
+      return { title, description };
+    };
+    // The browser says Spanish, and so does its cookie: neither is a language of Brazil's pages, so it's English.
+    state.cookie = "es";
+    expect(await title()).toEqual({ title: "You're invited to Fútbol de los jueves", description: "Join the group's fund on TesorerIA." });
+    state.cookie = undefined;
+    state.acceptLanguage = "pt-BR,pt;q=0.9";
+    expect(await title()).toEqual({ title: "Convite para Fútbol de los jueves", description: "Participe do fundo do grupo na TesorerIA." });
   });
 
   describe("when the visitor's country is Mexico, which is offered (the site's Open Graph is then the neutral one)", () => {
