@@ -1,7 +1,7 @@
 import { WARS } from "@tesoreria/agent";
 import { getAddress } from "viem";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { COUNTRIES, countryOfCurrency, offeredCountries, requestCountry } from "../src/lib/countries";
+import { COUNTRIES, countryOfCurrency, languagesOf, offeredCountries, requestCountry, speaks, wordsOf } from "../src/lib/countries";
 
 const offered = vi.hoisted(() => ({ mexicoOff: false }));
 vi.mock("@tesoreria/agent", async (importOriginal) =>
@@ -45,5 +45,12 @@ describe("countries", () => {
     expect(COUNTRIES.AR.examples.expense).toBe(45_000n * 10n ** 18n);
     expect(COUNTRIES.MX.examples.expense).toBe(450n * 10n ** 18n);
     for (const c of Object.values(COUNTRIES)) expect(c.examples.expense <= c.defaults.weeklyCap).toBe(true);
+  });
+
+  it("says each country's own language and the dictionary that speaks it", () => {
+    expect(languagesOf(COUNTRIES.AR)).toEqual(["es", "en"]);
+    expect([COUNTRIES.AR.dictionary, COUNTRIES.MX.dictionary]).toEqual(["rioplatense", "neutral"]);
+    expect(speaks(COUNTRIES.MX, "pt")).toBe(false);
+    expect(wordsOf({ locale: "es", country: COUNTRIES.AR }).bankAccount).toBe("CBU, CVU o alias");
   });
 });

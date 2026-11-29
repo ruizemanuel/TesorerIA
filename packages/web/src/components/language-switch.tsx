@@ -1,17 +1,20 @@
 "use client";
 
 import { Fragment } from "react";
-import { useLocale, useMessages } from "../lib/i18n/client";
-import { LOCALES, LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE, LOCALE_NAMES, type Locale } from "../lib/i18n/locales";
+import { languagesOf } from "../lib/countries";
+import { useCountry, useLocale, useMessages } from "../lib/i18n/client";
+import { LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE, LOCALE_NAMES, type Locale } from "../lib/i18n/locales";
 import { useRefresh } from "./refresh-provider";
 
 /**
- * "ES · EN" (spec, 9.3): keeps the language in a cookie for a year and asks the server for the page again. The URL
- * stays, so an open panel stays open; inside a fund it refreshes through the fund's RefreshProvider.
+ * "ES · EN" (spec, 9.3): the page's two languages, its country's own and English (spec, 6). Keeps the one picked in a
+ * cookie for a year and asks the server for the page again. The URL stays, so an open panel stays open; inside a fund
+ * it refreshes through the fund's RefreshProvider.
  */
 export function LanguageSwitch({ className = "" }: { className?: string }) {
   const locale = useLocale();
   const m = useMessages();
+  const options = languagesOf(useCountry());
   const { refresh } = useRefresh();
   const choose = (next: Locale) => {
     if (next === locale) return;
@@ -20,7 +23,7 @@ export function LanguageSwitch({ className = "" }: { className?: string }) {
   };
   return (
     <nav aria-label={m.language.label} className={`flex items-center text-sm ${className}`}>
-      {LOCALES.map((option, i) => (
+      {options.map((option, i) => (
         <Fragment key={option}>
           {i > 0 && (
             <span aria-hidden="true" className="text-muted">

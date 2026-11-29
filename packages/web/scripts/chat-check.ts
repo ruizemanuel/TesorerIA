@@ -39,11 +39,12 @@ import { chatModel } from "../src/lib/chat/model";
 import { readChatRequest } from "../src/lib/chat/request";
 import type { ChatUIMessage } from "../src/lib/chat/tools";
 import { pendingCards } from "../src/lib/chat/view";
-import type { CountryCode } from "../src/lib/countries";
+import { COUNTRIES, type CountryCode } from "../src/lib/countries";
 import type { CurrentUser } from "../src/lib/current-user";
 import { getDb } from "../src/lib/db/client";
 import { funds, memberships, users } from "../src/lib/db/schema";
-import type { Locale } from "../src/lib/i18n/locales";
+import { fundCountryOf } from "../src/lib/fund-country";
+import type { Side } from "../src/lib/i18n/locales";
 import { messagesFor } from "../src/lib/i18n/messages";
 import { loadFundScreen } from "../src/lib/read-fund";
 import { ForkError, mexicanForkFund } from "./fork-fund";
@@ -51,13 +52,14 @@ import { ForkError, mexicanForkFund } from "./fork-fund";
 type Asks = { questions: string[]; expense: string; afterCard: string };
 
 /**
- * What a member asks, by the fund's country and in the language of their page; the expense is the one that has to come
- * back as a card. Argentina's are the ones its real funds were asked, run after run. Mexico's are for the fund --fork
- * creates, in its neutral Spanish, with tú, and in its money ("$450", "MXN 450").
+ * What a member asks, by the fund's country and in the language of their page, the country's own or English; the
+ * expense is the one that has to come back as a card. Argentina's are the ones its real funds were asked, run after
+ * run. Mexico's are for the fund --fork creates, in its neutral Spanish, with tú, and in its money ("$450", "MXN 450").
+ * A country without questions stops the script.
  */
-const ASKS: Record<CountryCode, Record<Locale, Asks>> = {
+const ASKS: Partial<Record<CountryCode, Record<Side, Asks>>> = {
   AR: {
-    es: {
+    own: {
       questions: [
         "¿Cuánto hay en el fondo?",
         "¿Quién debe esta semana?",
@@ -90,7 +92,7 @@ const ASKS: Record<CountryCode, Record<Locale, Asks>> = {
     },
   },
   MX: {
-    es: {
+    own: {
       questions: [
         "¿Cuánto hay en el fondo?",
         "¿Quién debe esta semana?",
@@ -178,7 +180,7 @@ function partTypes(conversation: ChatUIMessage[]): string {
 const [fundArg, positionArg] = process.argv.slice(2).filter((arg) => !arg.startsWith("--"));
 const onFork = process.argv.includes("--fork");
 const showBrief = process.argv.includes("--brief");
-const locale: Locale = process.argv.includes("--en") ? "en" : "es";
+const side: Side = process.argv.includes("--en") ? "en" : "own";
 const liveArgs = fundArg !== undefined && isAddress(fundArg, { strict: false }) && /^\d+$/.test(positionArg ?? "");
 if (onFork ? fundArg !== undefined : !liveArgs) {
   console.error("Usage: tsx --env-file=<file> scripts/chat-check.ts <fund address> <member position> [--brief] [--en]");
@@ -205,11 +207,16 @@ async function liveMember(address: Address, position: number): Promise<{ address
 
 /** Asks the questions of the fund's country as `viewer`, and prints the answers. */
 async function check(address: Address, viewer: CurrentUser) {
+  // The fund's country from its row first, as the route reads it: it decides the page's language.
+  const country = await fundCountryOf(await getDb(), address);
+  const asks = ASKS[country];
+  if (asks === undefined) throw new CheckError(`There are no questions for a fund of ${country} yet`);
+  const locale = side === "en" ? "en" : COUNTRIES[country].language;
   const screen = await loadFundScreen(address, viewer, { locale });
   if (screen === null) throw new CheckError("The fund's screen could not be loaded for that member");
   // What the route speaks once it has read the fund: the fund's country.
   const m = messagesFor(locale, screen.country);
-  const { questions, expense, afterCard } = ASKS[screen.country][locale];
+  const { questions, expense, afterCard } = asks[side];
   const brief = fundBrief(screen, viewer.name, new Date(), m);
   console.log(`Brief: ${brief.length} characters.${showBrief ? `\n${brief}` : ""}`);
 

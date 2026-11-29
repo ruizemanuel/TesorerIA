@@ -15,6 +15,7 @@ import { chatEnabled } from "../../../lib/chat/model";
 import { currentUser } from "../../../lib/current-user";
 import { getDb } from "../../../lib/db/client";
 import { env } from "../../../lib/env";
+import { getFundCountry } from "../../../lib/fund-country";
 import { fundsOf } from "../../../lib/funds";
 import { yourFunds } from "../../../lib/home";
 import { getLocale, getMessages } from "../../../lib/i18n/server";
@@ -37,8 +38,7 @@ export default async function FundPage({ params, searchParams }: { params: Promi
   if (!isAddress(address, { strict: false })) notFound();
   const user = await currentUser();
   if (user === null) redirect(`/entrar?next=${encodeURIComponent(safeNext(`/f/${address}`))}`);
-  const locale = await getLocale();
-  const screen = await loadFundScreen(address, user, { locale });
+  const screen = await loadFundScreen(address, user, { locale: await getLocale(await getFundCountry(address)) });
   if (screen === null) notFound();
   const m = await getMessages(screen.country);
   const here = `/f/${screen.view.address}`;

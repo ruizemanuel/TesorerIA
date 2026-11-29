@@ -4,7 +4,7 @@ import { join, relative } from "node:path";
 import { isValidElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { COUNTRIES } from "../src/lib/countries";
+import { COUNTRIES, wordsOf } from "../src/lib/countries";
 import type { Dictionary } from "../src/lib/i18n/es";
 import { en } from "../src/lib/i18n/en";
 import { es } from "../src/lib/i18n/es";
@@ -183,7 +183,7 @@ describe("no Argentina in a page of Mexico (spec, 4)", () => {
 
   /** What each country-bound sentence is said with in a page of Mexico: its words, no Ripio app and no dollar. */
   const inMexico = (dictionary: Dictionary) => {
-    const words = MEXICO.words[dictionary.locale];
+    const words = wordsOf({ locale: dictionary.locale, country: MEXICO });
     const args: Record<string, unknown[]> = {
       "cashOut.sellIntro": [words.bankAccount],
       "cashOut.depositInstructions": [words.token],
@@ -205,7 +205,7 @@ describe("no Argentina in a page of Mexico (spec, 4)", () => {
   });
 
   it("would find them in an Argentine page", () => {
-    const words = COUNTRIES.AR.words.es;
+    const words = COUNTRIES.AR.words.own;
     expect(ARGENTINA.test(es.cashOut.sellIntro(words.bankAccount))).toBe(true);
     expect(ARGENTINA.test(es.chat.brief.now("X", "3", words.timeName))).toBe(true);
   });

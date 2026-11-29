@@ -10,6 +10,7 @@ import { formatPercent } from "../../../lib/format";
 import { countryCodeOf } from "../../../lib/fund-country";
 import { draftByInvite } from "../../../lib/funds";
 import { LocaleProvider } from "../../../lib/i18n/client";
+import { sideOf } from "../../../lib/i18n/locales";
 import { getMessages, getPageCountry } from "../../../lib/i18n/server";
 import { invitationFor } from "../../../lib/invitation";
 import { NO_JOIN, joinStateOf, openRequestsFromOthers } from "../../../lib/join-requests";
@@ -45,7 +46,7 @@ export default async function InvitePage({ params }: { params: Promise<{ code: s
   const invitation = invitationFor(draft, user?.id ?? null, m, join, othersWaiting);
   return (
     <LocaleProvider locale={m.locale} country={m.country.code}>
-      <main lang={m.country.htmlLang[m.locale]} className="mx-auto grid max-w-[560px] gap-4 p-4 pt-8">
+      <main lang={m.country.htmlLang[sideOf(m.locale)]} className="mx-auto grid max-w-[560px] gap-4 p-4 pt-8">
         <div className="flex items-center justify-between">
           <Logo />
           <LanguageSwitch />

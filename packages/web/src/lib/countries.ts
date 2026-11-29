@@ -1,6 +1,6 @@
 import { CURRENCIES, type Currency, WARS, currencyOf } from "@tesoreria/agent";
 import { type Address, isAddressEqual } from "viem";
-import type { Locale } from "./i18n/locales";
+import { type Locale, type OwnLanguage, type Side, sideOf } from "./i18n/locales";
 
 /** The countries the web has a table for. Which ones it offers is another matter: see offeredCountries. */
 export type CountryCode = "AR" | "MX";
@@ -25,7 +25,7 @@ export const PAGE_COUNTRY_HEADER = "x-page-country";
  */
 export type MoneyStyle = { mark: string; space: boolean; thousands: "." | ","; decimal: "," | "."; percentSpace: boolean };
 
-/** The words a screen says for a country, in one language. */
+/** The words a screen says for a country, in one of its two languages. */
 export type CountryWords = {
   /** The ISO code of the currency. */
   code: string;
@@ -41,17 +41,20 @@ export type Country = {
   code: CountryCode;
   /** The agent's entry for the country's currency. */
   currency: Currency;
-  /** Rioplatense Spanish (voseo), or the neutral one the rest of Latin America reads. */
-  spanish: "rioplatense" | "neutral";
+  /** The country's own language, as a browser asks for it: a page of the country speaks it and English (languagesOf). */
+  language: OwnLanguage;
+  /** The dictionary of that language: Rioplatense Spanish (voseo), or the neutral one the rest of Latin America reads. */
+  dictionary: "rioplatense" | "neutral";
   timeZone: string;
+  // From here on, by side (sideOf): `own` in the country's own language, `en` in English.
   /** The tag `Intl` knows each language by in this country. */
-  intl: Record<Locale, string>;
+  intl: Record<Side, string>;
   /** The `lang` of a page. */
-  htmlLang: Record<Locale, string>;
+  htmlLang: Record<Side, string>;
   /** The `og:locale` of a page. */
-  ogLocale: Record<Locale, string>;
-  money: Record<Locale, MoneyStyle>;
-  words: Record<Locale, CountryWords>;
+  ogLocale: Record<Side, string>;
+  money: Record<Side, MoneyStyle>;
+  words: Record<Side, CountryWords>;
   /** Whether Ripio's app is where people buy and sell the token there. */
   ripioApp: boolean;
   /**
@@ -79,17 +82,18 @@ export const COUNTRIES: Record<CountryCode, Country> = {
   AR: {
     code: "AR",
     currency: tabled(WARS),
-    spanish: "rioplatense",
+    language: "es",
+    dictionary: "rioplatense",
     timeZone: "America/Argentina/Buenos_Aires",
-    intl: { es: "es-AR", en: "en-US" },
-    htmlLang: { es: "es-AR", en: "en" },
-    ogLocale: { es: "es_AR", en: "en_US" },
+    intl: { own: "es-AR", en: "en-US" },
+    htmlLang: { own: "es-AR", en: "en" },
+    ogLocale: { own: "es_AR", en: "en_US" },
     money: {
-      es: { mark: "$", space: true, thousands: ".", decimal: ",", percentSpace: true },
+      own: { mark: "$", space: true, thousands: ".", decimal: ",", percentSpace: true },
       en: { mark: "ARS", space: true, thousands: ",", decimal: ".", percentSpace: false },
     },
     words: {
-      es: { code: "ARS", token: "wARS", bankAccount: "CBU, CVU o alias", timeName: "hora de Argentina" },
+      own: { code: "ARS", token: "wARS", bankAccount: "CBU, CVU o alias", timeName: "hora de Argentina" },
       en: { code: "ARS", token: "wARS", bankAccount: "CBU, CVU or alias", timeName: "Argentina time" },
     },
     ripioApp: true,
@@ -99,17 +103,18 @@ export const COUNTRIES: Record<CountryCode, Country> = {
   MX: {
     code: "MX",
     currency: tabled("0x337E7456B420bD3481e7FA61fA9850343d610d34"),
-    spanish: "neutral",
+    language: "es",
+    dictionary: "neutral",
     timeZone: "America/Mexico_City",
-    intl: { es: "es-MX", en: "en-US" },
-    htmlLang: { es: "es-MX", en: "en" },
-    ogLocale: { es: "es_MX", en: "en_US" },
+    intl: { own: "es-MX", en: "en-US" },
+    htmlLang: { own: "es-MX", en: "en" },
+    ogLocale: { own: "es_MX", en: "en_US" },
     money: {
-      es: { mark: "$", space: false, thousands: ",", decimal: ".", percentSpace: false },
+      own: { mark: "$", space: false, thousands: ",", decimal: ".", percentSpace: false },
       en: { mark: "MXN", space: true, thousands: ",", decimal: ".", percentSpace: false },
     },
     words: {
-      es: { code: "MXN", token: "wMXN", bankAccount: "CLABE", timeName: "hora de Ciudad de México" },
+      own: { code: "MXN", token: "wMXN", bankAccount: "CLABE", timeName: "hora de Ciudad de México" },
       en: { code: "MXN", token: "wMXN", bankAccount: "CLABE", timeName: "Mexico City time" },
     },
     ripioApp: false,
@@ -117,6 +122,21 @@ export const COUNTRIES: Record<CountryCode, Country> = {
     examples: { expense: 450n * UNIT },
   },
 };
+
+/** The two languages a page of `country` speaks (spec, 6): the country's own, then English. */
+export function languagesOf(country: Country): readonly [OwnLanguage, "en"] {
+  return [country.language, "en"];
+}
+
+/** Whether a page of `country` speaks `locale`: its own language or English. */
+export function speaks(country: Country, locale: Locale): boolean {
+  return locale === "en" || locale === country.language;
+}
+
+/** The country's words in `speech`'s language: its bank account, its token, its clock. */
+export function wordsOf(speech: Speech): CountryWords {
+  return speech.country.words[sideOf(speech.locale)];
+}
 
 /** The country whose currency is `token`, whatever the address's case, or undefined for any other token. */
 export function countryOfCurrency(token: Address): Country | undefined {

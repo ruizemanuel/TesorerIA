@@ -1,6 +1,6 @@
-import { type CountryCode, PAGE_COUNTRY_HEADER, isCountryCode } from "../countries";
+import { COUNTRIES, type CountryCode, PAGE_COUNTRY_HEADER, isCountryCode } from "../countries";
 import { IP_COUNTRY_HEADER, visitorCountry } from "../countries-env";
-import { localeOf } from "./locales";
+import { LOCALE_COOKIE, type Locale, pickLocale } from "./locales";
 import { type Messages, messagesFor } from "./messages";
 
 /**
@@ -13,10 +13,30 @@ export function requestCountryOf(request: Request): CountryCode {
   return isCountryCode(page) ? page : visitorCountry(request.headers.get(IP_COUNTRY_HEADER));
 }
 
+/** One cookie's value from a Cookie header, or undefined. */
+function cookieValue(header: string, name: string): string | undefined {
+  for (const pair of header.split(";")) {
+    const [key, ...value] = pair.split("=");
+    if (key?.trim() === name) return value.join("=").trim();
+  }
+  return undefined;
+}
+
 /**
- * What a route answers in: the request's language (`localeOf`), for `country`. A route that knows its fund passes the
- * fund's; one that doesn't, or doesn't yet, gets the request's (requestCountryOf).
+ * The language of an API request about `country`, from its own headers (spec, 6): between the country's own and
+ * English, as its page would pick it (pickLocale). What a route answers its errors in.
+ */
+export function localeOf(request: Request, country: CountryCode): Locale {
+  const ask = { cookie: cookieValue(request.headers.get("cookie") ?? "", LOCALE_COOKIE), acceptLanguage: request.headers.get("accept-language") };
+  return pickLocale(ask, COUNTRIES[country].language);
+}
+
+/**
+ * What a route answers in: for `country`, in the request's language for it (`localeOf`). The country comes first, since
+ * it decides which languages there are. A route that knows its fund passes the fund's; one that doesn't, or doesn't
+ * yet, gets the request's (requestCountryOf).
  */
 export function messagesOf(request: Request, country?: CountryCode): Messages {
-  return messagesFor(localeOf(request), country ?? requestCountryOf(request));
+  const spoken = country ?? requestCountryOf(request);
+  return messagesFor(localeOf(request, spoken), spoken);
 }

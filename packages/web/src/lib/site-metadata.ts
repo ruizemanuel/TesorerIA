@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { CountryCode } from "./countries";
+import { sideOf } from "./i18n/locales";
 import { type Messages, messagesFor } from "./i18n/messages";
 
 const NAME = "TesorerIA";
@@ -19,14 +20,14 @@ const RIOPLATENSE_IMAGE = { url: "/og/rioplatense.png", ...IMAGE_SIZE };
 type OpenGraph = NonNullable<Metadata["openGraph"]>;
 
 /** Whether `m`'s link preview has an image of its own: neutral Spanish says the phrase in its own words. */
-const hasOwnImage = (m: Messages) => m.country.spanish === "neutral" && m.locale === "es";
+const hasOwnImage = (m: Messages) => m.country.dictionary === "neutral" && m.locale === "es";
 
 /**
  * A page's Open Graph (spec, 9.6): its country's locale, and in neutral Spanish its own image. Every other page leaves
  * `images` out altogether, not empty: Next puts app/opengraph-image.png in only while the key is missing.
  */
 function openGraphOf(m: Messages): OpenGraph {
-  const openGraph: OpenGraph = { type: "website", siteName: NAME, locale: m.country.ogLocale[m.locale] };
+  const openGraph: OpenGraph = { type: "website", siteName: NAME, locale: m.country.ogLocale[sideOf(m.locale)] };
   return hasOwnImage(m) ? { ...openGraph, images: [{ ...NEUTRAL_IMAGE, alt: m.meta.imageAlt }] } : openGraph;
 }
 

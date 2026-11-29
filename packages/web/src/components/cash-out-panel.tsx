@@ -9,6 +9,7 @@ import { useAccountBalances } from "../lib/client/account";
 import { isOnItsWay, userMessage } from "../lib/client/errors";
 import { loadMe, sendCalls } from "../lib/client/wallet";
 import { moneyText } from "../lib/contribute";
+import { wordsOf } from "../lib/countries";
 import { WARS_SPECK, formatMoney } from "../lib/format";
 import { useApi, useMessages } from "../lib/i18n/client";
 import { NetworkWarning } from "./address-box";
@@ -43,7 +44,7 @@ export function CashOutPanel({
 }) {
   const m = useMessages();
   const api = useApi();
-  const words = m.country.words[m.locale];
+  const words = wordsOf(m);
   const { refresh } = useRefresh();
   // `changing`: right after a pass, until the account is read again, the balances are the old ones.
   const { balances, failed, changing } = useAccountBalances(account, { currency, dollar }, LOOK_EVERY_MS);

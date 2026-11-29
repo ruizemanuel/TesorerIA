@@ -7,7 +7,7 @@ const SOMEONE = "alguien";
 const sentenceStart = (who: string) => (who === SOMEONE ? "Alguien" : who);
 
 /**
- * Everything the web says in the neutral Spanish of Latin America, the one a fund of Mexico speaks (Country.spanish),
+ * Everything the web says in the neutral Spanish of Latin America, the one a fund of Mexico speaks (Country.dictionary),
  * written sentence by sentence from the Rioplatense one: tú instead of vos, "dinero" instead of "plata", and none of
  * Argentina's words. What changes by country (the bank account, the token, the clock) comes in as a value, from
  * COUNTRIES. Ripio's buttons keep the names the ramp and its app show ("Vender con Ripio", "Depositar").

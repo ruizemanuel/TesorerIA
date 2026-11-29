@@ -2,11 +2,11 @@ import { type ReactNode, createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { moneyText } from "../src/lib/contribute";
-import { COUNTRIES } from "../src/lib/countries";
+import { COUNTRIES, COUNTRY_CODES } from "../src/lib/countries";
 import { NBSP, WARS_UNIT, amountExamples, formatAmount, formatPercent, parseMoney } from "../src/lib/format";
 import { en } from "../src/lib/i18n/en";
 import { es } from "../src/lib/i18n/es";
-import { LOCALES, LOCALE_NAMES } from "../src/lib/i18n/locales";
+import { LOCALE_NAMES } from "../src/lib/i18n/locales";
 import { ALL_DICTIONARIES, DICTIONARIES, type Dictionary, messagesFor } from "../src/lib/i18n/messages";
 import { neutral } from "../src/lib/i18n/neutral";
 
@@ -14,7 +14,7 @@ import { neutral } from "../src/lib/i18n/neutral";
 const [AR_ES, AR_EN] = [messagesFor("es", "AR"), messagesFor("en", "AR")];
 /** The same with Mexico: the neutral Spanish, and English with Mexico's words. */
 const [MX_ES, MX_EN] = [messagesFor("es", "MX"), messagesFor("en", "MX")];
-/** Each country's words, in each language. */
+/** Each country's words, in its own language and in English. */
 const [AR, MX] = [COUNTRIES.AR.words, COUNTRIES.MX.words];
 
 /** Every path to a leaf of a dictionary, so a missing or extra sentence shows by name. */
@@ -29,9 +29,17 @@ describe("the dictionaries", () => {
     expect(AR_EN).toEqual({ ...en, country: COUNTRIES.AR });
     // One object per language and country: a page asks for its `m` many times.
     expect(messagesFor("es", "AR")).toBe(AR_ES);
-    expect(Object.keys(DICTIONARIES).sort()).toEqual([...LOCALES].sort());
-    for (const locale of LOCALES) expect(DICTIONARIES[locale].locale).toBe(locale);
+    // Each country's own dictionary says the country's language, and the English one says English.
+    for (const code of COUNTRY_CODES) expect(DICTIONARIES[COUNTRIES[code].dictionary].locale).toBe(COUNTRIES[code].language);
+    expect(en.locale).toBe("en");
     expect(ALL_DICTIONARIES).toEqual([es, neutral, en]);
+  });
+
+  it("answers in English, never another country's language, for a language the country doesn't speak", () => {
+    const m = messagesFor("pt", "AR");
+    expect(m.locale).toBe("en");
+    expect(m.home.create).toBe(en.home.create);
+    expect(m.country.code).toBe("AR");
   });
 
   it("picks the neutral dictionary for Mexico and Rioplatense for Argentina", () => {
@@ -71,21 +79,21 @@ describe("the dictionaries", () => {
   });
 
   it("says Argentina's words exactly as before", () => {
-    expect(es.cashOut.sellIntro(AR.es.bankAccount)).toBe(
+    expect(es.cashOut.sellIntro(AR.own.bankAccount)).toBe(
       "Con Vender con Ripio cargás tu CBU, CVU o alias, y Ripio te da una dirección en la red Celo. Pegala acá y mandá: los pesos llegan a tu banco.",
     );
     expect(en.cashOut.sellIntro(AR.en.bankAccount)).toBe(
       "With Sell with Ripio you enter your CBU, CVU or alias, and Ripio gives you an address on the Celo network. Paste it here and send: the pesos reach your bank.",
     );
-    expect(es.contribute.ripioWithdraw(AR.es.token)).toBe("En la app de Ripio, retirá wARS por la red Celo a tu cuenta del fondo. O cargalos directo:");
+    expect(es.contribute.ripioWithdraw(AR.own.token)).toBe("En la app de Ripio, retirá wARS por la red Celo a tu cuenta del fondo. O cargalos directo:");
     expect(en.contribute.ripioWithdraw(AR.en.token)).toBe("In the Ripio app, withdraw wARS over the Celo network to your fund account. Or load them directly:");
-    expect(es.cashOut.depositInstructions(AR.es.token)).toBe(
+    expect(es.cashOut.depositInstructions(AR.own.token)).toBe(
       "O desde la app de Ripio: tocá Depositar, elegí wARS y la red Celo, y copiá la dirección. Ahí los vendés 1:1.",
     );
     expect(en.cashOut.depositInstructions(AR.en.token)).toBe(
       "Or from the Ripio app: tap Depositar (Deposit), pick wARS and the Celo network, and copy the address. You sell them there 1:1.",
     );
-    expect(es.chat.brief.now("jueves, 19 de noviembre de 2026, 10:00", "6", AR.es.timeName)).toBe(
+    expect(es.chat.brief.now("jueves, 19 de noviembre de 2026, 10:00", "6", AR.own.timeName)).toBe(
       "Ahora es jueves, 19 de noviembre de 2026, 10:00, hora de Argentina. El fondo va por su semana 6.",
     );
     expect(en.chat.brief.now("Thursday, November 19, 2026 at 10:00", "6", AR.en.timeName)).toBe(
@@ -102,11 +110,11 @@ describe("the dictionaries", () => {
   });
 
   it("asks Mexico for the CLABE and names wMXN", () => {
-    const mx = MX.es;
+    const mx = MX.own;
     expect(neutral.cashOut.sellIntro(mx.bankAccount)).toContain("CLABE");
     expect(neutral.cashOut.sellIntro(mx.bankAccount)).not.toMatch(/CBU|CVU|alias/);
     expect(neutral.contribute.rampOnly(mx.token)).toBe("Compra wMXN con Ripio y llegan directo a tu cuenta del fondo.");
-    expect(es.contribute.rampOnly(AR.es.token)).toBe("Comprá wARS con Ripio y llegan directo a tu cuenta del fondo.");
+    expect(es.contribute.rampOnly(AR.own.token)).toBe("Comprá wARS con Ripio y llegan directo a tu cuenta del fondo.");
     expect(en.contribute.rampOnly(MX.en.token)).toBe("Buy wMXN with Ripio and they land straight in your fund account.");
     expect(en.cashOut.sellIntro(MX.en.bankAccount)).toBe(
       "With Sell with Ripio you enter your CLABE, and Ripio gives you an address on the Celo network. Paste it here and send: the pesos reach your bank.",
@@ -128,7 +136,7 @@ describe("the dictionaries", () => {
   });
 
   it("name each language in itself, for the switch", () => {
-    expect(LOCALE_NAMES).toEqual({ es: "Español", en: "English" });
+    expect(LOCALE_NAMES).toEqual({ es: "Español", pt: "Português", en: "English" });
   });
 
   it("offer the defaults of a new fund in each language's own way of writing amounts", () => {
@@ -334,7 +342,7 @@ describe("the dictionaries", () => {
     expect(html(en.contribute.binanceMinimumLeftover(money("5 USDT")))).toBe(
       'If you withdraw it from Binance, the minimum is <span class="money">5 USDT</span>: whatever is left over stays in your account for next time.',
     );
-    expect(es.contribute.ripioWithdraw(AR.es.token)).toBe("En la app de Ripio, retirá wARS por la red Celo a tu cuenta del fondo. O cargalos directo:");
+    expect(es.contribute.ripioWithdraw(AR.own.token)).toBe("En la app de Ripio, retirá wARS por la red Celo a tu cuenta del fondo. O cargalos directo:");
     expect(en.contribute.ripioWithdraw(AR.en.token)).toBe("In the Ripio app, withdraw wARS over the Celo network to your fund account. Or load them directly:");
     expect([es.contribute.loadWithRipio, en.contribute.loadWithRipio]).toEqual(["Cargar pesos con Ripio", "Load pesos with Ripio"]);
     expect(es.contribute.onItsWay).toBe("Tu aporte está en camino. Cuando se confirme, lo ves en el fondo.");
@@ -406,7 +414,7 @@ describe("the dictionaries", () => {
     );
     for (const m of [es, neutral, en]) expect(html(m.cashOut.passed("X", false))).not.toMatch(/\bapp\b/);
     // Where the address comes from: Ripio's sale first (5/11), the app's deposit as the other way.
-    expect([es.cashOut.sellIntro(AR.es.bankAccount), es.cashOut.sellWithRipio]).toEqual([
+    expect([es.cashOut.sellIntro(AR.own.bankAccount), es.cashOut.sellWithRipio]).toEqual([
       "Con Vender con Ripio cargás tu CBU, CVU o alias, y Ripio te da una dirección en la red Celo. Pegala acá y mandá: los pesos llegan a tu banco.",
       "Vender con Ripio",
     ]);
@@ -421,7 +429,7 @@ describe("the dictionaries", () => {
     expect(en.cashOut.sellIntroSaved).toBe(
       "With Sell with Ripio the pesos go straight to your bank: Ripio gives you an address on the Celo network. Tap Change and paste it here.",
     );
-    expect(es.cashOut.depositInstructions(AR.es.token)).toBe("O desde la app de Ripio: tocá Depositar, elegí wARS y la red Celo, y copiá la dirección. Ahí los vendés 1:1.");
+    expect(es.cashOut.depositInstructions(AR.own.token)).toBe("O desde la app de Ripio: tocá Depositar, elegí wARS y la red Celo, y copiá la dirección. Ahí los vendés 1:1.");
     expect(en.cashOut.depositInstructions(AR.en.token)).toBe(
       "Or from the Ripio app: tap Depositar (Deposit), pick wARS and the Celo network, and copy the address. You sell them there 1:1.",
     );
@@ -550,7 +558,7 @@ describe("the dictionaries", () => {
     expect([s.agent, s.group, s.account, s.youVoted, s.closed]).toEqual(["El agente", "El grupo", "una cuenta", " Ya la votaste.", " El fondo está cerrado."]);
     expect([e.agent, e.group, e.account, e.youVoted, e.closed]).toEqual(["The agent", "The group", "an account", " You already voted on it.", " The fund is closed."]);
     expect([s.reason("X"), e.reason("X")]).toEqual([" Motivo: X", " Reason: X"]);
-    expect(s.now("sábado", "3", AR.es.timeName)).toBe("Ahora es sábado, hora de Argentina. El fondo va por su semana 3.");
+    expect(s.now("sábado", "3", AR.own.timeName)).toBe("Ahora es sábado, hora de Argentina. El fondo va por su semana 3.");
     expect(e.now("Saturday", "3", AR.en.timeName)).toBe("It's Saturday, Argentina time. The fund is in week 3.");
     expect([s.fund("Fútbol", "$ 80.000"), e.fund("Football", "ARS 80,000")]).toEqual(["Fondo: Fútbol. Saldo: $ 80.000.", "Fund: Football. Balance: ARS 80,000."]);
     expect(s.rules("$ 10.000", "$ 60.000", "la cancha", "$ 45.000", "$ 15.000", 2, 3)).toBe(

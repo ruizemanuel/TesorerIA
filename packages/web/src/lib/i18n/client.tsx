@@ -2,11 +2,11 @@
 
 import { type ReactNode, createContext, use, useMemo } from "react";
 import { type Api, apiFor } from "../client/api";
-import { type Country, type CountryCode, DEFAULT_COUNTRY } from "../countries";
-import { DEFAULT_LOCALE, type Locale } from "./locales";
+import { COUNTRIES, type Country, type CountryCode, DEFAULT_COUNTRY } from "../countries";
+import type { Locale } from "./locales";
 import { type Messages, messagesFor } from "./messages";
 
-const Current = createContext<Messages>(messagesFor(DEFAULT_LOCALE, DEFAULT_COUNTRY));
+const Current = createContext<Messages>(messagesFor(COUNTRIES[DEFAULT_COUNTRY].language, DEFAULT_COUNTRY));
 
 /**
  * The language the server picked for this page and the country it speaks for, for the components that run in the

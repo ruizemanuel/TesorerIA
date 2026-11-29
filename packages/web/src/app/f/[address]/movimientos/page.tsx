@@ -7,6 +7,7 @@ import { TimelineList } from "../../../../components/timeline-list";
 import { Card, CardTitle } from "../../../../components/ui";
 import { chatEnabled } from "../../../../lib/chat/model";
 import { currentUser } from "../../../../lib/current-user";
+import { getFundCountry } from "../../../../lib/fund-country";
 import { getLocale, getMessages } from "../../../../lib/i18n/server";
 import { loadFundScreen } from "../../../../lib/read-fund";
 import { safeNext } from "../../../../lib/safe-next";
@@ -18,8 +19,7 @@ export default async function MovementsPage({ params }: { params: Promise<{ addr
   if (!isAddress(address, { strict: false })) notFound();
   const user = await currentUser();
   if (user === null) redirect(`/entrar?next=${encodeURIComponent(safeNext(`/f/${address}/movimientos`))}`);
-  const locale = await getLocale();
-  const screen = await loadFundScreen(address, user, { locale });
+  const screen = await loadFundScreen(address, user, { locale: await getLocale(await getFundCountry(address)) });
   if (screen === null) notFound();
   const m = await getMessages(screen.country);
   const { view } = screen;

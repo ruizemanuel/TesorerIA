@@ -22,6 +22,7 @@ import {
   weeklyContribution,
   withFee,
 } from "../lib/contribute";
+import { wordsOf } from "../lib/countries";
 import { USDT_UNIT, formatMoney, formatPercent, formatUsdt, upToCentavo } from "../lib/format";
 import { memberFundAbi } from "../lib/fund-abi";
 import { useApi, useMessages } from "../lib/i18n/client";
@@ -81,7 +82,7 @@ export function ContributePanel({
 }) {
   const m = useMessages();
   const api = useApi();
-  const words = m.country.words[m.locale];
+  const words = wordsOf(m);
   const router = useRouter();
   const { refresh } = useRefresh();
   // A fund with no dollar takes its currency alone.

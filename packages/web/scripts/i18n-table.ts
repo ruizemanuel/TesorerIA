@@ -13,8 +13,9 @@ import { writeFileSync } from "node:fs";
 import { createElement, Fragment, isValidElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { FEE_BPS } from "@tesoreria/agent";
-import type { CountryWords, Speech } from "../src/lib/countries";
+import { type CountryWords, type Speech, wordsOf } from "../src/lib/countries";
 import { amountExamples, formatDay, formatMoney, formatPercent, formatUsdt, formatWhen, intlLocale, USDT_UNIT, WARS_UNIT } from "../src/lib/format";
+import type { Locale } from "../src/lib/i18n/locales";
 import { type Messages, messagesFor } from "../src/lib/i18n/messages";
 
 const CENT = WARS_UNIT / 100n;
@@ -38,17 +39,22 @@ interface Kit {
   note: string;
 }
 
+/** The note a member wrote, in each language a column is in: a column in another one fails the script. */
+const NOTES: Partial<Record<Locale, string>> = { es: "la pelota nueva", en: "the new ball" };
+
 function kitFor(m: Messages): Kit {
+  const note = NOTES[m.locale];
+  if (note === undefined) throw new Error(`There's no example note in ${m.locale}`);
   return {
     m,
-    words: m.country.words[m.locale],
+    words: wordsOf(m),
     pesos: (amount) => formatMoney(BigInt(Math.round(amount * 100)) * CENT, m),
     usdt: (amount) => formatUsdt(BigInt(Math.round(amount * 1_000_000)), m),
     bold: (text) => createElement("b", null, text),
     link: (text) => createElement("u", null, text),
     fund: m.create.defaults.fundNamePlaceholder,
     expense: m.create.defaults.agreedExpense,
-    note: m.locale === "es" ? "la pelota nueva" : "the new ball",
+    note,
   };
 }
 
@@ -237,7 +243,7 @@ const ARGS: Record<string, (k: Kit) => Case[]> = {
         hourCycle: "h23",
       }).format(NOW),
       "3",
-      m.country.words[m.locale].timeName,
+      wordsOf(m).timeName,
     ),
   ],
   "chat.brief.fund": ({ fund, pesos }) => [call(fund, pesos(80_000))],

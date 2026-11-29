@@ -8,6 +8,7 @@ import { type CountryCode, isCountryCode } from "../../lib/countries";
 import { offeredNow } from "../../lib/countries-env";
 import { currentUser } from "../../lib/current-user";
 import { LocaleProvider } from "../../lib/i18n/client";
+import { sideOf } from "../../lib/i18n/locales";
 import { getMessages, getPageCountry } from "../../lib/i18n/server";
 
 type Search = Promise<{ country?: string | string[] }>;
@@ -36,7 +37,7 @@ export default async function CreatePage({ searchParams }: { searchParams: Searc
   const user = await currentUser();
   return (
     <LocaleProvider locale={m.locale} country={country}>
-      <main lang={m.country.htmlLang[m.locale]} className="mx-auto grid max-w-[560px] gap-4 p-4 pt-8">
+      <main lang={m.country.htmlLang[sideOf(m.locale)]} className="mx-auto grid max-w-[560px] gap-4 p-4 pt-8">
         <div className="flex items-center justify-between">
           <Link href="/">
             <Logo />

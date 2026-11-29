@@ -1,6 +1,6 @@
-import { COUNTRIES, COUNTRY_CODES, type Country, type CountryCode, type Speech } from "../countries";
+import { COUNTRIES, COUNTRY_CODES, type Country, type CountryCode, type Speech, languagesOf, speaks } from "../countries";
 import { NBSP, WARS_UNIT, formatMoney } from "../format";
-import { LOCALES, type Locale } from "../i18n/locales";
+import type { Locale } from "../i18n/locales";
 import { BRIEF_TAG } from "./brief";
 
 /**
@@ -75,10 +75,8 @@ const ENGLISH: Voice = {
   ],
 };
 
-function voiceOf({ locale, country }: Speech): Voice {
-  if (locale === "en") return ENGLISH;
-  return country.spanish === "neutral" ? NEUTRAL : RIOPLATENSE;
-}
+/** The voice of each country's own dictionary (Country.dictionary): a dictionary without a voice doesn't compile. */
+const voiceOf: Record<Country["dictionary"], Voice> = { rioplatense: RIOPLATENSE, neutral: NEUTRAL };
 
 const CENT = 10n ** 16n;
 
@@ -100,7 +98,7 @@ function amountOf(units: bigint, speech: Speech): string {
  * web shows.
  */
 function instructionsFor(speech: Speech): string {
-  const voice = voiceOf(speech);
+  const voice = speech.locale === "en" ? ENGLISH : voiceOf[speech.country.dictionary];
   const money = (pesos: bigint, cents = 0n) => amountOf(pesos * WARS_UNIT + cents * CENT, speech);
   const examples = voice.examples((pesos) => money(pesos));
   return `You are the agent of a group's fund in TesorerIA: its treasurer. You follow rules that a contract enforces, and you can't change them. From this chat you never move money: you answer, and at most you show the member a card to load an expense.
@@ -132,14 +130,19 @@ ${examples.map(([asked, answer]) => `- "${asked}" → "${answer}"`).join("\n")}`
 }
 
 /**
- * Every variant, built once when the module loads, one per language and country: each text never changes, so it goes
- * first in the prompt and is cached; the fund's brief comes after it.
+ * Every variant, built once when the module loads, one per country and language it speaks: each text never changes, so
+ * it goes first in the prompt and is cached; the fund's brief comes after it.
  */
 const INSTRUCTIONS = Object.fromEntries(
-  LOCALES.flatMap((locale) => COUNTRY_CODES.map((code) => [`${locale}:${code}`, instructionsFor({ locale, country: COUNTRIES[code] })])),
+  COUNTRY_CODES.flatMap((code) =>
+    languagesOf(COUNTRIES[code]).map((locale) => [`${locale}:${code}`, instructionsFor({ locale, country: COUNTRIES[code] })]),
+  ),
 ) as Record<`${Locale}:${CountryCode}`, string>;
 
-/** The instructions for a page in `locale` about a fund in `country`. */
+/**
+ * The instructions for a page in `locale` about a fund in `country`: in English for a language the country doesn't
+ * speak, as its dictionary is (messagesFor).
+ */
 export function chatInstructions(locale: Locale, country: Country): string {
-  return INSTRUCTIONS[`${locale}:${country.code}` as const];
+  return INSTRUCTIONS[`${speaks(country, locale) ? locale : "en"}:${country.code}` as const];
 }

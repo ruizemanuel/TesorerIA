@@ -1,12 +1,12 @@
 import { MAX_NOTE_LENGTH } from "@tesoreria/agent";
 import { type InferUITools, type UIMessage, tool } from "ai";
 import { z } from "zod";
-import { COUNTRIES, COUNTRY_CODES, type Country, type CountryCode } from "../countries";
+import { COUNTRIES, COUNTRY_CODES, type Country, type CountryCode, languagesOf } from "../countries";
 import { MAX_PESOS, WARS_UNIT, amountExamples, parseMoneyInChat } from "../format";
-import { LOCALES, type Locale } from "../i18n/locales";
+import type { Locale } from "../i18n/locales";
 
 /** Each language's name in English: the model reads its tool, and the hint for a card it got wrong, in English. */
-const LANGUAGE_NAMES: Record<Locale, string> = { es: "Spanish", en: "English" };
+const LANGUAGE_NAMES: Record<Locale, string> = { es: "Spanish", pt: "Portuguese", en: "English" };
 
 /**
  * How an amount may be written in `country`, said to the model: each language's way, without cents and with them
@@ -14,7 +14,7 @@ const LANGUAGE_NAMES: Record<Locale, string> = { es: "Spanish", en: "English" };
  * write it alike ("45,000 or 45,000.50" in Mexico). `quote` wraps each example, as the tool's description does.
  */
 export function amountFormats(country: Country, quote: (amount: string) => string = (amount) => amount): string {
-  const ways = LOCALES.map((locale) => {
+  const ways = languagesOf(country).map((locale) => {
     const [whole, cents] = amountExamples(45_000n * WARS_UNIT, { locale, country });
     return { locale, said: `${quote(whole)} or ${quote(cents)}` };
   });

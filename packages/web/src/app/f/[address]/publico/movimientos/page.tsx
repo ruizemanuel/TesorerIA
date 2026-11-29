@@ -7,6 +7,7 @@ import { MobileBar, TopBar } from "../../../../../components/bars";
 import { PublicNotice } from "../../../../../components/public-notice";
 import { TimelineList } from "../../../../../components/timeline-list";
 import { BackArrow, Card, CardTitle } from "../../../../../components/ui";
+import { getFundCountry } from "../../../../../lib/fund-country";
 import { getLocale, getMessages } from "../../../../../lib/i18n/server";
 import { publicFundMetadata } from "../../../../../lib/public-metadata";
 import { loadPublicFundScreen } from "../../../../../lib/read-fund";
@@ -23,8 +24,7 @@ export default async function PublicMovementsPage({ params }: { params: Promise<
   await connection(); // it reads the database and the chain, so it's never prerendered at build time
   const { address } = await params;
   if (!isAddress(address, { strict: false })) notFound();
-  const locale = await getLocale();
-  const screen = await loadPublicFundScreen(address, locale);
+  const screen = await loadPublicFundScreen(address, await getLocale(await getFundCountry(address)));
   if (screen === null) notFound();
   const m = await getMessages(screen.country);
   const { view } = screen;

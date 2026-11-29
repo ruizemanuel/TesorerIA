@@ -11,20 +11,22 @@ import { WeekList } from "../components/week-list";
 import { currentUser } from "../lib/current-user";
 import { getDb } from "../lib/db/client";
 import { env } from "../lib/env";
+import { getFundCountry } from "../lib/fund-country";
 import { fundsOf } from "../lib/funds";
 import { LAST_FUND_COOKIE, homeTarget } from "../lib/home";
-import type { Locale } from "../lib/i18n/locales";
 import { getLocale, getMessages } from "../lib/i18n/server";
 import { requestsOf } from "../lib/join-requests";
 import { loadPublicFundScreen } from "../lib/read-fund";
 
 /**
  * The real group's fund for the portada, or null: a settings or chain problem never takes the portada down, but it
- * goes to the logs, so a portada without its live week doesn't go unnoticed.
+ * goes to the logs, so a portada without its live week doesn't go unnoticed. It's read in the language the request
+ * picks for the fund's country, as its public view reads it: the portada shows only its view and its country.
  */
-async function liveFund(address: string, locale: Locale) {
+async function liveFund(address: string) {
   try {
-    return await loadPublicFundScreen(getAddress(address), locale);
+    const fund = getAddress(address);
+    return await loadPublicFundScreen(fund, await getLocale(await getFundCountry(fund)));
   } catch (error) {
     console.error(`The portada could not read the public fund: ${shortMessage(error)}`);
     return null;
@@ -35,7 +37,6 @@ async function liveFund(address: string, locale: Locale) {
 export default async function Home() {
   await connection(); // it depends on who's asking and reads the chain, so it's never prerendered at build time
   const m = await getMessages();
-  const locale = await getLocale();
   const user = await currentUser();
   if (user) {
     const db = await getDb();
@@ -46,7 +47,7 @@ export default async function Home() {
   }
   const publicFund = env().PUBLIC_FUND;
   // Without the live list it's the same page, with "Entrar" in the place of "Ver un fondo real".
-  const real = publicFund ? await liveFund(publicFund, locale) : null;
+  const real = publicFund ? await liveFund(publicFund) : null;
 
   return (
     <main className="mx-auto grid max-w-[560px] gap-8 p-4 pt-8 lg:max-w-[1120px] lg:p-7 lg:pt-12">

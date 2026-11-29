@@ -1,5 +1,5 @@
-import type { Country, MoneyStyle, Speech } from "./countries";
-import { LOCALES, type Locale } from "./i18n/locales";
+import { type Country, type MoneyStyle, type Speech, languagesOf, wordsOf } from "./countries";
+import { type Locale, sideOf } from "./i18n/locales";
 
 /** A space that never breaks a line: "$ 87.500" stays in one piece (spec, 9.1). */
 export const NBSP = "\u00A0";
@@ -16,12 +16,13 @@ export const USDT_SPECK = 5_000n;
 /** What each language calls the last two days (spec, 9.2 and 9.3). */
 const DAYS: Record<Locale, { today: string; yesterday: string }> = {
   es: { today: "Hoy", yesterday: "Ayer" },
+  pt: { today: "Hoje", yesterday: "Ontem" },
   en: { today: "Today", yesterday: "Yesterday" },
 };
 
 /** How `speech` writes numbers: its country's way, in its language (spec, 9.3). */
 function styleOf({ locale, country }: Speech): MoneyStyle {
-  return country.money[locale];
+  return country.money[sideOf(locale)];
 }
 
 /**
@@ -29,7 +30,7 @@ function styleOf({ locale, country }: Speech): MoneyStyle {
  * October 15").
  */
 export function intlLocale({ locale, country }: Speech): string {
-  return country.intl[locale];
+  return country.intl[sideOf(locale)];
 }
 
 function thousands(digits: string, separator: string): string {
@@ -78,7 +79,7 @@ export function amountExamples(units: bigint, speech: Speech): [whole: string, c
  * separators ("ARS 16,050.37" on a screen of Mexico), so it reads neither as the screen's own pesos nor backwards.
  */
 export function formatForeignMoney(units: bigint, of: Country, speech: Speech): string {
-  return written(units, `${of.words[speech.locale].code}${NBSP}`, styleOf(speech));
+  return written(units, `${of.words[sideOf(speech.locale)].code}${NBSP}`, styleOf(speech));
 }
 
 /**
@@ -156,7 +157,7 @@ function amountShape({ thousands, decimal }: MoneyStyle): RegExp {
  */
 export function parseMoney(input: string, speech: Speech): bigint | null {
   const style = styleOf(speech);
-  const marks = [...new Set([style.mark, speech.country.words[speech.locale].code])].map(escaped);
+  const marks = [...new Set([style.mark, wordsOf(speech).code])].map(escaped);
   // `\s` takes the no-break space too, so "$ 45.000" copied out of the app's own screens reads back.
   const text = input.replace(/\s/g, "").replace(new RegExp(`^(?:${marks.join("|")})`, "i"), "");
   const match = amountShape(style).exec(text);
@@ -173,7 +174,7 @@ export function parseMoney(input: string, speech: Speech): bigint | null {
  * (format.test.ts), so trying both is safe; a person's typing is read only in their page's language (parseMoney).
  */
 export function parseMoneyInChat(text: string, country: Country): bigint | null {
-  for (const locale of LOCALES) {
+  for (const locale of languagesOf(country)) {
     const units = parseMoney(text, { locale, country });
     if (units !== null) return units;
   }

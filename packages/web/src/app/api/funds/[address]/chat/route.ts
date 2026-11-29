@@ -15,8 +15,7 @@ import { getDb } from "../../../../../lib/db/client";
 import { env } from "../../../../../lib/env";
 import { fundCountryOf } from "../../../../../lib/fund-country";
 import { jsonError, readJson } from "../../../../../lib/http";
-import { localeOf } from "../../../../../lib/i18n/locales";
-import { messagesOf } from "../../../../../lib/i18n/request";
+import { localeOf, messagesOf, requestCountryOf } from "../../../../../lib/i18n/request";
 import { type FundScreen, loadFundScreen } from "../../../../../lib/read-fund";
 
 // One answer: a model call or two, well within a minute.
@@ -56,16 +55,18 @@ async function countryBeforeTheScreen(address: Address): Promise<CountryCode | u
  * and answers in the request's language (spec, 9.3): if the page changes language in the middle of a conversation, the
  * history stays as it was and the next answer comes in the new language. It speaks the fund's country (spec, 6 and
  * 12): from the fund's row once it knows the address is one, and from the fund's screen once it has read it. Before
- * that, and if the row can't be read, the request's.
+ * that, and if the row can't be read, the request's. Its language is the one the request picks for that country, the
+ * row's or else the request's (localeOf).
  */
 export async function POST(request: Request, { params }: { params: Promise<{ address: string }> }) {
-  const locale = localeOf(request);
   const outside = messagesOf(request);
   const user = await currentUser();
   if (user === null) return jsonError(401, outside.errors.logIn);
   const { address } = await params;
   if (!chatEnabled() || !isAddress(address, { strict: false })) return jsonError(404, outside.chat.notFound);
-  const beforeScreen = messagesOf(request, await countryBeforeTheScreen(address));
+  const country = (await countryBeforeTheScreen(address)) ?? requestCountryOf(request);
+  const locale = localeOf(request, country);
+  const beforeScreen = messagesOf(request, country);
   // The cap holds for the bytes actually read, not only for the length the request declares (a chunked body has none).
   const body = await readJson(request, ChatBody, { maxBytes: MAX_CHAT_BODY_BYTES });
   if (!body.ok) return body.response;

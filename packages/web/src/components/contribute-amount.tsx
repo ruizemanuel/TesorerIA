@@ -1,13 +1,13 @@
 import { type ReactNode, useId } from "react";
-import type { Speech } from "../lib/countries";
+import { type Speech, wordsOf } from "../lib/countries";
 
 /**
  * The currency each tab's amount is in, as the pill beside it says it: a sign, and the code. The fund's currency takes
  * its country's: the sign as the country writes it ("$", the same in both languages, since the code beside it says
  * which pesos) and the code in the screen's language ("ARS", "MXN").
  */
-function unitOf(token: "usdt" | "wars", { locale, country }: Speech): { mark: string; code: string } {
-  return token === "usdt" ? { mark: "₮", code: "USDT" } : { mark: country.money.es.mark, code: country.words[locale].code };
+function unitOf(token: "usdt" | "wars", speech: Speech): { mark: string; code: string } {
+  return token === "usdt" ? { mark: "₮", code: "USDT" } : { mark: speech.country.money.own.mark, code: wordsOf(speech).code };
 }
 
 /**

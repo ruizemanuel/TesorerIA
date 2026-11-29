@@ -10,6 +10,7 @@ import { formatPercent } from "../../../../lib/format";
 import { countryCodeOf } from "../../../../lib/fund-country";
 import { MIN_MEMBERS, draftById } from "../../../../lib/funds";
 import { LocaleProvider } from "../../../../lib/i18n/client";
+import { sideOf } from "../../../../lib/i18n/locales";
 import { getMessages } from "../../../../lib/i18n/server";
 import { safeNext } from "../../../../lib/safe-next";
 
@@ -29,7 +30,7 @@ export default async function DraftPage({ params }: { params: Promise<{ id: stri
   const canDeploy = isCreator && draft.members.length >= MIN_MEMBERS;
   return (
     <LocaleProvider locale={m.locale} country={m.country.code}>
-      <main lang={m.country.htmlLang[m.locale]} className="mx-auto grid max-w-[560px] gap-4 p-4 pt-8">
+      <main lang={m.country.htmlLang[sideOf(m.locale)]} className="mx-auto grid max-w-[560px] gap-4 p-4 pt-8">
         <div className="flex items-center justify-between">
           <Logo />
           <LanguageSwitch />

@@ -1,17 +1,28 @@
-/** The languages the web speaks (spec, 9.3): Rioplatense Spanish, as it always did, and English. */
-export const LOCALES = ["es", "en"] as const;
+/**
+ * The languages the web speaks (spec, 6): each country's own, Spanish (Rioplatense or neutral, by the country) or
+ * Portuguese, and English. A page speaks two of them, its country's own and English (languagesOf, in countries.ts).
+ */
+export const LOCALES = ["es", "pt", "en"] as const;
 export type Locale = (typeof LOCALES)[number];
-export const DEFAULT_LOCALE: Locale = "es";
+/** A country's own language: any but English. */
+export type OwnLanguage = Exclude<Locale, "en">;
+/** Where a language reads its country's tables: on the side of the country's own language, or on English's. */
+export type Side = "own" | "en";
 /** The cookie that remembers the language someone picked with the switch. */
 export const LOCALE_COOKIE = "lang";
 /** A year, in seconds. */
 export const LOCALE_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 
 /** Each language's name in itself: what the switch reads out, whichever language the page is in. */
-export const LOCALE_NAMES: Record<Locale, string> = { es: "Español", en: "English" };
+export const LOCALE_NAMES: Record<Locale, string> = { es: "Español", pt: "Português", en: "English" };
 
 export function isLocale(value: unknown): value is Locale {
   return typeof value === "string" && (LOCALES as readonly string[]).includes(value);
+}
+
+/** The side of a country's tables `locale` reads: English its own, and any other the country's own language's. */
+export function sideOf(locale: Locale): Side {
+  return locale === "en" ? "en" : "own";
 }
 
 /** The languages in an Accept-Language header, best first: primary subtags, lowercased, without q=0 or "*". */
@@ -29,30 +40,19 @@ function preferred(acceptLanguage: string): string[] {
     .map(({ language }) => language);
 }
 
+/** What a request says about its language: the switch's cookie, and the browser's Accept-Language header. */
+export type LanguageAsk = { cookie?: string | null; acceptLanguage?: string | null };
+
 /**
- * The language of a request (spec, 9.3): the cookie, if it names one we have; else the browser's first language that
- * we have; English for a browser that asks only for others (it's the global one); Spanish with no header at all.
+ * The language of a page whose country speaks `own` (spec, 6), between `own` and English: the cookie, if it names one
+ * of the two; else the browser's first language that is one of them; English for a browser that asks only for others
+ * (it's the global one); `own` with no header, or one with nothing it can read. A cookie the page doesn't speak, like
+ * `pt` on a page of Argentina, counts as none.
  */
-export function pickLocale({ cookie, acceptLanguage }: { cookie?: string | null; acceptLanguage?: string | null }): Locale {
-  if (isLocale(cookie)) return cookie;
+export function pickLocale({ cookie, acceptLanguage }: LanguageAsk, own: OwnLanguage): Locale {
+  const spoken = (language: string | null | undefined): language is OwnLanguage | "en" => language === own || language === "en";
+  if (spoken(cookie)) return cookie;
   const languages = preferred(acceptLanguage ?? "");
-  if (languages.length === 0) return DEFAULT_LOCALE;
-  return languages.find(isLocale) ?? "en";
-}
-
-/** One cookie's value from a Cookie header, or undefined. */
-function cookieValue(header: string, name: string): string | undefined {
-  for (const pair of header.split(";")) {
-    const [key, ...value] = pair.split("=");
-    if (key?.trim() === name) return value.join("=").trim();
-  }
-  return undefined;
-}
-
-/** The language of an API request, from its own headers: what a route answers its errors in. */
-export function localeOf(request: Request): Locale {
-  return pickLocale({
-    cookie: cookieValue(request.headers.get("cookie") ?? "", LOCALE_COOKIE),
-    acceptLanguage: request.headers.get("accept-language"),
-  });
+  if (languages.length === 0) return own;
+  return languages.find(spoken) ?? "en";
 }

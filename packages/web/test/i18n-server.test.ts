@@ -49,12 +49,22 @@ beforeEach(() => {
 describe("getLocale", () => {
   it("reads the page's language from its cookie, then from the browser", async () => {
     request.cookie = "en";
-    expect(await getLocale()).toBe("en");
+    expect(await getLocale("AR")).toBe("en");
     request.cookie = undefined;
     request.acceptLanguage = "en-US,en;q=0.9";
-    expect(await getLocale()).toBe("en");
+    expect(await getLocale("AR")).toBe("en");
     request.acceptLanguage = null;
-    expect(await getLocale()).toBe("es");
+    expect(await getLocale("AR")).toBe("es");
+  });
+
+  it("picks the page's language for the country it's asked for", async () => {
+    request.cookie = "pt";
+    request.acceptLanguage = "es-AR";
+    expect(await getLocale("AR")).toBe("es");
+    expect(await getLocale("MX")).toBe("es");
+    request.cookie = undefined;
+    request.acceptLanguage = null;
+    expect(await getLocale("AR")).toBe("es");
   });
 
   it("hands over that language's dictionary, for Argentina when the page names no country", async () => {

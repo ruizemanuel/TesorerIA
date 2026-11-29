@@ -6,6 +6,7 @@ import { FundScreenView } from "../../../../components/fund-screen";
 import { PanelHost } from "../../../../components/panel-host";
 import { receiptPanels } from "../../../../components/receipt";
 import { summaryPanels } from "../../../../components/summary-panels";
+import { getFundCountry } from "../../../../lib/fund-country";
 import { getLocale, getMessages } from "../../../../lib/i18n/server";
 import { publicFundMetadata } from "../../../../lib/public-metadata";
 import { loadPublicFundScreen } from "../../../../lib/read-fund";
@@ -19,8 +20,7 @@ export default async function PublicFundPage({ params }: { params: Promise<{ add
   await connection(); // it reads the database and the chain, so it's never prerendered at build time
   const { address } = await params;
   if (!isAddress(address, { strict: false })) notFound();
-  const locale = await getLocale();
-  const screen = await loadPublicFundScreen(address, locale);
+  const screen = await loadPublicFundScreen(address, await getLocale(await getFundCountry(address)));
   if (screen === null) notFound();
   const m = await getMessages(screen.country);
   const receipts = receiptPanels(screen.timeline, new Date(), m);

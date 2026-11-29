@@ -92,7 +92,7 @@ const anyone = (): Address => getAddress(toHex(randomBytes(20)));
 export async function mexicanForkFund(): Promise<{ address: Address; viewer: CurrentUser }> {
   await checkLocalFork();
   const db = await getDb();
-  const m = messagesFor("es", MEXICO.code);
+  const m = messagesFor(MEXICO.language, MEXICO.code);
   async function person(name: string): Promise<CurrentUser> {
     const [row] = await db.insert(users).values({ name, account: anyone() }).returning();
     return { id: row!.id, name: row!.name, account: getAddress(row!.account) };
