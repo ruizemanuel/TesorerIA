@@ -7,8 +7,10 @@ import { describe, expect, it } from "vitest";
 import { COUNTRIES, wordsOf } from "../src/lib/countries";
 import type { Dictionary } from "../src/lib/i18n/es";
 import { en } from "../src/lib/i18n/en";
+import { enReais } from "../src/lib/i18n/en-reais";
 import { es } from "../src/lib/i18n/es";
 import { neutral } from "../src/lib/i18n/neutral";
+import { pt } from "../src/lib/i18n/pt";
 
 const SRC = join(import.meta.dirname, "../src");
 const SPANISH = /[áéíóúñÁÉÍÓÚÑ¿¡]/;
@@ -44,7 +46,8 @@ function sentencesAt(dictionary: unknown, argsFor: (path: string) => unknown[] =
   }
   return [];
 }
-const STAND_INS = ["X", "Y", 2, 3];
+/** The values a sentence is said with: not "Y", which is Spanish's "and" and would read as Spanish in the Portuguese. */
+const STAND_INS = ["X", "Z", 2, 3];
 
 /** Every sentence of a dictionary, with its functions called on stand-in values. */
 const sentences = (dictionary: unknown): string[] => sentencesAt(dictionary).map(([, sentence]) => sentence);
@@ -164,6 +167,97 @@ describe("the neutral Spanish (spec, 7)", () => {
     expect(neutral.cashOut.sellWithRipio).toBe("Vender con Ripio");
     expect(neutral.cashOut.sellIntro("CLABE")).toContain("Vender con Ripio");
     expect(neutral.cashOut.depositInstructions("wMXN")).toContain("Depositar");
+  });
+});
+
+describe("the Portuguese (spec, 8)", () => {
+  /**
+   * Spanish words that Portuguese writes otherwise: their presence means a sentence wasn't translated. "semana" is left
+   * out: Portuguese writes it the same.
+   */
+  const SPANISH_ONLY = new Set([
+    "el",
+    "los",
+    "las",
+    "del",
+    "con",
+    "y",
+    "tú",
+    "tu",
+    "vos",
+    "usted",
+    "dinero",
+    "plata",
+    "pesos",
+    "fondo",
+    "una",
+    "pero",
+    "cuando",
+    "hay",
+    "muy",
+    "también",
+    "aquí",
+    "ahora",
+    "puedes",
+    "tienes",
+    "quieres",
+    "toca",
+    "confirma",
+    "miembro",
+    "cuota",
+    "gasto",
+    "dirección",
+    "cuenta",
+  ]);
+  const words = (said: string[]) => said.flatMap((sentence) => sentence.toLowerCase().match(/\p{L}+/gu) ?? []);
+  const spanishIn = (said: string[]) => [...new Set(words(said).filter((word) => SPANISH_ONLY.has(word)))];
+
+  /**
+   * The values that take the other branch of the sentences that have two, the one a page of Brazil shows: no dollar,
+   * no Ripio app, one left, no name and no note.
+   */
+  const OTHER_BRANCH: Record<string, unknown[]> = {
+    "home.steps": [false],
+    "cashOut.passed": ["X", false],
+    "chat.remaining": [1],
+    "expense.proposalsLeft": [1],
+    "timeline.convertedLess": ["X", "Z", 2, null],
+    "timeline.convertedMore": ["X", "Z", 2, null],
+    "timeline.proposal.pay": ["X", "Z", ""],
+    "timeline.proposal.giveBack": ["X", "Z", ""],
+    "timeline.expense.what": ["X", "Z", ""],
+  };
+  /** Every sentence of a dictionary, on both branches of those that have two. */
+  const bothBranches = (dictionary: Dictionary): string[] => [
+    ...sentences(dictionary),
+    ...sentencesAt(dictionary, (path) => OTHER_BRANCH[path] ?? STAND_INS).map(([, sentence]) => sentence),
+  ];
+
+  it("finds those words where there are some: in the neutral Spanish", () => {
+    expect(spanishIn(sentences(neutral))).toEqual(expect.arrayContaining(["el", "con", "fondo", "dinero"]));
+  });
+
+  it("has no Spanish in the Portuguese dictionary", () => {
+    expect(spanishIn(bothBranches(pt))).toEqual([]);
+    expect(bothBranches(pt).filter((sentence) => /[¿¡ñÑ]/.test(sentence))).toEqual([]);
+  });
+
+  it("keeps jargon out of the Portuguese and of Brazil's English", () => {
+    expect(jargonIn(bothBranches(pt))).toEqual([]);
+    expect(jargonIn(bothBranches(enReais))).toEqual([]);
+  });
+
+  it("never says pesos in Brazil's English", () => {
+    expect(bothBranches(enReais).filter((sentence) => /\bpesos?\b/i.test(sentence))).toEqual([]);
+  });
+
+  it("names Ripio's off-ramp button as ours, beside the ramp's own Portuguese", () => {
+    expect(pt.cashOut.sellWithRipio).toBe("Vender com Ripio");
+    expect(pt.cashOut.sellIntro("chave Pix")).toBe(
+      "Toque em Vender com Ripio: você informa sua chave Pix e a Ripio gera um endereço na rede Celo. Cole aqui e envie: os reais chegam ao seu banco.",
+    );
+    expect(pt.cashOut.sellIntroSaved).toContain("Vender com Ripio");
+    expect(pt.cashOut.depositInstructions("wBRL")).toContain("Depositar");
   });
 });
 

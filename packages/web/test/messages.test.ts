@@ -1,14 +1,16 @@
-import { type ReactNode, createElement } from "react";
+import { type ReactNode, createElement, isValidElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { moneyText } from "../src/lib/contribute";
 import { COUNTRIES, COUNTRY_CODES } from "../src/lib/countries";
 import { NBSP, WARS_UNIT, amountExamples, formatAmount, formatPercent, parseMoney } from "../src/lib/format";
 import { en } from "../src/lib/i18n/en";
+import { enReais } from "../src/lib/i18n/en-reais";
 import { es } from "../src/lib/i18n/es";
 import { LOCALE_NAMES } from "../src/lib/i18n/locales";
 import { ALL_DICTIONARIES, DICTIONARIES, type Dictionary, messagesFor } from "../src/lib/i18n/messages";
 import { neutral } from "../src/lib/i18n/neutral";
+import { pt } from "../src/lib/i18n/pt";
 
 /** The dictionaries with Argentina, which every format takes: what a page of an Argentine fund passes as `m`. */
 const [AR_ES, AR_EN] = [messagesFor("es", "AR"), messagesFor("en", "AR")];
@@ -21,6 +23,16 @@ const [AR, MX] = [COUNTRIES.AR.words, COUNTRIES.MX.words];
 function paths(value: unknown, prefix = ""): string[] {
   if (typeof value !== "object" || value === null) return [prefix];
   return Object.entries(value).flatMap(([key, inner]) => paths(inner, prefix === "" ? key : `${prefix}.${key}`));
+}
+
+/** React's markup as the page shows it: the apostrophe it escapes ("fund&#x27;s") as a plain one. */
+const rendered = (said: unknown) => (isValidElement(said) ? renderToStaticMarkup(said).replaceAll("&#x27;", "'") : said);
+
+/** What a dictionary says at a path: a sentence as it is, one with values said on stand-ins, React rendered. */
+function sayAt(dictionary: unknown, path: string): unknown {
+  const value = path.split(".").reduce<unknown>((at, key) => (at as Record<string, unknown>)[key], dictionary);
+  const said = typeof value === "function" ? (value as (...args: unknown[]) => unknown)("X", "Y", 2, 3) : value;
+  return Array.isArray(said) ? said.map(rendered) : rendered(said);
 }
 
 describe("the dictionaries", () => {
@@ -76,6 +88,77 @@ describe("the dictionaries", () => {
       // A sentence with values takes as many in both.
       if (typeof at(es) === "function") expect((at(neutral) as () => unknown).length, path).toBe((at(es) as () => unknown).length);
     }
+  });
+
+  it("has the same keys and shapes in Portuguese and in Brazil's English as in Rioplatense", () => {
+    expect(paths(pt)).toEqual(paths(es));
+    expect(paths(enReais)).toEqual(paths(es));
+    for (const path of paths(es)) {
+      const at = (dictionary: unknown) => path.split(".").reduce<unknown>((value, key) => (value as Record<string, unknown>)[key], dictionary);
+      for (const dictionary of [pt, enReais]) {
+        expect(typeof at(dictionary), path).toBe(typeof at(es));
+        if (typeof at(es) === "function") expect((at(dictionary) as () => unknown).length, path).toBe((at(es) as () => unknown).length);
+      }
+    }
+    expect([pt.locale, enReais.locale]).toEqual(["pt", "en"]);
+  });
+
+  it("says the brand's phrase in Portuguese", () => {
+    expect(pt.meta.description).toBe("O dinheiro do grupo, sem tesoureiro.");
+    expect(pt.home.title).toBe("O dinheiro do grupo, sem tesoureiro.");
+    expect(pt.meta.imageAlt).toBe("TesorerIA: o dinheiro do grupo, sem tesoureiro.");
+    expect(pt.common.confirm).toBe("Confirme com sua digital, seu rosto ou o PIN");
+    expect([pt.common.you, pt.language.label]).toEqual([" (você)", "Idioma"]);
+  });
+
+  it("names the screens and the buttons in Portuguese the same everywhere, as the chat will quote them", () => {
+    expect([pt.nav.home, pt.nav.activity, pt.nav.agent, pt.nav.account]).toEqual(["Início", "Movimentações", "Agente", "Sua conta"]);
+    expect(pt.panels.titles).toEqual({
+      aportar: "Aportar",
+      gasto: "Adicionar uma despesa",
+      cuenta: "Sua conta",
+      pesos: "Sacar para reais",
+      agente: "Agente",
+      comprobante: "Comprovante",
+      resumen: "Resumo da semana",
+    });
+    expect([pt.fund.contribute, pt.fund.addExpense, pt.fund.cashOut, pt.vote.button, pt.execute.button]).toEqual([
+      "Aportar",
+      "Adicionar despesa",
+      "Sacar para reais",
+      "Votar",
+      "Executar",
+    ]);
+    expect(pt.movements.title).toBe(pt.nav.activity);
+    expect(pt.chat.brief.fee("0,25%")).toContain("Aportar");
+    // Brazil's ramp alone (no Ripio app), and its words: wBRL, the Pix key, Brasília's clock.
+    expect(pt.contribute.rampOnly("wBRL")).toBe("Compre wBRL com a Ripio e receba direto na sua conta do fundo.");
+    expect(pt.chat.brief.now("quinta-feira, 19 de novembro de 2026, 10:00", "6", "horário de Brasília")).toBe(
+      "Agora é quinta-feira, 19 de novembro de 2026, 10:00, horário de Brasília. O fundo está na semana 6.",
+    );
+    // The same sentence before creating a fund and before joining one, as in the other languages.
+    expect(pt.invitation.feeNote("0,25%")).toBe(pt.deploy.feeNote("0,25%"));
+  });
+
+  it("keeps Brazil's English the English of today in everything but pesos", () => {
+    const differs = paths(en).filter((path) => JSON.stringify(sayAt(en, path)) !== JSON.stringify(sayAt(enReais, path)));
+    for (const path of differs) expect(JSON.stringify(sayAt(en, path))).toMatch(/peso/i);
+    // Only the currency's word changes: "pesos" is "reais", but in the portada's rules, which are the showcase's (an
+    // Argentine fund on any country's portada), where it's the fund's own currency.
+    const word = (path: string) => (path === "home.rules.alone" ? "the fund's currency" : "reais");
+    for (const path of differs) {
+      expect(sayAt(enReais, path), path).toEqual(JSON.parse(JSON.stringify(sayAt(en, path)).replaceAll("pesos", word(path))));
+    }
+    expect([enReais.fund.cashOut, enReais.panels.titles.pesos, enReais.contribute.loadWithRipio]).toEqual([
+      "Cash out to reais",
+      "Cash out to reais",
+      "Load reais with Ripio",
+    ]);
+    // Brazil has no dollar: the step its portada shows.
+    expect(enReais.home.steps(false)[1]).toBe("Each one puts in their weekly dues, in reais from Ripio.");
+    expect(enReais.cashOut.sellIntro("Pix key")).toBe(
+      "With Sell with Ripio you enter your Pix key, and Ripio gives you an address on the Celo network. Paste it here and send: the reais reach your bank.",
+    );
   });
 
   it("says Argentina's words exactly as before", () => {
@@ -234,7 +317,7 @@ describe("the dictionaries", () => {
       "The agent pays back what was agreed, keeps track of who is behind, and everything else is voted on.",
     ]);
     // Without a dollar, only the second step changes: the pesos, and no USDT.
-    for (const m of [es, neutral, en]) {
+    for (const m of [es, neutral, en, pt, enReais]) {
       const [withDollar, without] = [m.home.steps(true), m.home.steps(false)];
       expect([without[0], without[2]]).toEqual([withDollar[0], withDollar[2]]);
       expect(withDollar[1]).toContain("USDT");
@@ -355,7 +438,7 @@ describe("the dictionaries", () => {
     expect(en.contribute.submit("ARS 10,000")).toBe("Contribute ARS 10,000");
     expect(html(es.contribute.capReachedNotice(money("$ 450.000")))).toBe('El fondo llegó a su tope de <span class="money">$ 450.000</span>: no entra más.');
     // The same sentence, said under the field as plain text and in the panel with its amount set apart.
-    for (const m of [es, neutral, en]) expect(html(m.contribute.capReachedNotice("X"))).toBe(m.contribute.capReached("X"));
+    for (const m of [es, neutral, en, pt, enReais]) expect(html(m.contribute.capReachedNotice("X"))).toBe(m.contribute.capReached("X"));
     expect(es.contribute.roomLeft("$ 10.000", "$ 450.000")).toBe("Al fondo le entran hasta $ 10.000 más, porque tiene un tope de $ 450.000.");
     expect(es.contribute.usdtFormat).toBe("Escribilo como 6 o 6,25.");
     expect(es.contribute.covers("$ 10.000")).toBe("Cubre los $ 10.000, al precio de ahora.");
@@ -412,7 +495,7 @@ describe("the dictionaries", () => {
     expect(html(en.cashOut.passed(money("MXN 2,000"), COUNTRIES.MX.ripioApp))).toBe(
       'You cashed out <span class="money">MXN 2,000</span> to Ripio. If the address is from Sell with Ripio, the pesos reach your bank on their own and Ripio emails you.',
     );
-    for (const m of [es, neutral, en]) expect(html(m.cashOut.passed("X", false))).not.toMatch(/\bapp\b/);
+    for (const m of [es, neutral, en, pt, enReais]) expect(html(m.cashOut.passed("X", false))).not.toMatch(/\bapp\b/);
     // Where the address comes from: Ripio's sale first (5/11), the app's deposit as the other way.
     expect([es.cashOut.sellIntro(AR.own.bankAccount), es.cashOut.sellWithRipio]).toEqual([
       "Con Vender con Ripio cargás tu CBU, CVU o alias, y Ripio te da una dirección en la red Celo. Pegala acá y mandá: los pesos llegan a tu banco.",
@@ -510,7 +593,7 @@ describe("the dictionaries", () => {
       notFound: en.errors.fundNotFound,
     });
     // The route answers with the dictionary's other words where it doesn't have the chat's: the same sentences.
-    for (const m of [es, neutral]) {
+    for (const m of [es, neutral, pt, enReais]) {
       expect(m.chat.badRequest).toBe(m.errors.badRequest);
       expect(m.chat.notFound).toBe(m.errors.fundNotFound);
     }
@@ -624,7 +707,7 @@ describe("the dictionaries", () => {
       m.keyChange.done,
     ];
     expect(Object.keys(es.keyChange.step)).toEqual(["create", "prove", "sign", "confirm"]);
-    for (const m of [es, en]) {
+    for (const m of [es, en, pt]) {
       for (const sentence of sentences(m)) expect(sentence).toMatch(/\S/);
       expect(m.keyChange.lead).toContain("tesoreria.finance");
     }
