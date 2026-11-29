@@ -1,15 +1,16 @@
-// The fund chat-check.ts --fork asks about: a Mexican one, in wMXN, created on this machine's anvil fork of Celo and
-// kept in an in-memory database. There's no real fund in Mexican pesos to read yet (Mexico was offered on 26/11/2026).
+// The fund chat-check.ts --fork asks about: a Mexican one, in wMXN, or a Brazilian one, in wBRL, created on this
+// machine's anvil fork of Celo and kept in an in-memory database. There's no real fund in Mexican pesos to read yet
+// (Mexico was offered on 26/11/2026), nor in reais (Brazil isn't offered yet).
 // It goes the web's own way wherever the web has one: the draft, the joins, the createFund call and its confirmation
-// are funds.ts's, at Mexico's defaults (countries.ts), so the fund has exactly the terms a Mexican draft gets. The rest
-// is the fork's, as in the e2e (e2e/support.ts): the members' wMXN is written into the token's storage, and every
-// transaction is an eth_sendTransaction from an account anvil impersonates. Nothing here holds a key or signs, so
-// none of it could reach Celo itself: only an anvil takes such a transaction.
+// are funds.ts's, at the country's defaults (countries.ts), so the fund has exactly the terms a draft of its country
+// gets, in its language. The rest is the fork's, as in the e2e (e2e/support.ts): the members' wMXN or wBRL is written
+// into the token's storage, and every transaction is an eth_sendTransaction from an account anvil impersonates.
+// Nothing here holds a key or signs, so none of it could reach Celo itself: only an anvil takes such a transaction.
 import { randomBytes } from "node:crypto";
 import { FEE_BPS, FUND_FACTORY_V2, fundV2Abi } from "@tesoreria/agent";
 import { type Address, BaseError, createPublicClient, encodeFunctionData, erc20Abi, getAddress, http, keccak256, toHex, zeroAddress } from "viem";
 import { celo } from "viem/chains";
-import { FORK_PORT, FORK_RPC, WMXN, asAccount, setTokenBalance } from "../e2e/support";
+import { FORK_PORT, FORK_RPC, WBRL, WMXN, asAccount, setTokenBalance } from "../e2e/support";
 import { celoClient } from "../src/lib/chain";
 import { withFee } from "../src/lib/contribute";
 import { COUNTRIES } from "../src/lib/countries";
@@ -17,6 +18,7 @@ import type { CurrentUser } from "../src/lib/current-user";
 import { getDb } from "../src/lib/db/client";
 import { users } from "../src/lib/db/schema";
 import { env } from "../src/lib/env";
+import { NBSP, formatMoney } from "../src/lib/format";
 import { ProposalAction } from "../src/lib/fund-abi";
 import { type FundsResult, confirmDeploy, createDraft, deployCall, joinFund } from "../src/lib/funds";
 import { messagesFor } from "../src/lib/i18n/messages";
@@ -26,15 +28,47 @@ export class ForkError extends Error {
   override name = "ForkError";
 }
 
-const MEXICO = COUNTRIES.MX;
 const UNIT = 10n ** 18n;
 
-/** The group's fund, at Mexico's defaults: each one puts in $100 a week, and the agent pays back up to $600 a week. */
-const FUND = { name: "Fútbol de los jueves", agreedExpense: "la cancha", ...MEXICO.defaults };
-/** What the agent paid Beto back of the cancha: $480 of the week's cap is left. */
-const REIMBURSED = 120n * UNIT;
-/** The payment to Caro the agent proposed for another expense, which nobody has voted yet. */
-const PROPOSED = { amount: 80n * UNIT, note: "agua para el partido" };
+/** The countries a fork fund can be of: those with a currency whose token the fork can fill (e2e/support.ts). */
+export type ForkCountry = "MX" | "BR";
+
+/**
+ * What a country's fork fund has that its table (countries.ts) doesn't: the token the fork fills, the three people
+ * (the first asks), and the group's fund in the country's own language. The fund goes at the country's defaults, and
+ * the amounts keep the same proportions of its weekly cap: Mexico's members put in $100 a week and the agent pays back
+ * up to $600; Brazil's, R$ 30 and R$ 180. `reimbursed` is what the agent paid the second back of the agreed expense
+ * (a fifth of the cap: $480 or R$ 144 are left); `proposed`, the payment to the third that it proposed for another
+ * expense, which nobody has voted yet.
+ */
+const FORKS: Record<
+  ForkCountry,
+  {
+    token: Address;
+    people: readonly [string, string, string];
+    name: string;
+    agreedExpense: string;
+    reimbursed: bigint;
+    proposed: { amount: bigint; note: string };
+  }
+> = {
+  MX: {
+    token: WMXN,
+    people: ["Ana", "Beto", "Caro"],
+    name: "Fútbol de los jueves",
+    agreedExpense: "la cancha",
+    reimbursed: 120n * UNIT,
+    proposed: { amount: 80n * UNIT, note: "agua para el partido" },
+  },
+  BR: {
+    token: WBRL,
+    people: ["Ana", "Beto", "Caio"],
+    name: "Futebol de quinta",
+    agreedExpense: "a quadra",
+    reimbursed: 36n * UNIT,
+    proposed: { amount: 24n * UNIT, note: "água para o jogo" },
+  },
+};
 
 /** The names an RPC URL's host has when it's this machine. */
 const LOOPBACK = new Set(["127.0.0.1", "localhost", "[::1]"]);
@@ -84,26 +118,32 @@ function passed<T>(result: FundsResult<T>, step: string): T {
 const anyone = (): Address => getAddress(toHex(randomBytes(20)));
 
 /**
- * Creates the Mexican fund on the fork and keeps it in the database, and returns it with its first member, Ana, who
- * asks; before anything else reads the settings, since it fills some in (checkLocalFork). Three members (Ana, Beto and Caro, joined in that order), 2 votes and a fresh agent. Ana and Beto paid this
- * week's $100, whole after the fee, so Caro owes hers. The agent paid Beto back $120 of the cancha and proposed paying
- * Caro $80 for the water, which nobody has voted yet; the reimbursement is the last movement.
+ * Creates the fund of `country`, Mexican or Brazilian, on the fork and keeps it in the database, and returns it with
+ * its first member, Ana, who asks; before anything else reads the settings, since it fills some in (checkLocalFork).
+ * Three members (Ana, Beto and a third, joined in that order: Caro in Mexico, Caio in Brazil), 2 votes and a fresh
+ * agent. Ana and Beto paid this week's dues, whole after the fee, so the third owes theirs. The agent paid Beto back
+ * part of the agreed expense and proposed paying the third for the water, which nobody has voted yet; the reimbursement
+ * is the last movement. The amounts are in FORKS.
  */
-export async function mexicanForkFund(): Promise<{ address: Address; viewer: CurrentUser }> {
+export async function forkFund(country: ForkCountry): Promise<{ address: Address; viewer: CurrentUser }> {
   await checkLocalFork();
   const db = await getDb();
-  const m = messagesFor(MEXICO.language, MEXICO.code);
-  async function person(name: string): Promise<CurrentUser> {
-    const [row] = await db.insert(users).values({ name, account: anyone() }).returning();
+  const own = COUNTRIES[country];
+  const { language, defaults, currency } = own;
+  const { token, people, name, agreedExpense, reimbursed, proposed } = FORKS[country];
+  const m = messagesFor(language, own.code);
+  async function person(who: string): Promise<CurrentUser> {
+    const [row] = await db.insert(users).values({ name: who, account: anyone() }).returning();
     return { id: row!.id, name: row!.name, account: getAddress(row!.account) };
   }
-  const ana = await person("Ana");
-  const beto = await person("Beto");
-  const caro = await person("Caro");
+  const ana = await person(people[0]);
+  const beto = await person(people[1]);
+  const third = await person(people[2]);
 
-  // The web's way: Ana's draft in Mexico's currency, with its cap; Beto and Caro join by its link; Ana deploys it.
-  const draft = passed(await createDraft(db, ana.id, FUND, m), "The draft");
-  for (const member of [beto, caro]) passed(await joinFund(db, member.id, draft.inviteCode, m), `${member.name}'s join`);
+  // The web's way: Ana's draft in the country's currency, with its cap; Beto and the third join by its link; Ana deploys it.
+  const terms = { name, agreedExpense, ...defaults };
+  const draft = passed(await createDraft(db, ana.id, terms, m), "The draft");
+  for (const member of [beto, third]) passed(await joinFund(db, member.id, draft.inviteCode, m), `${member.name}'s join`);
   const agent = anyone();
   const { call } = passed(await deployCall(db, { fundId: draft.id, userId: ana.id, votesRequired: 2, agent, m }), "The createFund call");
   const transactionHash = await asAccount(ana.account, call.to, call.data);
@@ -112,24 +152,27 @@ export async function mexicanForkFund(): Promise<{ address: Address; viewer: Cur
     "The fund's confirmation",
   );
 
-  // Ana and Beto contribute this week's fee, whole after the fund's (withFee), from wMXN the fork gives them.
-  const contribution = withFee(FUND.weeklyFee, FEE_BPS);
+  // Ana and Beto contribute this week's fee, whole after the fund's (withFee), from the wMXN or wBRL the fork gives them.
+  const contribution = withFee(defaults.weeklyFee, FEE_BPS);
   for (const member of [ana, beto]) {
-    await setTokenBalance(WMXN, member.account, contribution);
-    await asAccount(member.account, WMXN, encodeFunctionData({ abi: erc20Abi, functionName: "approve", args: [fund, contribution] }));
+    await setTokenBalance(token, member.account, contribution);
+    await asAccount(member.account, token, encodeFunctionData({ abi: erc20Abi, functionName: "approve", args: [fund, contribution] }));
     await asAccount(member.account, fund, encodeFunctionData({ abi: fundV2Abi, functionName: "contribute", args: [contribution] }));
   }
 
   // The agent, as it does for an expense entered in the web: a payment proposed for another one, then the agreed one
   // paid back, with a ref made as an expense's is (keccak256 of an id, here a random one).
-  const proposal = [ProposalAction.Pay, caro.account, zeroAddress, PROPOSED.amount, PROPOSED.note] as const;
+  const proposal = [ProposalAction.Pay, third.account, zeroAddress, proposed.amount, proposed.note] as const;
   await asAccount(agent, fund, encodeFunctionData({ abi: fundV2Abi, functionName: "propose", args: proposal }));
-  const reimbursement = [beto.account, REIMBURSED, keccak256(toHex(randomBytes(16)))] as const;
+  const reimbursement = [beto.account, reimbursed, keccak256(toHex(randomBytes(16)))] as const;
   await asAccount(agent, fund, encodeFunctionData({ abi: fundV2Abi, functionName: "reimburseAgreedExpense", args: reimbursement }));
 
+  // The amounts as the country's own screen writes them, with a plain space where it has a no-break one.
+  const said = (units: bigint) => formatMoney(units, { locale: language, country: own }).replaceAll(NBSP, " ");
   console.log(
-    `On the fork: "${FUND.name}", a wMXN fund at ${fund}, with Ana, Beto and Caro and 2 votes. Ana and Beto paid this ` +
-      "week's $100, the agent proposed paying Caro $80 and paid Beto back $120 of the cancha. Ana asks.",
+    `On the fork: "${name}", a ${currency.symbol} fund at ${fund}, with ${people[0]}, ${people[1]} and ${people[2]} and 2 votes. ` +
+      `${people[0]} and ${people[1]} paid this week's ${said(defaults.weeklyFee)}, the agent proposed paying ${people[2]} ${said(proposed.amount)} ` +
+      `and paid ${people[1]} back ${said(reimbursed)} of the agreed expense (${agreedExpense}). ${people[0]} asks.`,
   );
   return { address: fund, viewer: ana };
 }

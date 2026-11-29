@@ -165,6 +165,25 @@ describe("badCardHint: what the model reads when its card was wrong (spec, 12)",
     const argentine = await answerAs(proposes("5.000"), [user("Pagué $ 5.000 de pelotas")]);
     expect(argentine.parts.at(-1)).toMatchObject({ type: "tool-proposeExpense", state: "input-available" });
   });
+
+  it("asks a Brazilian fund's model for reais, in the formats of its Portuguese and its English", () => {
+    expect(badCardHint(COUNTRIES.BR)).toContain("45.000,50 in Portuguese");
+    expect(badCardHint(COUNTRIES.BR)).toBe(
+      "Invalid input: write the amount in reais, like 45.000 or 45.000,50 in Portuguese, 45,000 or 45,000.50 in English, above zero, and a note of up to 140 characters.",
+    );
+    expect(badCardHint(COUNTRIES.AR)).not.toContain("reais");
+    expect(badCardHint(COUNTRIES.MX)).not.toContain("reais");
+  });
+
+  it("goes to a Brazilian fund's card the model couldn't write as an amount, and takes it in either of its languages' way", async () => {
+    const br = messagesFor("pt", "BR");
+    const wrong = await answerAs(proposes("muito"), [user("Paguei muito nas bolas")], br);
+    expect(wrong.parts.at(-1)).toMatchObject({ state: "output-error", errorText: badCardHint(COUNTRIES.BR) });
+    for (const amount of ["5.000", "5,000"]) {
+      const right = await answerAs(proposes(amount), [user("Paguei R$ 5.000 de bolas")], br);
+      expect(right.parts.at(-1), amount).toMatchObject({ type: "tool-proposeExpense", state: "input-available" });
+    }
+  });
 });
 
 describe("scriptedModel: the e2e's model, in the fund's country", () => {
@@ -179,5 +198,14 @@ describe("scriptedModel: the e2e's model, in the fund's country", () => {
       expect(card, m.country.code).toMatchObject({ state: "input-available", input: { kind: "other", amount, note: "Pelotas nuevas" } });
       if (card?.type === "tool-proposeExpense" && card.state === "input-available") expect(proposalPreview(card.input, rules, m).amount).toBe(5_000n * WARS);
     }
+  });
+
+  it("proposes 5.000 of new balls to a Brazilian fund, asked in Portuguese, as its own card reads it", async () => {
+    const rules = { agreedExpense: "a quadra", leftThisWeek: 0n, votesRequired: 2, members: 3 };
+    const br = messagesFor("pt", "BR");
+    const answer = await answerAs(scriptedModel(br.country), [user("Paguei R$ 5.000 de bolas novas")], br);
+    const card = answer.parts.find((part) => part.type === "tool-proposeExpense");
+    expect(card).toMatchObject({ state: "input-available", input: { kind: "other", amount: "5.000" } });
+    if (card?.type === "tool-proposeExpense" && card.state === "input-available") expect(proposalPreview(card.input, rules, br).amount).toBe(5_000n * WARS);
   });
 });

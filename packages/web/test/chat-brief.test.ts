@@ -346,3 +346,29 @@ describe("fundBrief of a Mexican fund (spec, 12)", () => {
     expect(brief).not.toMatch(/\$\s\d/);
   });
 });
+
+describe("fundBrief of a Brazilian fund (spec, 12)", () => {
+  const br = messagesFor("pt", "BR");
+
+  it("tells the model the fund's own time in Portuguese", () => {
+    const brief = fundBrief(screenIn(br), "Ana", new Date("2026-11-19T13:00:00Z"), br);
+    expect(brief).toContain("horário de Brasília");
+    expect(brief).toContain("10:00"); // 13:00 UTC is 10:00 in Brasília
+  });
+
+  it("tells it in English, with Brasília's clock too", () => {
+    const m = messagesFor("en", "BR");
+    const brief = fundBrief(screenIn(m), "Ana", new Date("2026-11-19T13:00:00Z"), m);
+    expect(brief).toContain("Brasília time");
+    expect(brief).toContain("10:00");
+  });
+
+  it("writes the amounts as a Brazilian screen does, in reais and never in dollars or pesos", () => {
+    const brief = fundBrief(screenIn(br), "Ana", NOW, br);
+    expect(brief).toContain(`Saldo: R$${NBSP}80.000.`);
+    expect(brief).not.toMatch(/(?<!R)\$/); // every dollar sign belongs to an "R$"
+    expect(brief).not.toContain("ARS");
+    const english = messagesFor("en", "BR");
+    expect(fundBrief(screenIn(english), "Ana", NOW, english)).toContain(`BRL${NBSP}80,000`);
+  });
+});

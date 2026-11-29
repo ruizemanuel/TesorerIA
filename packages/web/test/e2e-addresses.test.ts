@@ -5,6 +5,7 @@ import * as e2e from "../e2e/support";
 describe("the end-to-end support's addresses", () => {
   it("are @tesoreria/agent's, which it repeats because serve.ts runs on plain Node", () => {
     const WMXN = CURRENCIES.find((currency) => currency.symbol === "wMXN")?.token;
-    expect({ POOL: e2e.POOL, USDT: e2e.USDT, WARS: e2e.WARS, WMXN: e2e.WMXN }).toEqual({ POOL, USDT, WARS, WMXN });
+    const WBRL = CURRENCIES.find((currency) => currency.symbol === "wBRL")?.token;
+    expect({ POOL: e2e.POOL, USDT: e2e.USDT, WARS: e2e.WARS, WMXN: e2e.WMXN, WBRL: e2e.WBRL }).toEqual({ POOL, USDT, WARS, WMXN, WBRL });
   });
 });

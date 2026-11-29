@@ -270,6 +270,16 @@ describe("proposeExpenseInput: what the model may put on a card", () => {
       expect(mexican.safeParse({ kind: "other", amount, note: "" }).success, amount).toBe(false);
     }
   });
+
+  it("reads a Brazilian fund's amounts in either language's way, with R$ or BRL, and refuses what it can't read", () => {
+    const brazilian = proposeExpenseInput(COUNTRIES.BR);
+    for (const amount of ["45.000", "45.000,50", "45,000", "45,000.50", "R$ 1.500", "BRL 8,000", "8000,5", "8000.5"]) {
+      expect(brazilian.safeParse({ kind: "other", amount, note: "" }).success, amount).toBe(true);
+    }
+    for (const amount of ["muito", "forty", "0", "-5", "10,5,5", "1.000,555", "2.000.000.000.000", "2,000,000,000,000"]) {
+      expect(brazilian.safeParse({ kind: "other", amount, note: "" }).success, amount).toBe(false);
+    }
+  });
 });
 
 describe("chatTools: the one tool, as the model reads it in each country (spec, 12)", () => {
@@ -293,9 +303,23 @@ describe("chatTools: the one tool, as the model reads it in each country (spec, 
     expect(refusal(COUNTRIES.MX)).toBe("Write the amount in pesos, like 45,000 or 45,000.50");
   });
 
+  it("says reais to a Brazilian fund's model, and names the formats of its Portuguese and its English", () => {
+    expect(chatTools(COUNTRIES.BR).proposeExpense.description).toBe(chatTools(COUNTRIES.AR).proposeExpense.description);
+    expect(amountOf(COUNTRIES.BR).description).toBe(
+      'The amount in reais, as the member said it: "45.000" or "45.000,50" in Portuguese, "45,000" or "45,000.50" in English. Never guessed.',
+    );
+    expect(refusal(COUNTRIES.BR)).toBe("Write the amount in reais, like 45.000 or 45.000,50 in Portuguese, 45,000 or 45,000.50 in English");
+    for (const country of [COUNTRIES.AR, COUNTRIES.MX]) {
+      expect(amountOf(country).description, country.code).not.toContain("reais");
+      expect(refusal(country), country.code).not.toContain("reais");
+    }
+  });
+
   it("is the same object every time for a country, so what the model reads of it never changes", () => {
     expect(chatTools(COUNTRIES.MX)).toBe(chatTools(COUNTRIES.MX));
     expect(chatTools(COUNTRIES.AR)).not.toBe(chatTools(COUNTRIES.MX));
+    expect(chatTools(COUNTRIES.BR)).toBe(chatTools(COUNTRIES.BR));
+    expect(chatTools(COUNTRIES.BR)).not.toBe(chatTools(COUNTRIES.MX));
   });
 });
 

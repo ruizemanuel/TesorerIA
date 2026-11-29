@@ -36,6 +36,8 @@ export const USDT: Address = "0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e";
 export const WARS: Address = "0x0DC4F92879B7670e5f4e4e6e3c801D229129D90D";
 // Mexico's currency, from the agent's CURRENCIES. mexico.spec checks it is the one a Mexican fund the web creates holds.
 export const WMXN: Address = "0x337E7456B420bD3481e7FA61fA9850343d610d34";
+// Brazil's currency, from the agent's CURRENCIES, as the one a Brazilian fund the web creates holds.
+export const WBRL: Address = "0xD76f5Faf6888e24D9F04Bf92a0c8B921FE4390e0";
 
 /**
  * The heartbeat's secret on the fork: serve.ts gives it to the web, and the test calls the heartbeat with it. Only

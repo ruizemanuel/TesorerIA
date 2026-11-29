@@ -22,11 +22,12 @@ function lastUserText(prompt: LanguageModelV4CallOptions["prompt"]): string {
 }
 
 function script(prompt: LanguageModelV4CallOptions["prompt"], country: Country): LanguageModelV4StreamPart[] {
+  // "Pagué" in Spanish, "Paguei" in Portuguese.
   if (/pagu[eé]/i.test(lastUserText(prompt))) {
     // A new id each time: the card uses it as the expense's client key.
     const id = `scripted-${Date.now()}`;
-    // The amount as the fund's Spanish screen writes it, as the model would: "5.000" in Argentina, "5,000" in Mexico.
-    const amount = formatAmount(5_000n * WARS_UNIT, { locale: "es", country });
+    // The amount as the fund's own-language screen writes it, as the model would: "5.000" in Argentina and Brazil, "5,000" in Mexico.
+    const amount = formatAmount(5_000n * WARS_UNIT, { locale: country.language, country });
     const input = JSON.stringify({ kind: "other", amount, note: "Pelotas nuevas" });
     return [
       messageStart,

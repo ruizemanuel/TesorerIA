@@ -73,6 +73,19 @@ describe("proposalPreview: what the card says before it's confirmed (spec, 9.2)"
       "Si cabe en lo que queda del tope de la semana ($15,000), te lo devuelvo enseguida. Si no, se vota.",
     );
   });
+
+  it("reads the model's Brazilian amount on the card, in either language's way, and says the card in Portuguese", () => {
+    const br = messagesFor("pt", "BR");
+    expect(proposalPreview({ kind: "other", amount: "1.500", note: "Bolas" }, rules, br).amount).toBe(1_500n * WARS);
+    expect(proposalPreview({ kind: "other", amount: "1.500,50", note: "Bolas" }, rules, br).amount).toBe(1_500n * WARS + 50n * 10n ** 16n);
+    expect(proposalPreview({ kind: "other", amount: "1,500", note: "Bolas" }, rules, br).amount).toBe(1_500n * WARS);
+    expect(proposalPreview({ kind: "other", amount: "1.500", note: "Balls" }, rules, messagesFor("en", "BR")).amount).toBe(1_500n * WARS);
+    expect(proposalPreview({ kind: "other", amount: "R$ 135", note: "" }, rules, br).amount).toBe(135n * WARS);
+    expect(proposalPreview({ kind: "other", amount: "muito", note: "" }, rules, br).amount).toBeNull();
+    expect(proposalPreview({ kind: "agreed", amount: "1.500", note: "" }, rules, br).next).toBe(
+      `Se couber no que resta do limite da semana (R$${NBSP}15.000), eu devolvo na hora. Se não, vai para votação.`,
+    );
+  });
 });
 
 describe("chatErrorText: what the panel says when a message doesn't go through", () => {

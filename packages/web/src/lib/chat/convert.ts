@@ -4,7 +4,7 @@ import { MAX_NOTE_LENGTH } from "@tesoreria/agent";
 import { InvalidToolInputError, type ModelMessage, NoSuchToolError, type TextStreamPart, convertToModelMessages, toUIMessageStream } from "ai";
 import type { Country } from "../countries";
 import type { Messages } from "../i18n/messages";
-import { type ChatMetadata, type ChatTools, type ChatUIMessage, amountFormats, chatTools } from "./tools";
+import { CURRENCY_NAMES, type ChatMetadata, type ChatTools, type ChatUIMessage, amountFormats, chatTools } from "./tools";
 
 /**
  * The history as the model reads it, from the conversation readChatRequest checked, with the tools of the fund's
@@ -16,11 +16,11 @@ export function toModelMessages(messages: ChatUIMessage[], country: Country): Pr
 }
 
 /**
- * What the model reads when its card was wrong: how amounts are written in the fund's `country` (amountFormats). Fixed
- * text for each country: the card's own input is never echoed back to it or to a log.
+ * What the model reads when its card was wrong: the name of the fund's `country` money, and how amounts are written
+ * there (amountFormats). Fixed text for each country: the card's own input is never echoed back to it or to a log.
  */
 export function badCardHint(country: Country): string {
-  return `Invalid input: write the amount in pesos, like ${amountFormats(country)}, above zero, and a note of up to ${MAX_NOTE_LENGTH} characters.`;
+  return `Invalid input: write the amount in ${CURRENCY_NAMES[country.code]}, like ${amountFormats(country)}, above zero, and a note of up to ${MAX_NOTE_LENGTH} characters.`;
 }
 
 /**

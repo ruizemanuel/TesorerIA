@@ -8,6 +8,9 @@ import type { Locale } from "../i18n/locales";
 /** Each language's name in English: the model reads its tool, and the hint for a card it got wrong, in English. */
 const LANGUAGE_NAMES: Record<Locale, string> = { es: "Spanish", pt: "Portuguese", en: "English" };
 
+/** Each country's money in English, as the model reads it of the tool and of the hint for a card it got wrong. */
+export const CURRENCY_NAMES: Record<CountryCode, string> = { AR: "pesos", MX: "pesos", BR: "reais" };
+
 /**
  * How an amount may be written in `country`, said to the model: each language's way, without cents and with them
  * ("45.000 or 45.000,50 in Spanish, 45,000 or 45,000.50 in English" in Argentina), or the one way when both languages
@@ -23,21 +26,22 @@ export function amountFormats(country: Country, quote: (amount: string) => strin
 }
 
 /**
- * What the model may put on a card of a fund in `country`. The amount is pesos as the member said them, read in either
- * of the country's languages' way (parseMoneyInChat): the model writes as the page does, and one tool serves both
- * languages. Above zero, up to MAX_PESOS.
+ * What the model may put on a card of a fund in `country`. The amount is the country's money (pesos, reais) as the
+ * member said it, read in either of the country's languages' way (parseMoneyInChat): the model writes as the page does,
+ * and one tool serves both languages. Above zero, up to MAX_PESOS.
  */
 function inputOf(country: Country) {
-  const pesos = z
+  const currency = CURRENCY_NAMES[country.code];
+  const money = z
     .string()
     .max(40)
     .refine((text) => {
       const units = parseMoneyInChat(text, country);
       return units !== null && units <= MAX_PESOS;
-    }, `Write the amount in pesos, like ${amountFormats(country)}`);
+    }, `Write the amount in ${currency}, like ${amountFormats(country)}`);
   return z.object({
     kind: z.enum(["agreed", "other"]).describe('"agreed" only for the fund\'s agreed expense, named in the brief; "other" for anything else.'),
-    amount: pesos.describe(`The amount in pesos, as the member said it: ${amountFormats(country, (amount) => `"${amount}"`)}. Never guessed.`),
+    amount: money.describe(`The amount in ${currency}, as the member said it: ${amountFormats(country, (amount) => `"${amount}"`)}. Never guessed.`),
     note: z.string().max(MAX_NOTE_LENGTH).describe("A few words on what it was for."),
   });
 }
