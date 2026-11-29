@@ -73,6 +73,12 @@ describe("HomeRules: the portada's card with the real fund's own numbers", () =>
     expect(html).not.toContain("$60,000");
   });
 
+  it("writes the Argentine showcase's cap with its code and Brazil's separators on a Portuguese page", () => {
+    const html = renderToStaticMarkup(createElement(HomeRules, { view: view(), m: messagesFor("pt", "BR"), fundCountry: "AR" }));
+    expect(html).toContain(`ARS${NBSP}60.000`);
+    expect(html).not.toContain("R$");
+  });
+
   it("writes it as today on an Argentine page, and a Mexican fund's own cap as Mexico writes it", () => {
     const html = renderToStaticMarkup(createElement(HomeRules, { view: view(), m: messagesFor("es", "AR"), fundCountry: "AR" }));
     expect(html).toContain(`$${NBSP}60.000`);

@@ -143,6 +143,11 @@ describe("the portada's steps for the visitor's country (spec, 12)", () => {
     expect(messagesFor("es", "MX").home.steps(false).join(" ")).not.toContain("USDT");
   });
 
+  it("tells a Brazilian visitor to load reais with Ripio, without USDT", () => {
+    const steps = messagesFor("pt", "BR").home.steps(false).join(" ");
+    expect(steps).not.toMatch(/USDT|pesos/);
+  });
+
   it("is told with the dollar only for a country whose currency has one: the flag the portada passes", () => {
     const hasDollar = (m: Messages) => m.country.currency.dollar !== null;
     expect([hasDollar(messagesFor("es", "AR")), hasDollar(messagesFor("en", "AR"))]).toEqual([true, true]);

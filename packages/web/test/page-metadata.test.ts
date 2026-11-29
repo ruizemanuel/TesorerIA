@@ -11,7 +11,16 @@ import { WARS, addLiveFund, addUser, testDb } from "./support/db";
 
 const FUND = getAddress("0x9A74F670F3c59Ae4B8450fdD477b0461b89D2dfD");
 
-const state: { db: Db | null; acceptLanguage: string; cookie: string | undefined; reads: string[]; country: CountryCode; ip: string | null; mexicoOff: boolean } = {
+const state: {
+  db: Db | null;
+  acceptLanguage: string;
+  cookie: string | undefined;
+  reads: string[];
+  country: CountryCode;
+  ip: string | null;
+  mexicoOff: boolean;
+  extraCountries: string;
+} = {
   db: null,
   acceptLanguage: "es-AR",
   cookie: undefined,
@@ -19,17 +28,19 @@ const state: { db: Db | null; acceptLanguage: string; cookie: string | undefined
   country: "AR",
   ip: null,
   mexicoOff: false,
+  extraCountries: "",
 };
 
 vi.mock("next/headers", () => ({
   cookies: async () => ({ get: (name: string) => (name === "lang" && state.cookie !== undefined ? { name, value: state.cookie } : undefined) }),
   headers: async () => new Headers({ "accept-language": state.acceptLanguage, ...(state.ip === null ? {} : { "x-vercel-ip-country": state.ip }) }),
 }));
-// The server's settings as it reads them from its variables.
+// The server's settings as it reads them from its variables, with the countries a local run adds (EXTRA_COUNTRIES) while
+// state.extraCountries names them: Brazil isn't offered otherwise.
 vi.mock("../src/lib/env", async (importOriginal) => {
   const { parseEnv } = await importOriginal<typeof import("../src/lib/env")>();
   const base = { CHAIN_MODE: "fork", RP_ID: "localhost", ORIGIN: "http://localhost:3000", SESSION_SECRET: "s".repeat(32) };
-  return { parseEnv, env: () => parseEnv(base) };
+  return { parseEnv, env: () => parseEnv({ ...base, EXTRA_COUNTRIES: state.extraCountries }) };
 });
 // The agent's table, with Mexico turned off while state.mexicoOff says so.
 vi.mock("@tesoreria/agent", async (importOriginal) =>
@@ -112,6 +123,7 @@ beforeEach(async () => {
   state.country = "AR";
   state.ip = null;
   state.mexicoOff = false;
+  state.extraCountries = "";
 });
 
 describe("each page's title in the link preview", () => {
@@ -163,6 +175,85 @@ describe("each page's title in the link preview", () => {
     state.cookie = undefined;
     state.acceptLanguage = "pt-BR,pt;q=0.9";
     expect(await title()).toEqual({ title: "Convite para Fútbol de los jueves", description: "Participe do fundo do grupo na TesorerIA." });
+  });
+
+  describe("a fund of Brazil, and a Portuguese page of the site (Brazil's)", () => {
+    const portuguese = {
+      type: "website",
+      siteName: "TesorerIA",
+      locale: "pt_BR",
+      images: [{ url: "/og/portuguese.png", width: 1200, height: 630, alt: "TesorerIA: o dinheiro do grupo, sem tesoureiro." }],
+    };
+    const todaysInEnglish = {
+      type: "website",
+      siteName: "TesorerIA",
+      locale: "en_US",
+      images: [{ url: "/og/rioplatense.png", width: 1200, height: 630, alt: "TesorerIA: the group's treasury, without a treasurer." }],
+    };
+
+    it("gives its invitation in Portuguese Brazil's locale and the Portuguese image, which a page's own Open Graph has to carry whole", async () => {
+      const ana = await addUser(state.db!, "Ana");
+      const fund = await addLiveFund(state.db!, { creatorId: ana.id, address: FUND, members: [ana.id], currency: COUNTRIES.BR.currency.token });
+      state.acceptLanguage = "pt-BR,pt;q=0.9";
+      expect(await invitation.generateMetadata(params({ code: fund.inviteCode }))).toEqual({
+        title: "Convite para Fútbol de los jueves",
+        description: "Participe do fundo do grupo na TesorerIA.",
+        openGraph: portuguese,
+      });
+    });
+
+    it("gives its public view and movements in Portuguese the same", async () => {
+      state.country = "BR";
+      state.acceptLanguage = "pt-BR,pt;q=0.9";
+      for (const page of [publicView, publicMovements]) {
+        expect(await page.generateMetadata(params({ address: FUND.toLowerCase() }))).toEqual({
+          title: "Fútbol de los jueves",
+          description: "Fútbol de los jueves, ao vivo: o que há no fundo, quem pagou a cota e o que o agente fez.",
+          openGraph: portuguese,
+        });
+      }
+    });
+
+    it("leaves its invitation in English to the site's, as every English page says it, when the site is in English too", async () => {
+      const ana = await addUser(state.db!, "Ana");
+      const fund = await addLiveFund(state.db!, { creatorId: ana.id, address: FUND, members: [ana.id], currency: COUNTRIES.BR.currency.token });
+      state.acceptLanguage = "en-US,en;q=0.9";
+      expect(ownOnly(await invitation.generateMetadata(params({ code: fund.inviteCode })))).toEqual({
+        title: "You're invited to Fútbol de los jueves",
+        description: "Join the group's fund on TesorerIA.",
+      });
+    });
+
+    it("gives its invitation in English, to a visitor whose cookie says Spanish, an Open Graph of its own: the site's would say Argentina's", async () => {
+      const ana = await addUser(state.db!, "Ana");
+      const fund = await addLiveFund(state.db!, { creatorId: ana.id, address: FUND, members: [ana.id], currency: COUNTRIES.BR.currency.token });
+      state.cookie = "es";
+      expect(await invitation.generateMetadata(params({ code: fund.inviteCode }))).toEqual({
+        title: "You're invited to Fútbol de los jueves",
+        description: "Join the group's fund on TesorerIA.",
+        openGraph: todaysInEnglish,
+      });
+    });
+
+    it("gives an Argentine fund's invitation, on a Portuguese page of the site, its own Open Graph with the copy of today's image", async () => {
+      const ana = await addUser(state.db!, "Ana");
+      const fund = await addLiveFund(state.db!, { creatorId: ana.id, address: FUND, members: [ana.id] });
+      // A visitor from Brazil (a local run offers it) whose browser prefers Spanish and then Portuguese: the site's page is
+      // Portuguese, and the fund's, which doesn't speak Portuguese, Spanish.
+      state.extraCountries = "BR";
+      state.ip = "BR";
+      state.acceptLanguage = "es-AR,es;q=0.9,pt;q=0.5";
+      expect(await invitation.generateMetadata(params({ code: fund.inviteCode }))).toEqual({
+        title: "Te invitaron a Fútbol de los jueves",
+        description: "Sumate al fondo del grupo en TesorerIA.",
+        openGraph: {
+          type: "website",
+          siteName: "TesorerIA",
+          locale: "es_AR",
+          images: [{ url: "/og/rioplatense.png", width: 1200, height: 630, alt: "TesorerIA: la plata del grupo, sin tesorero." }],
+        },
+      });
+    });
   });
 
   describe("when the visitor's country is Mexico, which is offered (the site's Open Graph is then the neutral one)", () => {
