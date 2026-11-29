@@ -105,7 +105,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ add
   if (!reservation.ok) return jsonError(429, reservation.limit === "member" ? m.chat.memberLimit : m.chat.unavailable);
 
   const result = streamText({
-    ...chatCall({ model, brief: fundBrief(screen, user.name, new Date(), m), locale, country: m.country }),
+    // The instructions speak the brief's language, `m`'s, picked for the screen's country (`locale` was for the row's).
+    ...chatCall({ model, brief: fundBrief(screen, user.name, new Date(), m), locale: m.locale, country: m.country }),
     messages,
     abortSignal: request.signal,
     onEnd: async ({ usage, finishReason, rawFinishReason }) => {

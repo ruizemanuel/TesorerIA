@@ -126,7 +126,7 @@ describe("POST /api/drafts", () => {
     state.mexicoOff = true;
     expect(await answer(await createDraftRoute(json(mexican)))).toEqual({ status: 400, error: "Todavía no se pueden crear fondos de ese país." });
     // A country the web has no table for isn't one it could offer.
-    expect(await answer(await createDraftRoute(json({ ...mexican, country: "BR" })))).toEqual({ status: 400, error: "Faltan datos o no son válidos." });
+    expect(await answer(await createDraftRoute(json({ ...mexican, country: "CO" })))).toEqual({ status: 400, error: "Faltan datos o no son válidos." });
     mockEnv({ EXTRA_COUNTRIES: "MX" });
     const response = await createDraftRoute(json({ ...mexican, weeklyCap: "1,000" }));
     expect(response.status).toBe(200);

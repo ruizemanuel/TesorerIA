@@ -8,7 +8,7 @@ import { en } from "../src/lib/i18n/en";
 import { enReais } from "../src/lib/i18n/en-reais";
 import { es } from "../src/lib/i18n/es";
 import { LOCALE_NAMES } from "../src/lib/i18n/locales";
-import { ALL_DICTIONARIES, DICTIONARIES, type Dictionary, messagesFor } from "../src/lib/i18n/messages";
+import { ALL_DICTIONARIES, DICTIONARIES, type Dictionary, ENGLISH_OF, messagesFor } from "../src/lib/i18n/messages";
 import { neutral } from "../src/lib/i18n/neutral";
 import { pt } from "../src/lib/i18n/pt";
 
@@ -41,10 +41,29 @@ describe("the dictionaries", () => {
     expect(AR_EN).toEqual({ ...en, country: COUNTRIES.AR });
     // One object per language and country: a page asks for its `m` many times.
     expect(messagesFor("es", "AR")).toBe(AR_ES);
-    // Each country's own dictionary says the country's language, and the English one says English.
-    for (const code of COUNTRY_CODES) expect(DICTIONARIES[COUNTRIES[code].dictionary].locale).toBe(COUNTRIES[code].language);
-    expect(en.locale).toBe("en");
-    expect(ALL_DICTIONARIES).toEqual([es, neutral, en]);
+    // Each country's own dictionary says the country's language, and its English one says English.
+    for (const code of COUNTRY_CODES) {
+      expect(DICTIONARIES[COUNTRIES[code].dictionary].locale).toBe(COUNTRIES[code].language);
+      expect(ENGLISH_OF[code].locale).toBe("en");
+    }
+    expect(ALL_DICTIONARIES).toEqual([es, neutral, pt, en, enReais]);
+  });
+
+  it("speaks Portuguese in Brazil, and reais in Brazil's English", () => {
+    expect(messagesFor("pt", "BR").meta.description).toBe("O dinheiro do grupo, sem tesoureiro.");
+    expect(messagesFor("pt", "BR")).toEqual({ ...pt, country: COUNTRIES.BR });
+    expect(messagesFor("en", "BR")).toEqual({ ...enReais, country: COUNTRIES.BR });
+    expect(messagesFor("en", "BR").fund.cashOut).toBe(enReais.fund.cashOut);
+    expect(messagesFor("en", "AR").fund.cashOut).toBe(en.fund.cashOut);
+    expect(messagesFor("en", "MX").fund.cashOut).toBe(en.fund.cashOut);
+    // Spanish isn't a language of Brazil's pages: its English, the same object.
+    expect(messagesFor("es", "BR").locale).toBe("en");
+    expect(messagesFor("es", "BR")).toBe(messagesFor("en", "BR"));
+  });
+
+  it("names Brazil in every dictionary, for the picker of /crear", () => {
+    expect([es, neutral, pt].map((m) => m.create.countryName.BR)).toEqual(["Brasil", "Brasil", "Brasil"]);
+    expect([en, enReais].map((m) => m.create.countryName.BR)).toEqual(["Brazil", "Brazil"]);
   });
 
   it("answers in English, never another country's language, for a language the country doesn't speak", () => {

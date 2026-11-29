@@ -5,7 +5,7 @@ import { chatInstructions } from "../src/lib/chat/instructions";
 import { MAX_HISTORY_CHARS, MAX_MESSAGE_CHARS } from "../src/lib/chat/limits";
 import { messageChars, readChatRequest, trimHistory } from "../src/lib/chat/request";
 import { chatTools, proposeExpenseInput } from "../src/lib/chat/tools";
-import { COUNTRIES, type Country } from "../src/lib/countries";
+import { COUNTRIES, type Country, languagesOf } from "../src/lib/countries";
 import { NBSP } from "../src/lib/format";
 import { messagesFor } from "../src/lib/i18n/messages";
 import { en, es } from "./support/messages";
@@ -397,6 +397,32 @@ const WHAT_THE_NEUTRAL_CHANGES: Array<[rioplatense: string, neutral: string]> = 
   ],
 ];
 
+/**
+ * What changes from the Rioplatense instructions to the Portuguese ones, and nothing else (spec, 11): how the model
+ * speaks, the sentences it says with the names of pt.tsx's screens and buttons, and the amounts as a Brazilian screen
+ * writes them. Every rule stays word for word.
+ */
+const WHAT_THE_PORTUGUESE_CHANGES: Array<[rioplatense: string, portuguese: string]> = [
+  [
+    `- In Rioplatense Spanish, with voseo, warm and plain, like a friend who keeps the group's money. About what you did, in first person ("Le devolví $ 45.000 a Ana").`,
+    `- In Brazilian Portuguese, using você, warm and plain, like a friend who keeps the group's money. About what you did, in first person ("Devolvi R$${NBSP}45.000 para a Ana").`,
+  ],
+  [`- Amounts as the screen writes them: "$ 10.000", "$ 16.050,37".`, `- Amounts as the screen writes them: "R$${NBSP}10.000", "R$${NBSP}16.050,37".`],
+  [`say "Eso no lo veo desde acá."`, `say "Isso eu não vejo daqui."`],
+  [`say only: "Solo sé del fondo. ¿Querés saber algo de él?"`, `say only: "Só sei do fundo. Quer saber algo sobre ele?"`],
+  [`- To put money in: "Tocá Aportar en el inicio."`, `- To put money in: "Toque em Aportar no Início."`],
+  [
+    `- To vote on a proposal: "Votala desde Movimientos." To carry out one that has its votes: "Tocá Ejecutar en Movimientos."`,
+    `- To vote on a proposal: "Vote nela em Movimentações." To carry out one that has its votes: "Toque em Executar em Movimentações."`,
+  ],
+  [`- "¿Cuánto debe Juan?" → "Juan debe en total $ 10.000."`, `- "Quanto o João deve?" → "O João deve R$${NBSP}10.000 no total."`],
+  [
+    `- "¿Por qué no me devolviste lo de la cancha?" → "Porque esta semana ya se habían gastado $ 55.000 de los $ 60.000 del tope, así que armé una propuesta. Lleva 1 de 3 votos."`,
+    `- "Por que você não me devolveu o da quadra?" → "Porque esta semana já tinham sido gastos R$${NBSP}55.000 dos R$${NBSP}60.000 do limite, então fiz uma proposta. Ela está com 1 de 3 votos."`,
+  ],
+  [`- "Pagué las pelotas nuevas." → "¿Cuánto pagaste?"`, `- "Paguei as bolas novas." → "Quanto você pagou?"`],
+];
+
 /** Each piece's every occurrence in `text` replaced, after checking it is there exactly once. */
 function changed(text: string, changes: Array<[from: string, to: string]>): string {
   for (const [from, to] of changes) {
@@ -446,6 +472,40 @@ describe("chatInstructions: one fixed variant per language and country (spec, 9.
     expect(chatInstructions("en", COUNTRIES.MX)).not.toContain("ARS");
   });
 
+  it("speaks Brazilian Portuguese with Brazilian amounts to a Brazilian fund", () => {
+    const text = chatInstructions("pt", COUNTRIES.BR);
+    expect(text).toContain("Brazilian Portuguese");
+    expect(text).toContain(`R$${NBSP}10.000`);
+    expect(text).toContain(`R$${NBSP}16.050,37`);
+    expect(text).toContain("Isso eu não vejo daqui.");
+    expect(text).not.toMatch(/voseo|Rioplatense|neutral Latin American Spanish|\bpesos\b/);
+    expect(chatInstructions("en", COUNTRIES.BR)).toContain(`BRL${NBSP}10,000`);
+  });
+
+  it("is the Rioplatense instructions with only the voice, its sentences and the amounts changed for the Portuguese", () => {
+    expect(chatInstructions("pt", COUNTRIES.BR)).toBe(changed(SPANISH_INSTRUCTIONS_OF_OCTOBER_13, WHAT_THE_PORTUGUESE_CHANGES));
+  });
+
+  it("names the screens and the buttons as a Brazilian fund's page shows them", () => {
+    const pt = messagesFor("pt", "BR");
+    const [, , , , contribute, vote] = WHAT_THE_PORTUGUESE_CHANGES.map(([, portuguese]) => portuguese);
+    expect(contribute).toBe(`- To put money in: "Toque em ${pt.fund.contribute} no ${pt.nav.home}."`);
+    expect(vote).toBe(
+      `- To vote on a proposal: "Vote nela em ${pt.nav.activity}." To carry out one that has its votes: "Toque em ${pt.execute.button} em ${pt.nav.activity}."`,
+    );
+  });
+
+  it("is the English instructions with a Brazilian fund's amounts, as its English screen writes them", () => {
+    expect(chatInstructions("en", COUNTRIES.BR)).toBe(
+      ENGLISH_INSTRUCTIONS_OF_OCTOBER_29.replace(/ARS ([\d,.]+)/g, (_, amount: string) => `BRL${NBSP}${amount}`),
+    );
+  });
+
+  it("answers a language a Brazilian fund's page doesn't speak with its English, as its dictionary does", () => {
+    expect(chatInstructions("es", COUNTRIES.BR)).toBe(chatInstructions("en", COUNTRIES.BR));
+    expect(chatInstructions("pt", COUNTRIES.AR)).toBe(chatInstructions("en", COUNTRIES.AR));
+  });
+
   it("says none of the Rioplatense's own words to a Mexican fund", () => {
     const voseo = /(?<!\p{L})(acá|querés|tocá|votala|decime|fijate|podés|tenés)(?!\p{L})/iu;
     expect(chatInstructions("es", COUNTRIES.AR)).toMatch(voseo);
@@ -454,21 +514,21 @@ describe("chatInstructions: one fixed variant per language and country (spec, 9.
 
   it("sends the same instructions whatever the fund's brief says, so each variant's prompt cache holds", () => {
     const model = "anthropic/claude-sonnet-5.5";
-    for (const country of [COUNTRIES.AR, COUNTRIES.MX]) {
-      for (const locale of ["es", "en"] as const) {
+    for (const country of [COUNTRIES.AR, COUNTRIES.MX, COUNTRIES.BR]) {
+      for (const locale of languagesOf(country)) {
         const one = chatCall({ model, brief: `<${BRIEF_TAG}>\nthe first fund\n</${BRIEF_TAG}>`, locale, country });
         const other = chatCall({ model, brief: `<${BRIEF_TAG}>\nanother fund, another week\n</${BRIEF_TAG}>`, locale, country });
         expect(one.instructions[0]).toEqual(other.instructions[0]);
         expect(one.instructions[0]).toMatchObject({ content: chatInstructions(locale, country) });
       }
     }
-    const variants = [COUNTRIES.AR, COUNTRIES.MX].flatMap((country) => (["es", "en"] as const).map((locale) => chatInstructions(locale, country)));
-    expect(new Set(variants).size).toBe(4);
+    const variants = [COUNTRIES.AR, COUNTRIES.MX, COUNTRIES.BR].flatMap((country) => languagesOf(country).map((locale) => chatInstructions(locale, country)));
+    expect(new Set(variants).size).toBe(6);
   });
 
   it("names the brief's tag and the tool in every variant", () => {
-    for (const country of [COUNTRIES.AR, COUNTRIES.MX]) {
-      for (const locale of ["es", "en"] as const) {
+    for (const country of [COUNTRIES.AR, COUNTRIES.MX, COUNTRIES.BR]) {
+      for (const locale of languagesOf(country)) {
         expect(chatInstructions(locale, country)).toContain(`<${BRIEF_TAG}> block`);
         expect(chatInstructions(locale, country)).toContain("proposeExpense");
       }

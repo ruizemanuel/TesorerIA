@@ -180,7 +180,7 @@ export const en: Dictionary = {
     title: "Set up the group's fund",
     lead: "Next we'll give you a link to send on WhatsApp. When at least 3 people have joined, you create the fund. The votes needed are chosen at that point.",
     country: "Where is the group from?",
-    countryName: { AR: "Argentina", MX: "Mexico" },
+    countryName: { AR: "Argentina", MX: "Mexico", BR: "Brazil" },
     fundName: "Fund name",
     weeklyFee: "Each person's weekly dues",
     agreedExpense: "Agreed expense",

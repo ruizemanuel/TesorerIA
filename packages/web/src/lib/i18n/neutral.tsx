@@ -176,7 +176,7 @@ export const neutral: Dictionary = {
     title: "Arma el fondo del grupo",
     lead: "Después te damos un enlace para compartir por WhatsApp. Cuando se unan al menos 3, lo creas. Los votos necesarios se eligen en ese momento.",
     country: "¿De dónde es el grupo?",
-    countryName: { AR: "Argentina", MX: "México" },
+    countryName: { AR: "Argentina", MX: "México", BR: "Brasil" },
     fundName: "Nombre del fondo",
     weeklyFee: "Cuota de cada uno por semana",
     agreedExpense: "Gasto acordado",

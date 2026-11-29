@@ -23,7 +23,18 @@ const AR_ES: Speech = { locale: "es", country: COUNTRIES.AR };
 const AR_EN: Speech = { locale: "en", country: COUNTRIES.AR };
 const MX_ES: Speech = { locale: "es", country: COUNTRIES.MX };
 const MX_EN: Speech = { locale: "en", country: COUNTRIES.MX };
+const BR_PT: Speech = { locale: "pt", country: COUNTRIES.BR };
+const BR_EN: Speech = { locale: "en", country: COUNTRIES.BR };
 const U = 10n ** 18n;
+
+/** No text reads as two different amounts in a country's two languages, so the chat may try both (parseMoneyInChat). */
+function expectNoAmountReadTwice(own: Speech, english: Speech) {
+  for (const text of ["1,000", "1.000", "10,5", "10.5", "1,000.50"]) {
+    const inOwn = parseMoney(text, own);
+    const inEnglish = parseMoney(text, english);
+    expect(inOwn === null || inEnglish === null || inOwn === inEnglish, text).toBe(true);
+  }
+}
 
 describe("formatMoney", () => {
   it("writes pesos the Argentine way, with a space that doesn't break after the sign", () => {
@@ -275,10 +286,36 @@ describe("in Mexico", () => {
   });
 
   it("reads no chat amount as two different amounts within one country", () => {
-    for (const text of ["1,000", "1.000", "10,5", "10.5", "1,000.50"]) {
-      const es = parseMoney(text, MX_ES);
-      const en = parseMoney(text, MX_EN);
-      expect(es === null || en === null || es === en, text).toBe(true);
-    }
+    expectNoAmountReadTwice(MX_ES, MX_EN);
+  });
+});
+
+describe("in Brazil", () => {
+  it("writes reais like Brazil, in Portuguese and in English", () => {
+    expect(formatMoney(10_000n * U, BR_PT)).toBe(`R$${NBSP}10.000`);
+    expect(formatMoney((16_050_37n * U) / 100n, BR_PT)).toBe(new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(16050.37));
+    expect(formatMoney((16_050_37n * U) / 100n, BR_EN)).toBe(`BRL${NBSP}16,050.37`);
+  });
+
+  it("reads Brazilian amounts with Brazil's separators and refuses the ambiguous ones", () => {
+    expect(parseMoney("10.000,50", BR_PT)).toBe((10_000_50n * U) / 100n);
+    expect(parseMoney("1.500", BR_PT)).toBe(1_500n * U);
+    expect(parseMoney("R$ 1.500,00", BR_PT)).toBe(1_500n * U);
+    expect(parseMoney("BRL 10,000", BR_EN)).toBe(10_000n * U);
+    expect(parseMoney("1,000.50", BR_PT)).toBeNull();
+    expect(parseMoney("10.5", BR_PT)).toBeNull();
+  });
+
+  it("writes the fee and the days as Brazil does", () => {
+    expect(formatPercent(25, BR_PT)).toBe("0,25%");
+    const now = new Date("2026-11-19T12:00:00Z");
+    expect(formatWhen(new Date("2026-11-19T01:30:00Z"), now, BR_PT)).toBe("Ontem, 22:30"); // 22:30 of the 18th in Brasília
+    expect(formatWhen(new Date("2026-11-16T15:00:00Z"), now, BR_PT)).toBe("Segunda-feira, 12:00");
+    expect(formatDay(new Date("2026-10-12T15:00:00Z"), BR_PT)).toBe("12/10");
+    expect(formatDay(new Date("2026-10-12T15:00:00Z"), BR_EN)).toBe("Oct 12");
+  });
+
+  it("reads no chat amount as two different amounts within one country", () => {
+    expectNoAmountReadTwice(BR_PT, BR_EN);
   });
 });

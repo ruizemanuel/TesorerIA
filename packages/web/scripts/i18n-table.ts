@@ -1,14 +1,15 @@
 // packages/web/scripts/i18n-table.ts
-// Writes i18n-table.html: every sentence of the web in Rioplatense Spanish, in neutral Spanish and in English, side by
-// side, for a person to read through before a push (spec, 9.3). Not committed.
+// Writes i18n-table.html: every sentence of the web in Rioplatense Spanish, in neutral Spanish, in English, in
+// Brazilian Portuguese and in Brazil's English, side by side, for a person to read through before a push (spec, 9.3).
+// Not committed.
 //
 // A sentence with values is a function, so each one has realistic arguments in ARGS below, in its own parameter
 // order and type, written in each column's format (the same name, the same amount). The Rioplatense and the English
-// columns speak for Argentina and the neutral one for Mexico, so a country's words (its bank account, its token, its
-// clock) come from the column's country. A function with a branch (plural, optional note) has a case per branch. The
-// script fails if a function has no entry, if an entry has the wrong number of arguments, or if any cell comes out with
-// "undefined", "NaN", "[object" or "function" in it, so a change to the dictionaries can't leave the table silently
-// wrong.
+// columns speak for Argentina, the neutral one for Mexico and the last two for Brazil, so a country's words (its bank
+// account, its token, its clock) come from the column's country. A function with a branch (plural, optional note) has
+// a case per branch. The script fails if a function has no entry, if an entry has the wrong number of arguments, or if
+// any cell comes out with "undefined", "NaN", "[object" or "function" in it, so a change to the dictionaries can't
+// leave the table silently wrong.
 import { writeFileSync } from "node:fs";
 import { createElement, Fragment, isValidElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -40,7 +41,7 @@ interface Kit {
 }
 
 /** The note a member wrote, in each language a column is in: a column in another one fails the script. */
-const NOTES: Partial<Record<Locale, string>> = { es: "la pelota nueva", en: "the new ball" };
+const NOTES: Partial<Record<Locale, string>> = { es: "la pelota nueva", pt: "a bola nova", en: "the new ball" };
 
 function kitFor(m: Messages): Kit {
   const note = NOTES[m.locale];
@@ -58,11 +59,13 @@ function kitFor(m: Messages): Kit {
   };
 }
 
-/** The three columns: Rioplatense with Argentina, neutral with Mexico, and English with Argentina. */
+/** The five columns: Rioplatense with Argentina, neutral with Mexico, English with Argentina, and Brazil's two. */
 const COLUMNS = [
   { name: "rioplatense", kit: kitFor(messagesFor("es", "AR")) },
   { name: "neutro", kit: kitFor(messagesFor("es", "MX")) },
   { name: "inglés", kit: kitFor(messagesFor("en", "AR")) },
+  { name: "portugués", kit: kitFor(messagesFor("pt", "BR")) },
+  { name: "inglés (Brasil)", kit: kitFor(messagesFor("en", "BR")) },
 ];
 
 interface Case {
@@ -327,6 +330,8 @@ const SPEECHES: Array<[name: string, speech: Speech]> = [
   ["Argentina, inglés", messagesFor("en", "AR")],
   ["México, castellano", messagesFor("es", "MX")],
   ["México, inglés", messagesFor("en", "MX")],
+  ["Brasil, portugués", messagesFor("pt", "BR")],
+  ["Brasil, inglés", messagesFor("en", "BR")],
 ];
 const FORMATS: Array<[label: string, write: (speech: Speech) => string]> = [
   ["formatMoney, whole", (s) => formatMoney(10_000n * WARS_UNIT, s)],
@@ -348,9 +353,9 @@ const formats = FORMATS.map(([label, write]) =>
 );
 
 const head = (first: string, names: string[]) => `<tr><th>${first}</th>${names.map((name) => `<th>${name}</th>`).join("")}</tr>`;
-const page = `<!doctype html><meta charset="utf-8"><title>TesorerIA: rioplatense | neutro | inglés</title>
+const page = `<!doctype html><meta charset="utf-8"><title>TesorerIA: rioplatense | neutro | inglés | portugués | inglés (Brasil)</title>
 <style>body{font:15px system-ui;margin:24px}table{border-collapse:collapse;margin-bottom:32px}td{border:1px solid #ccc;padding:6px 8px;vertical-align:top;white-space:pre-wrap}td:first-child{color:#777;font:12px monospace}th{text-align:left;padding:6px 8px}</style>
-<p>Los nombres, los montos y los gastos son ejemplos (cada columna los escribe a su manera). La columna rioplatense y la inglesa hablan por un fondo de Argentina; la neutra, por uno de México, con sus palabras (la CLABE, wMXN, la hora de Ciudad de México) y sus montos. En negrita, lo que resalta en pantalla. Las frases con variantes (plural, con o sin nota, con o sin la app de Ripio o un dólar) tienen una fila por variante.</p>
+<p>Los nombres, los montos y los gastos son ejemplos (cada columna los escribe a su manera). La columna rioplatense y la inglesa hablan por un fondo de Argentina; la neutra, por uno de México, con sus palabras (la CLABE, wMXN, la hora de Ciudad de México) y sus montos; la portuguesa y la inglesa de Brasil, por uno de Brasil, con las suyas (la chave Pix, wBRL, el horario de Brasilia). En negrita, lo que resalta en pantalla. Las frases con variantes (plural, con o sin nota, con o sin la app de Ripio o un dólar) tienen una fila por variante.</p>
 <h2>Formatos</h2>
 <table>${head("formato", SPEECHES.map(([name]) => name))}${formats.join("\n")}</table>
 <h2>Frases</h2>

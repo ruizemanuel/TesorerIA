@@ -379,6 +379,19 @@ describe("POST /api/funds/:address/chat (spec, 8.2)", () => {
     expect(JSON.stringify(call!.tools)).not.toContain("45.000");
   });
 
+  it("asks the model in the language of the brief it sends, even when the fund's row and its screen name different countries", async () => {
+    // The row says wBRL, so before the screen the route picks Portuguese for lang=pt; the screen is an Argentine fund's,
+    // which doesn't speak it, so its brief is in Spanish. The instructions go with the brief.
+    const brazilian = getAddress("0x00000000000000000000000000000000000f00d3");
+    await addLiveFund(db, { creatorId: ana.id, address: brazilian, members: [ana.id], version: 2, currency: COUNTRIES.BR.currency.token });
+    const portuguese = { headers: { "content-type": "application/json", cookie: "lang=pt" } };
+    await (await chat([user("Hola")], brazilian, portuguese)).text();
+    expect(state.screenLocales).toEqual(["pt"]);
+    const [call] = (state.model as MockLanguageModelV4).doStreamCalls;
+    expect(call!.prompt[0]).toMatchObject({ role: "system", content: chatInstructions("es", COUNTRIES.AR) });
+    expect(JSON.stringify(call!.prompt[1])).toContain("Fondo: Fútbol de los jueves.");
+  });
+
   it("answers in English for a browser that asks for English and has no cookie, and in Spanish with neither", async () => {
     state.screen = screenIn(en);
     const asksEnglish = { headers: { "content-type": "application/json", "accept-language": "en-US,en;q=0.9" } };

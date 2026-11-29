@@ -96,7 +96,7 @@ describe("the country of a page outside any fund (spec, 6)", () => {
   });
 
   it("gives Argentina to a country without a table", async () => {
-    for (const ip of ["BR", "US", "", "XX"]) {
+    for (const ip of ["CO", "US", "", "XX"]) {
       mockHeaders({ "x-vercel-ip-country": ip });
       expect(await getPageCountry(), ip).toBe("AR");
     }
@@ -120,8 +120,10 @@ describe("the country of an API request (spec, 6)", () => {
     // A fund's country is still its own after the country is turned off (spec of Mexico, 13).
     request.mexicoOff = true;
     expect(requestCountryOf(apiRequest({ "x-page-country": "MX" }))).toBe("MX");
+    // And one not yet offered, as Brazil is, has its own: a local run's pages of a Brazilian fund say Brazil.
+    expect(requestCountryOf(apiRequest({ "x-page-country": "BR", "x-vercel-ip-country": "AR" }))).toBe("BR");
     // Anything but a country with a table is no hint at all.
-    for (const hint of ["BR", "mx", "", "XX"]) expect(requestCountryOf(apiRequest({ "x-page-country": hint })), hint).toBe("AR");
+    for (const hint of ["CO", "mx", "", "XX"]) expect(requestCountryOf(apiRequest({ "x-page-country": hint })), hint).toBe("AR");
   });
 
   it("answers in the request's language, for the country it's given or else the IP's", () => {

@@ -1,6 +1,6 @@
-import { COUNTRIES, COUNTRY_CODES, type Country, type CountryCode, type Speech, languagesOf, speaks } from "../countries";
+import { COUNTRIES, COUNTRY_CODES, type Country, type CountryCode, type Speech, speaks } from "../countries";
 import { NBSP, WARS_UNIT, formatMoney } from "../format";
-import type { Locale } from "../i18n/locales";
+import { type Locale, type Side, sideOf } from "../i18n/locales";
 import { BRIEF_TAG } from "./brief";
 
 /**
@@ -56,6 +56,28 @@ const NEUTRAL: Voice = {
   ],
 };
 
+/**
+ * The Portuguese of Brazil (spec, 11): the Rioplatense's every sentence, with você, naming the screens and the buttons
+ * as pt.tsx does (Aportar, Início, Movimentações, Executar), so the member finds what the agent names.
+ */
+const PORTUGUESE: Voice = {
+  manner: (paid) =>
+    `In Brazilian Portuguese, using você, warm and plain, like a friend who keeps the group's money. About what you did, in first person ("Devolvi ${paid} para a Ana").`,
+  cantSee: "Isso eu não vejo daqui.",
+  onlyTheFund: "Só sei do fundo. Quer saber algo sobre ele?",
+  contribute: "Toque em Aportar no Início.",
+  vote: "Vote nela em Movimentações.",
+  carryOut: "Toque em Executar em Movimentações.",
+  examples: (money) => [
+    ["Quanto o João deve?", `O João deve ${money(10_000n)} no total.`],
+    [
+      "Por que você não me devolveu o da quadra?",
+      `Porque esta semana já tinham sido gastos ${money(55_000n)} dos ${money(60_000n)} do limite, então fiz uma proposta. Ela está com 1 de 3 votos.`,
+    ],
+    ["Paguei as bolas novas.", "Quanto você pagou?"],
+  ],
+};
+
 /** The English one: only what depends on the language changes from the Rioplatense. */
 const ENGLISH: Voice = {
   manner: (paid) =>
@@ -76,7 +98,7 @@ const ENGLISH: Voice = {
 };
 
 /** The voice of each country's own dictionary (Country.dictionary): a dictionary without a voice doesn't compile. */
-const voiceOf: Record<Country["dictionary"], Voice> = { rioplatense: RIOPLATENSE, neutral: NEUTRAL };
+const voiceOf: Record<Country["dictionary"], Voice> = { rioplatense: RIOPLATENSE, neutral: NEUTRAL, portuguese: PORTUGUESE };
 
 const CENT = 10n ** 16n;
 
@@ -92,10 +114,10 @@ function amountOf(units: bigint, speech: Speech): string {
 
 /**
  * The chat model's fixed instructions for a page in `speech`'s language and a fund in its country (spec, 8.2, 9.3 and
- * 12). The instructions are in English, like the rest of the repo; the sentences the model says are in the page's
- * Spanish (the country's: Rioplatense or neutral) or in English, and the amounts are the fund's screen's. Every rule is
- * the same in every variant. They stay here, apart from the dictionaries: they are a prompt for the model, not text the
- * web shows.
+ * 12). The instructions are in English, like the rest of the repo; the sentences the model says are in the country's
+ * own language (Rioplatense or neutral Spanish, or Brazilian Portuguese) or in English, and the amounts are the fund's
+ * screen's. Every rule is the same in every variant. They stay here, apart from the dictionaries: they are a prompt for
+ * the model, not text the web shows.
  */
 function instructionsFor(speech: Speech): string {
   const voice = speech.locale === "en" ? ENGLISH : voiceOf[speech.country.dictionary];
@@ -129,20 +151,21 @@ Examples:
 ${examples.map(([asked, answer]) => `- "${asked}" → "${answer}"`).join("\n")}`;
 }
 
+/** A country's two variants, by side (sideOf): in its own language, and in English. */
+function variantsOf(country: Country): Record<Side, string> {
+  return { own: instructionsFor({ locale: country.language, country }), en: instructionsFor({ locale: "en", country }) };
+}
+
 /**
  * Every variant, built once when the module loads, one per country and language it speaks: each text never changes, so
  * it goes first in the prompt and is cached; the fund's brief comes after it.
  */
-const INSTRUCTIONS = Object.fromEntries(
-  COUNTRY_CODES.flatMap((code) =>
-    languagesOf(COUNTRIES[code]).map((locale) => [`${locale}:${code}`, instructionsFor({ locale, country: COUNTRIES[code] })]),
-  ),
-) as Record<`${Locale}:${CountryCode}`, string>;
+const INSTRUCTIONS = Object.fromEntries(COUNTRY_CODES.map((code) => [code, variantsOf(COUNTRIES[code])])) as Record<CountryCode, Record<Side, string>>;
 
 /**
  * The instructions for a page in `locale` about a fund in `country`: in English for a language the country doesn't
  * speak, as its dictionary is (messagesFor).
  */
 export function chatInstructions(locale: Locale, country: Country): string {
-  return INSTRUCTIONS[`${speaks(country, locale) ? locale : "en"}:${country.code}` as const];
+  return INSTRUCTIONS[country.code][speaks(country, locale) ? sideOf(locale) : "en"];
 }

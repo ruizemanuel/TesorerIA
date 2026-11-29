@@ -4,7 +4,7 @@ import { join, relative } from "node:path";
 import { isValidElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { COUNTRIES, wordsOf } from "../src/lib/countries";
+import { COUNTRIES, type Country, wordsOf } from "../src/lib/countries";
 import type { Dictionary } from "../src/lib/i18n/es";
 import { en } from "../src/lib/i18n/en";
 import { enReais } from "../src/lib/i18n/en-reais";
@@ -60,8 +60,8 @@ describe("no Spanish outside the dictionaries (spec, 11)", () => {
   // Text members wrote isn't in the code; what's here is the Spanish that has a reason to stay in code.
   const ALLOWED = new Set([
     "lib/chat/scripted-model.ts", // the e2e's stand-in model, which runs in Spanish
-    "lib/countries.ts", // each country's words in Spanish (its clock's name, "hora de Ciudad de México"): data of the table, not UI text
-    "lib/chat/instructions.ts", // the Spanish variant of the chat model's instructions: a prompt, not UI, pinned literally by chat-request.test.ts
+    "lib/countries.ts", // each country's words in its own language (its clock's name, "hora de Ciudad de México", "horário de Brasília"): data of the table, not UI text
+    "lib/chat/instructions.ts", // the Spanish and Portuguese variants of the chat model's instructions: a prompt, not UI, pinned literally by chat-request.test.ts
   ]);
 
   it("finds no accented Spanish in the code", () => {
@@ -261,36 +261,39 @@ describe("the Portuguese (spec, 8)", () => {
   });
 });
 
+/**
+ * The sentences that may name Ripio's app or wARS because a page shows them only where the country has Ripio's app
+ * (`ripioApp`) or the fund has a dollar: a Mexican or a Brazilian fund never shows them.
+ */
+const ONLY_WITH_THE_APP_OR_A_DOLLAR = new Set([
+  "contribute.ripioWithdraw", // Aportar shows it only with `ripioApp`, else contribute.rampOnly
+  "cashOut.depositInstructions", // Pasar a pesos shows it only with `ripioApp`
+]);
+
+/** Every sentence of a dictionary with the path it's at, the country-bound ones said as a page of `country` says them. */
+function inPageOf(country: Country, dictionary: Dictionary): Array<[path: string, sentence: string]> {
+  const words = wordsOf({ locale: dictionary.locale, country });
+  const args: Record<string, unknown[]> = {
+    "cashOut.sellIntro": [words.bankAccount],
+    "cashOut.depositInstructions": [words.token],
+    "cashOut.passed": ["X", country.ripioApp],
+    "contribute.ripioWithdraw": [words.token],
+    "contribute.rampOnly": [words.token],
+    "chat.brief.now": ["X", "3", words.timeName],
+    "home.steps": [country.currency.dollar !== null],
+  };
+  return sentencesAt(dictionary, (path) => args[path] ?? STAND_INS);
+}
+
 describe("no Argentina in a page of Mexico (spec, 4)", () => {
   const MEXICO = COUNTRIES.MX;
-  /**
-   * The sentences that may name Ripio's app or wARS because a page shows them only where the country has Ripio's
-   * app (`ripioApp`) or the fund has a dollar: a Mexican fund never shows them.
-   */
-  const ONLY_WITH_THE_APP_OR_A_DOLLAR = new Set([
-    "contribute.ripioWithdraw", // Aportar shows it only with `ripioApp`, else contribute.rampOnly
-    "cashOut.depositInstructions", // Pasar a pesos shows it only with `ripioApp`
-  ]);
   /** The names of the countries "¿De dónde es el grupo?" links to (spec, 9): with more than one offered, any page lists Argentina's. */
   const NAMES_THE_COUNTRIES = new Set(["create.countryName.AR"]);
   const ARGENTINA = /wARS|\bARS\b|CBU|CVU|\balias\b|Argentin|app de Ripio|Ripio app|\bla app\b|\bthe app\b/i;
 
   /** What each country-bound sentence is said with in a page of Mexico: its words, no Ripio app and no dollar. */
-  const inMexico = (dictionary: Dictionary) => {
-    const words = wordsOf({ locale: dictionary.locale, country: MEXICO });
-    const args: Record<string, unknown[]> = {
-      "cashOut.sellIntro": [words.bankAccount],
-      "cashOut.depositInstructions": [words.token],
-      "cashOut.passed": ["X", MEXICO.ripioApp],
-      "contribute.ripioWithdraw": [words.token],
-      "contribute.rampOnly": [words.token],
-      "chat.brief.now": ["X", "3", words.timeName],
-      "home.steps": [MEXICO.currency.dollar !== null],
-    };
-    return sentencesAt(dictionary, (path) => args[path] ?? STAND_INS).filter(
-      ([path]) => !ONLY_WITH_THE_APP_OR_A_DOLLAR.has(path) && !NAMES_THE_COUNTRIES.has(path),
-    );
-  };
+  const inMexico = (dictionary: Dictionary) =>
+    inPageOf(MEXICO, dictionary).filter(([path]) => !ONLY_WITH_THE_APP_OR_A_DOLLAR.has(path) && !NAMES_THE_COUNTRIES.has(path));
 
   it("names neither wARS, the CBU, Argentina nor Ripio's app, in neutral Spanish or in English", () => {
     for (const dictionary of [neutral, en]) {
@@ -302,5 +305,28 @@ describe("no Argentina in a page of Mexico (spec, 4)", () => {
     const words = COUNTRIES.AR.words.own;
     expect(ARGENTINA.test(es.cashOut.sellIntro(words.bankAccount))).toBe(true);
     expect(ARGENTINA.test(es.chat.brief.now("X", "3", words.timeName))).toBe(true);
+  });
+});
+
+describe("no Argentina or Mexico in a page of Brazil (spec, 4)", () => {
+  const BRAZIL = COUNTRIES.BR;
+  const ELSEWHERE =
+    /wARS|\bARS\b|CBU|CVU|\balias\b|Argentin|wMXN|\bMXN\b|CLABE|Ciudad de México|Mexico City|app de Ripio|app da Ripio|aplicativo da Ripio|Ripio app|\bthe app\b|\bpesos?\b/i;
+
+  /**
+   * What each country-bound sentence is said with in a page of Brazil: its words, no Ripio app and no dollar. The
+   * names of the countries that "De onde é o grupo?" lists are left out: any page lists them all.
+   */
+  const inBrazil = (dictionary: Dictionary) =>
+    inPageOf(BRAZIL, dictionary).filter(([path]) => !ONLY_WITH_THE_APP_OR_A_DOLLAR.has(path) && !path.startsWith("create.countryName."));
+
+  it("names none of them, in Portuguese or in Brazil's English", () => {
+    for (const dictionary of [pt, enReais]) expect(inBrazil(dictionary).filter(([, sentence]) => ELSEWHERE.test(sentence))).toEqual([]);
+  });
+
+  it("would find them in a page of Argentina or Mexico", () => {
+    expect(ELSEWHERE.test(neutral.cashOut.sellIntro(COUNTRIES.MX.words.own.bankAccount))).toBe(true);
+    expect(ELSEWHERE.test(en.chat.brief.now("X", "3", COUNTRIES.MX.words.en.timeName))).toBe(true);
+    expect(ELSEWHERE.test(en.fund.cashOut)).toBe(true);
   });
 });

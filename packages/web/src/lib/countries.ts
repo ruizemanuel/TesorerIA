@@ -3,8 +3,8 @@ import { type Address, isAddressEqual } from "viem";
 import { type Locale, type OwnLanguage, type Side, sideOf } from "./i18n/locales";
 
 /** The countries the web has a table for. Which ones it offers is another matter: see offeredCountries. */
-export type CountryCode = "AR" | "MX";
-export const COUNTRY_CODES: readonly CountryCode[] = ["AR", "MX"];
+export type CountryCode = "AR" | "MX" | "BR";
+export const COUNTRY_CODES: readonly CountryCode[] = ["AR", "MX", "BR"];
 export const DEFAULT_COUNTRY: CountryCode = "AR";
 
 export function isCountryCode(value: unknown): value is CountryCode {
@@ -43,8 +43,11 @@ export type Country = {
   currency: Currency;
   /** The country's own language, as a browser asks for it: a page of the country speaks it and English (languagesOf). */
   language: OwnLanguage;
-  /** The dictionary of that language: Rioplatense Spanish (voseo), or the neutral one the rest of Latin America reads. */
-  dictionary: "rioplatense" | "neutral";
+  /**
+   * The dictionary of that language: Rioplatense Spanish (voseo), the neutral one the rest of Latin America reads, or
+   * Brazilian Portuguese (você).
+   */
+  dictionary: "rioplatense" | "neutral" | "portuguese";
   timeZone: string;
   // From here on, by side (sideOf): `own` in the country's own language, `en` in English.
   /** The tag `Intl` knows each language by in this country. */
@@ -120,6 +123,27 @@ export const COUNTRIES: Record<CountryCode, Country> = {
     ripioApp: false,
     defaults: { weeklyFee: 100n * UNIT, weeklyCap: 600n * UNIT },
     examples: { expense: 450n * UNIT },
+  },
+  BR: {
+    code: "BR",
+    currency: tabled("0xD76f5Faf6888e24D9F04Bf92a0c8B921FE4390e0"),
+    language: "pt",
+    dictionary: "portuguese",
+    timeZone: "America/Sao_Paulo",
+    intl: { own: "pt-BR", en: "en-US" },
+    htmlLang: { own: "pt-BR", en: "en" },
+    ogLocale: { own: "pt_BR", en: "en_US" },
+    money: {
+      own: { mark: "R$", space: true, thousands: ".", decimal: ",", percentSpace: false },
+      en: { mark: "BRL", space: true, thousands: ",", decimal: ".", percentSpace: false },
+    },
+    words: {
+      own: { code: "BRL", token: "wBRL", bankAccount: "chave Pix", timeName: "horário de Brasília" },
+      en: { code: "BRL", token: "wBRL", bankAccount: "Pix key", timeName: "Brasília time" },
+    },
+    ripioApp: false,
+    defaults: { weeklyFee: 30n * UNIT, weeklyCap: 180n * UNIT },
+    examples: { expense: 135n * UNIT },
   },
 };
 

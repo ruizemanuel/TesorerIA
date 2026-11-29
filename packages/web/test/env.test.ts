@@ -69,9 +69,15 @@ describe("parseEnv", () => {
     expect(parseEnv({ ...fork, EXTRA_COUNTRIES: "AR, MX" }).EXTRA_COUNTRIES).toEqual(["AR", "MX"]);
     expect(parseEnv(base).EXTRA_COUNTRIES).toEqual([]);
     expect(parseEnv({ ...base, EXTRA_COUNTRIES: "" }).EXTRA_COUNTRIES).toEqual([]);
-    expect(problem({ ...fork, EXTRA_COUNTRIES: "BR" })).toContain("EXTRA_COUNTRIES");
-    expect(problem({ ...fork, EXTRA_COUNTRIES: "MX,BR" })).toContain("EXTRA_COUNTRIES");
+    expect(problem({ ...fork, EXTRA_COUNTRIES: "CO" })).toContain("EXTRA_COUNTRIES");
+    expect(problem({ ...fork, EXTRA_COUNTRIES: "MX,CO" })).toContain("EXTRA_COUNTRIES");
     expect(problem({ ...fork, EXTRA_COUNTRIES: "Brazil" })).not.toContain("Brazil");
+  });
+
+  it("takes BR in EXTRA_COUNTRIES, Brazil having a table and not yet being offered", () => {
+    const fork = { ...base, CHAIN_MODE: "fork" };
+    expect(parseEnv({ ...fork, EXTRA_COUNTRIES: "BR" }).EXTRA_COUNTRIES).toEqual(["BR"]);
+    expect(parseEnv({ ...fork, EXTRA_COUNTRIES: "MX, BR" }).EXTRA_COUNTRIES).toEqual(["MX", "BR"]);
   });
 
   it("refuses EXTRA_COUNTRIES on a Vercel deployment, where a country stays off until it's offered in the table", () => {

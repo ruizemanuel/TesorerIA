@@ -220,7 +220,7 @@ export const es = {
     lead: "Después te damos un link para pasar por WhatsApp. Cuando se sumen al menos 3, lo creás. Los votos necesarios se eligen en ese momento.",
     /** Above the form, only when more than one country is offered (spec, 9): a link per country, by its name. */
     country: "¿De dónde es el grupo?",
-    countryName: { AR: "Argentina", MX: "México" } satisfies Record<CountryCode, string>,
+    countryName: { AR: "Argentina", MX: "México", BR: "Brasil" } satisfies Record<CountryCode, string>,
     fundName: "Nombre del fondo",
     weeklyFee: "Cuota de cada uno por semana",
     agreedExpense: "Gasto acordado",

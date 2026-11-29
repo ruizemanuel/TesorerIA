@@ -12,10 +12,21 @@ beforeEach(() => {
 });
 
 describe("countries", () => {
-  it("finds each country by its currency, and nothing for wBRL or an unknown token", () => {
+  it("finds each country by its currency, and nothing for wCOP or an unknown token", () => {
     expect(countryOfCurrency(WARS)?.code).toBe("AR");
     expect(countryOfCurrency(getAddress("0x337E7456B420bD3481e7FA61fA9850343d610d34"))?.code).toBe("MX");
-    expect(countryOfCurrency("0xD76f5Faf6888e24D9F04Bf92a0c8B921FE4390e0")).toBeUndefined();
+    expect(countryOfCurrency("0x8a1D45e102e886510e891d2Ec656a708991e2D76")).toBeUndefined();
+  });
+
+  it("finds Brazil by wBRL, offers it only when asked, and keeps its defaults under wBRL's caps", () => {
+    expect(countryOfCurrency(getAddress("0xD76f5Faf6888e24D9F04Bf92a0c8B921FE4390e0"))?.code).toBe("BR");
+    expect(offeredCountries([])).toEqual(["AR", "MX"]);
+    expect(offeredCountries(["BR"])).toEqual(["AR", "MX", "BR"]);
+    expect(COUNTRIES.BR.defaults.weeklyCap <= COUNTRIES.BR.currency.limits.reimbursement).toBe(true);
+    expect(languagesOf(COUNTRIES.BR)).toEqual(["pt", "en"]);
+    expect(COUNTRIES.BR.dictionary).toBe("portuguese");
+    expect(wordsOf({ locale: "pt", country: COUNTRIES.BR }).bankAccount).toBe("chave Pix");
+    expect(wordsOf({ locale: "en", country: COUNTRIES.BR }).timeName).toBe("Brasília time");
   });
 
   it("offers Argentina and Mexico, whose currencies the agent's table offers", () => {
@@ -44,6 +55,7 @@ describe("countries", () => {
   it("gives each country an example expense at its own scale, within its default weekly cap", () => {
     expect(COUNTRIES.AR.examples.expense).toBe(45_000n * 10n ** 18n);
     expect(COUNTRIES.MX.examples.expense).toBe(450n * 10n ** 18n);
+    expect(COUNTRIES.BR.examples.expense).toBe(135n * 10n ** 18n);
     for (const c of Object.values(COUNTRIES)) expect(c.examples.expense <= c.defaults.weeklyCap).toBe(true);
   });
 

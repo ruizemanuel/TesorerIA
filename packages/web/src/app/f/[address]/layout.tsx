@@ -12,9 +12,10 @@ import { getLocale, getPageCountry } from "../../../lib/i18n/server";
 /**
  * The country a fund's pages speak: the fund's (spec, 6), read once for the layout and its page (getFundCountry). This
  * layout sits outside the fund's error boundary (error.tsx catches its pages, not it), so a read that fails here must
- * not take the pages down: they get the root layout's country instead, the visitor's, and the page's own read meets the
- * trouble inside that boundary, which retries by itself (spec, 9.2). The provider stays either way, so the layout's
- * tree keeps its shape and a later refresh that reads the country doesn't remount the chat below it.
+ * not take the pages down: they get the root layout's country instead, the visitor's. The page asks for the same read,
+ * cached for the request, so it meets the same failure inside that boundary, which retries by itself (spec, 9.2). The
+ * provider stays either way, so the layout's tree keeps its shape and a later refresh that reads the country doesn't
+ * remount the chat below it.
  */
 async function pagesCountry(address: string): Promise<CountryCode> {
   // An address that isn't one is no fund (its page answers 404): Argentina, as for an address no fund has.
