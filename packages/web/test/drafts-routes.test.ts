@@ -164,7 +164,7 @@ describe("POST /api/drafts", () => {
     // Without a language, Brazil's own: the amounts' format is taught with Brazil's defaults, R$ 30.
     expect(await answer(await createDraftRoute(from({ ...brazilian, weeklyFee: "1,000.50" })))).toEqual({
       status: 400,
-      error: "Não entendemos a cota. Escreva como 30 ou 30,50.",
+      error: "Não entendemos a cota. Digite como 30 ou 30,50.",
     });
     expect(await answer(await createDraftRoute(from({ ...brazilian, weeklyCap: "1.501" })))).toEqual({
       status: 400,

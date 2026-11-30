@@ -145,7 +145,7 @@ describe("readCashOutAmount", () => {
 
   it("teaches a Brazilian fund's format at Brazil's scale: its weekly dues, R$ 30", () => {
     expect(readCashOutAmount("49,5", 50n * WARS_UNIT, messagesFor("pt", "BR"))).toEqual({ ok: true, amount: 49n * WARS_UNIT + WARS_UNIT / 2n });
-    expect(readCashOutAmount("50,000.50", 50n * WARS_UNIT, messagesFor("pt", "BR"))).toEqual({ ok: false, error: "Escreva como 30 ou 30,50." });
+    expect(readCashOutAmount("50,000.50", 50n * WARS_UNIT, messagesFor("pt", "BR"))).toEqual({ ok: false, error: "Digite como 30 ou 30,50." });
     expect(readCashOutAmount("50.000", 50n * WARS_UNIT, messagesFor("en", "BR"))).toEqual({ ok: false, error: "Write it like 30 or 30.50." });
     expect(readCashOutAmount("R$ 51", 50n * WARS_UNIT, messagesFor("pt", "BR"))).toEqual({
       ok: false,

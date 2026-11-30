@@ -20,7 +20,7 @@ import {
 const U = 10n ** 18n;
 
 /**
- * What credits `net` wBRL whole after the fund's 0.25% fee, to the unit: what Aportar sends for a week (contribute.ts'
+ * What credits `net` wBRL whole after the fund's 0.25% fee, to the unit: what Contribuir sends for a week (contribute.ts'
  * withFee), and shows rounded up to the centavo. As mexico.spec's.
  */
 const withFee = (net: bigint) => (net * 10_000n + 9_975n - 1n) / 9_975n;
@@ -186,24 +186,26 @@ test("a Brazilian group creates a wBRL fund in Portuguese, contributes through R
   expect(await fundV2(fundAddress).read.balanceCap()).toBe(1_500n * U);
 
   // 3. Ana gets her week's wBRL, what credits R$ 30 whole after the fee, written straight into the token's storage: no
-  // pool on the fork holds wBRL to give from. Aportar has no tabs, since the fund takes no USDT, only Ripio's ramp
+  // pool on the fork holds wBRL to give from. Contribuir has no tabs, since the fund takes no USDT, only Ripio's ramp
   // (Brazil has no Ripio app), loading R$ 30,0752… up to the centavo; and her account's address, with the warning to
   // pick Celo. She contributes it all, to the unit.
   await setTokenBalance(WBRL, anaAccount, withFee(30n * U));
   expect(await tokenBalanceOf(WBRL, anaAccount)).toBe(withFee(30n * U));
   await open(ana, `${fund}?p=aportar`);
-  const aportar = ana.getByRole("dialog", { name: "Aportar" });
-  await expect(aportar.getByText("Compre wBRL com a Ripio e receba direto na sua conta do fundo.")).toBeVisible();
-  await expect(aportar.getByRole("link", { name: "Adicionar reais com Ripio" })).toHaveAttribute(
+  const contributePanel = ana.getByRole("dialog", { name: "Contribuir" });
+  await expect(
+    contributePanel.getByText("Adicione reais por Pix com a Ripio (lá eles aparecem como wBRL): o valor chega direto na sua conta do fundo."),
+  ).toBeVisible();
+  await expect(contributePanel.getByRole("link", { name: "Adicionar reais com Ripio" })).toHaveAttribute(
     "href",
     `https://ramp.ripio.com/?country=BR&chain=42220&token=WBRL&amount=30.08&address=${anaAccount}`,
   );
-  await expect(aportar.getByText("Escolha a rede CELO. Se escolher outra, o dinheiro se perde.")).toBeVisible();
-  await expect(aportar.getByText(anaAccount, { exact: true })).toBeVisible();
-  await expect(aportar.getByRole("tab")).toHaveCount(0);
-  await expect(aportar.getByText("Tenho USDT")).toHaveCount(0);
-  await expect(aportar.getByText(/app da Ripio/)).toHaveCount(0);
-  const contribute = aportar.getByRole("button", { name: /Aportar R\$\s30,08/ });
+  await expect(contributePanel.getByText("Escolha a rede CELO. Se escolher outra, o dinheiro se perde.")).toBeVisible();
+  await expect(contributePanel.getByText(anaAccount, { exact: true })).toBeVisible();
+  await expect(contributePanel.getByRole("tab")).toHaveCount(0);
+  await expect(contributePanel.getByText("Tenho USDT")).toHaveCount(0);
+  await expect(contributePanel.getByText(/app da Ripio/)).toHaveCount(0);
+  const contribute = contributePanel.getByRole("button", { name: /Contribuir com R\$\s30,08/ });
   await expect(contribute).toBeVisible();
   await speaksOnlyPortuguese(ana);
   // The run after a contribution must end before Ana's expense, which then finds the agent free (agentRunEnds).
@@ -217,15 +219,15 @@ test("a Brazilian group creates a wBRL fund in Portuguese, contributes through R
   expect(await tokenBalanceOf(WBRL, fundAddress)).toBe(withFee(30n * U));
   // The header's balance, written on the server (see mexico.spec): what the fund can pay, net of the fee set aside.
   await open(ana, fund);
-  await expect(onScreen(ana, /^No fundo$/).locator("xpath=following-sibling::p[1]")).toHaveText(/^R\$\s30$/);
+  await expect(onScreen(ana, /^Saldo do fundo$/).locator("xpath=following-sibling::p[1]")).toHaveText(/^R\$\s30$/);
   await speaksOnlyPortuguese(ana);
 
-  // 4. Movimentações tells her contribution as Aportar's button said it, at its time in Brasília.
+  // 4. Movimentações tells her contribution as Contribuir's button said it, at its time in Brasília.
   const operations = await operationTimes(anaAccount, beforeContribution);
   expect(operations).toHaveLength(1);
   const contributedAt = operations[0]!;
   await ana.goto(`${fund}/movimientos`);
-  const contribution = ana.getByRole("listitem").filter({ hasText: /Ana aportou R\$\s30,08\./ }).filter({ visible: true });
+  const contribution = ana.getByRole("listitem").filter({ hasText: /Ana contribuiu com R\$\s30,08\./ }).filter({ visible: true });
   // After fund.spec the fork is a week ahead of the server, so the web shows only the day (see brasiliaTime).
   await expect(contribution).toContainText(brasiliaTime(contributedAt, "pt"));
   await speaksOnlyPortuguese(ana);
@@ -244,15 +246,15 @@ test("a Brazilian group creates a wBRL fund in Portuguese, contributes through R
   await expect(onScreen(ana, /Devolvi R\$\s20 para Ana pela despesa com a quadra\./)).toBeVisible();
   await speaksOnlyPortuguese(ana);
 
-  // 6. Ana cashes those R$ 20 out to reais. The panel asks for the address Vender com Ripio gives for her chave Pix, and
-  // has no Ripio app to deposit in, nor to sell in once passed. A fresh address stands in for Ripio's.
+  // 6. Ana cashes those R$ 20 out with Sacar via Pix. The panel asks for the address Vender com Ripio gives for her
+  // chave Pix, and has no Ripio app to deposit in, nor to sell in once passed. A fresh address stands in for Ripio's.
   const ripio = privateKeyToAddress(generatePrivateKey());
   await open(ana, fund);
-  await ana.getByRole("link", { name: "Sacar para reais", exact: true }).click();
-  const reais = ana.getByRole("dialog", { name: "Sacar para reais" });
+  await ana.getByRole("link", { name: "Sacar via Pix", exact: true }).click();
+  const reais = ana.getByRole("dialog", { name: "Sacar via Pix" });
   await expect(
     reais.getByText(
-      "Toque em Vender com Ripio: você informa sua chave Pix e a Ripio gera um endereço na rede Celo. Cole aqui e envie: os reais chegam ao seu banco.",
+      "Toque em Vender com Ripio: você informa sua chave Pix e a Ripio gera um endereço na rede Celo. Cole esse endereço aqui e envie: o dinheiro cai na sua conta do banco.",
     ),
   ).toBeVisible();
   await expect(reais.getByRole("link", { name: "Vender com Ripio" })).toHaveAttribute(
@@ -264,7 +266,7 @@ test("a Brazilian group creates a wBRL fund in Portuguese, contributes through R
   await reais.getByLabel("Seu endereço da Ripio").fill(ripio);
   await reais.getByRole("button", { name: /Enviar R\$\s20 para a Ripio/ }).click();
   await expect(reais.getByRole("status").filter({ hasText: "Você enviou" })).toHaveText(
-    /^Você enviou R\$\s20 para a Ripio\. Se o endereço for do Vender com Ripio, os reais chegam automaticamente ao seu banco e a Ripio avisa por e-mail\.$/,
+    /^Você enviou R\$\s20 para a Ripio\. Se o endereço for do Vender com Ripio, o dinheiro cai automaticamente na sua conta do banco e a Ripio avisa por e-mail\.$/,
   );
   expect(await tokenBalanceOf(WBRL, ripio)).toBe(20n * U);
   expect(await tokenBalanceOf(WBRL, anaAccount)).toBe(0n);

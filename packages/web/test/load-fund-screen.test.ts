@@ -657,8 +657,8 @@ describe("loadFundScreen: the fund's country (spec, 6)", () => {
       expect(pt!.country).toBe("BR");
       expect(pt!.timeline.some((item) => /R\$\s\d{1,3}(\.\d{3})*(,\d{2})?/.test(item.text))).toBe(true);
       expect(texts(pt!)).toEqual([
-        `Enviei R$${NBSP}10 da comissão de 0,25% para a TesorerIA, para cobrir o custo das operações do fundo.`,
-        `Beto aportou R$${NBSP}1.000.`,
+        `Enviei R$${NBSP}10 da taxa de 0,25% para a TesorerIA, para cobrir o custo das operações do fundo.`,
+        `Beto contribuiu com R$${NBSP}1.000.`,
       ]);
       // A browser in Spanish on a page of Brazil gets English (getLocale: i18n-server.test.ts), with Brazil's money in it.
       const en = await loadFundScreen(address, asViewer(ana), { locale: "en" });
@@ -686,8 +686,8 @@ describe("loadFundScreen: the fund's country (spec, 6)", () => {
       const pt = (await loadFundScreen(address, asViewer(ana), { locale: "pt" }))!.weekSummaries[0]!.text;
       expect(pt).toContain("Resumo da semana 2 (de 18/10 a 25/10)");
       expect(pt).toContain(`O fundo tem R$${NBSP}1.200.`);
-      expect(pt).toContain(`· Beto, R$${NBSP}30`);
-      expect(pt.endsWith(`Para aportar: https://tesoreriaia.vercel.app/f/${address}`)).toBe(true);
+      expect(pt).toContain(`· Beto: R$${NBSP}30`);
+      expect(pt.endsWith(`Para pagar a cota: https://tesoreriaia.vercel.app/f/${address}`)).toBe(true);
       expect(pt).not.toMatch(/\bpesos?\b|Miembro|(?<!R)\$\s\d/);
       const en = (await loadFundScreen(address, asViewer(ana), { locale: "en" }))!.weekSummaries[0]!.text;
       expect(en).toContain("Week 2 summary (Oct 18 to Oct 25)");

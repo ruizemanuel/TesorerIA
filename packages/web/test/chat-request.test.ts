@@ -429,22 +429,27 @@ const WHAT_THE_NEUTRAL_CHANGES: Array<[rioplatense: string, neutral: string]> = 
 const WHAT_THE_PORTUGUESE_CHANGES: Array<[rioplatense: string, portuguese: string]> = [
   [
     `- In Rioplatense Spanish, with voseo, warm and plain, like a friend who keeps the group's money. About what you did, in first person ("Le devolví $ 45.000 a Ana").`,
-    `- In Brazilian Portuguese, using você, warm and plain, like a friend who keeps the group's money. About what you did, in first person ("Devolvi R$${NBSP}45.000 para a Ana").`,
+    `- In Brazilian Portuguese, using você, warm and plain, like a friend who keeps the group's money. About what you did, in first person ("Devolvi R$${NBSP}45.000 para a Ana"). Loading an expense is "adicionar uma despesa", never "carregar".`,
   ],
   [`- Amounts as the screen writes them: "$ 10.000", "$ 16.050,37".`, `- Amounts as the screen writes them: "R$${NBSP}10.000", "R$${NBSP}16.050,37".`],
   [`say "Eso no lo veo desde acá."`, `say "Isso eu não vejo daqui."`],
-  [`say only: "Solo sé del fondo. ¿Querés saber algo de él?"`, `say only: "Só sei do fundo. Quer saber algo sobre ele?"`],
-  [`- To put money in: "Tocá Aportar en el inicio."`, `- To put money in: "Toque em Aportar no Início."`],
+  [`say only: "Solo sé del fondo. ¿Querés saber algo de él?"`, `say only: "Só sei falar do fundo. Quer saber alguma coisa sobre ele?"`],
+  [`- To put money in: "Tocá Aportar en el inicio."`, `- To put money in: "Toque em Contribuir no Início."`],
   [
     `- To vote on a proposal: "Votala desde Movimientos." To carry out one that has its votes: "Tocá Ejecutar en Movimientos."`,
-    `- To vote on a proposal: "Vote nela em Movimentações." To carry out one that has its votes: "Toque em Executar em Movimentações."`,
+    `- To vote on a proposal: "Vote nela em Movimentações." To carry out one that has its votes: "Em Movimentações, toque em Executar."`,
   ],
   [`- "¿Cuánto debe Juan?" → "Juan debe en total $ 10.000."`, `- "Quanto o João deve?" → "O João deve R$${NBSP}10.000 no total."`],
   [
     `- "¿Por qué no me devolviste lo de la cancha?" → "Porque esta semana ya se habían gastado $ 55.000 de los $ 60.000 del tope, así que armé una propuesta. Lleva 1 de 3 votos."`,
-    `- "Por que você não me devolveu o da quadra?" → "Porque esta semana já tinham sido gastos R$${NBSP}55.000 dos R$${NBSP}60.000 do limite, então fiz uma proposta. Ela está com 1 de 3 votos."`,
+    `- "Por que você não me devolveu o dinheiro da quadra?" → "Porque esta semana já tinham sido gastos R$${NBSP}55.000 dos R$${NBSP}60.000 do limite, então fiz uma proposta. Ela está com 1 de 3 votos."`,
   ],
-  [`- "Pagué las pelotas nuevas." → "¿Cuánto pagaste?"`, `- "Paguei as bolas novas." → "Quanto você pagou?"`],
+  // The shared English says "load an expense", which the model would say as "carregar": Brazil's voice alone gets one
+  // more example, after the one it follows from, that says "adicionar".
+  [
+    `- "Pagué las pelotas nuevas." → "¿Cuánto pagaste?"`,
+    `- "Paguei as bolas novas." → "Quanto você pagou?"\n- "Deixa pra lá, não precisa adicionar." → "Tudo bem, não adicionei nada."`,
+  ],
 ];
 
 /** Each piece's every occurrence in `text` replaced, after checking it is there exactly once. */
@@ -515,8 +520,17 @@ describe("chatInstructions: one fixed variant per language and country (spec, 9.
     const [, , , , contribute, vote] = WHAT_THE_PORTUGUESE_CHANGES.map(([, portuguese]) => portuguese);
     expect(contribute).toBe(`- To put money in: "Toque em ${pt.fund.contribute} no ${pt.nav.home}."`);
     expect(vote).toBe(
-      `- To vote on a proposal: "Vote nela em ${pt.nav.activity}." To carry out one that has its votes: "Toque em ${pt.execute.button} em ${pt.nav.activity}."`,
+      `- To vote on a proposal: "Vote nela em ${pt.nav.activity}." To carry out one that has its votes: "Em ${pt.nav.activity}, toque em ${pt.execute.button}."`,
     );
+  });
+
+  it("tells only Brazil's model that an expense is added, never 'carregado'", () => {
+    expect(chatInstructions("pt", COUNTRIES.BR)).toContain(`never "carregar"`);
+    expect(chatInstructions("pt", COUNTRIES.BR)).toContain(`"Tudo bem, não adicionei nada."`);
+    for (const country of [COUNTRIES.AR, COUNTRIES.MX]) {
+      for (const locale of languagesOf(country)) expect(chatInstructions(locale, country)).not.toMatch(/carregar|adicion/);
+    }
+    expect(chatInstructions("en", COUNTRIES.BR)).not.toMatch(/carregar|adicion/);
   });
 
   it("is the English instructions with a Brazilian fund's amounts, as its English screen writes them", () => {

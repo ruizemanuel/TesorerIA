@@ -123,7 +123,7 @@ describe("POST /api/funds/:address/expenses", () => {
     // The example in Brazil's format and at its scale: its weekly dues, R$ 30 (errors.amountFormat, as the route builds it).
     const { error } = (await bad.json()) as { error: string };
     expect(error).toBe(`${m.expenses.amountUnreadable} ${m.errors.amountFormat(...amountExamples(COUNTRIES.BR.defaults.weeklyFee, m))}`);
-    expect(error).toBe("Não entendemos o valor. Escreva como 30 ou 30,50.");
+    expect(error).toBe("Não entendemos o valor. Digite como 30 ou 30,50.");
     // The same wrong amount from a Spanish browser reads English, with the English Brazil writes: 30 or 30.50.
     const spanish = await expense({ clientKey: "k3", kind: "agreed", amount: "30,50", note: "Quadra" }, { "accept-language": "es-AR", cookie: "lang=es" });
     expect(spanish.status).toBe(400);

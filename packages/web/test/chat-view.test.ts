@@ -83,7 +83,7 @@ describe("proposalPreview: what the card says before it's confirmed (spec, 9.2)"
     expect(proposalPreview({ kind: "other", amount: "R$ 135", note: "" }, rules, br).amount).toBe(135n * WARS);
     expect(proposalPreview({ kind: "other", amount: "muito", note: "" }, rules, br).amount).toBeNull();
     expect(proposalPreview({ kind: "agreed", amount: "1.500", note: "" }, rules, br).next).toBe(
-      `Se couber no que resta do limite da semana (R$${NBSP}15.000), eu devolvo na hora. Se não, vai para votação.`,
+      `Se couber no que resta do limite da semana (R$${NBSP}15.000), eu reembolso na hora. Se não, vai para votação.`,
     );
   });
 });

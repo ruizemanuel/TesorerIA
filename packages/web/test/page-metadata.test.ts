@@ -208,7 +208,7 @@ describe("each page's title in the link preview", () => {
       for (const page of [publicView, publicMovements]) {
         expect(await page.generateMetadata(params({ address: FUND.toLowerCase() }))).toEqual({
           title: "Fútbol de los jueves",
-          description: "Fútbol de los jueves, ao vivo: o que há no fundo, quem pagou a cota e o que o agente fez.",
+          description: "Fútbol de los jueves, ao vivo: quanto tem no fundo, quem pagou a cota e o que o agente fez.",
           openGraph: portuguese,
         });
       }

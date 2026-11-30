@@ -58,23 +58,26 @@ const NEUTRAL: Voice = {
 
 /**
  * The Portuguese of Brazil (spec, 11): the Rioplatense's every sentence, with você, naming the screens and the buttons
- * as pt.tsx does (Aportar, Início, Movimentações, Executar), so the member finds what the agent names.
+ * as pt.tsx does (Contribuir, Início, Movimentações, Executar), so the member finds what the agent names. The shared
+ * English says "load an expense", which the model would carry over as "carregar": this voice alone, and one more
+ * example, tell it the word is "adicionar", leaving the other countries' prompts as they are.
  */
 const PORTUGUESE: Voice = {
   manner: (paid) =>
-    `In Brazilian Portuguese, using você, warm and plain, like a friend who keeps the group's money. About what you did, in first person ("Devolvi ${paid} para a Ana").`,
+    `In Brazilian Portuguese, using você, warm and plain, like a friend who keeps the group's money. About what you did, in first person ("Devolvi ${paid} para a Ana"). Loading an expense is "adicionar uma despesa", never "carregar".`,
   cantSee: "Isso eu não vejo daqui.",
-  onlyTheFund: "Só sei do fundo. Quer saber algo sobre ele?",
-  contribute: "Toque em Aportar no Início.",
+  onlyTheFund: "Só sei falar do fundo. Quer saber alguma coisa sobre ele?",
+  contribute: "Toque em Contribuir no Início.",
   vote: "Vote nela em Movimentações.",
-  carryOut: "Toque em Executar em Movimentações.",
+  carryOut: "Em Movimentações, toque em Executar.",
   examples: (money) => [
     ["Quanto o João deve?", `O João deve ${money(10_000n)} no total.`],
     [
-      "Por que você não me devolveu o da quadra?",
+      "Por que você não me devolveu o dinheiro da quadra?",
       `Porque esta semana já tinham sido gastos ${money(55_000n)} dos ${money(60_000n)} do limite, então fiz uma proposta. Ela está com 1 de 3 votos.`,
     ],
     ["Paguei as bolas novas.", "Quanto você pagou?"],
+    ["Deixa pra lá, não precisa adicionar.", "Tudo bem, não adicionei nada."],
   ],
 };
 

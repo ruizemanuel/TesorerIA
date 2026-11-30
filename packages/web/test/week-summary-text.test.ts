@@ -105,16 +105,16 @@ Resumo da semana 1 (de 11/10 a 18/10)
 
 O fundo tem R$${NBSP}1.200.
 
-6 de 8 pagaram a cota. Devem, no total:
-· Juan, R$${NBSP}30
-· Pedro, R$${NBSP}60
+6 de 8 pagaram a cota. Ainda devem, no total:
+· Juan: R$${NBSP}30
+· Pedro: R$${NBSP}60
 
 O que aconteceu:
-· No total, foram aportados R$${NBSP}900.
+· O grupo contribuiu com R$${NBSP}900 no total.
 · Devolvi R$${NBSP}135 para Ema pela despesa com la cancha.
 · Aprovado: pagar R$${NBSP}100 para Ale (as bolas).
 
-Para aportar: ${LINK}`,
+Para pagar a cota: ${LINK}`,
     );
   });
 

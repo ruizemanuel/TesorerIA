@@ -126,32 +126,42 @@ describe("the dictionaries", () => {
     expect(pt.meta.description).toBe("O dinheiro do grupo, sem tesoureiro.");
     expect(pt.home.title).toBe("O dinheiro do grupo, sem tesoureiro.");
     expect(pt.meta.imageAlt).toBe("TesorerIA: o dinheiro do grupo, sem tesoureiro.");
-    expect(pt.common.confirm).toBe("Confirme com sua digital, seu rosto ou o PIN");
+    expect(pt.common.confirm).toBe("Confirme com sua digital, seu rosto ou o PIN do celular");
     expect([pt.common.you, pt.language.label]).toEqual([" (você)", "Idioma"]);
   });
 
   it("names the screens and the buttons in Portuguese the same everywhere, as the chat will quote them", () => {
     expect([pt.nav.home, pt.nav.activity, pt.nav.agent, pt.nav.account]).toEqual(["Início", "Movimentações", "Agente", "Sua conta"]);
     expect(pt.panels.titles).toEqual({
-      aportar: "Aportar",
+      aportar: "Contribuir",
       gasto: "Adicionar uma despesa",
       cuenta: "Sua conta",
-      pesos: "Sacar para reais",
+      pesos: "Sacar via Pix",
       agente: "Agente",
       comprobante: "Comprovante",
       resumen: "Resumo da semana",
     });
     expect([pt.fund.contribute, pt.fund.addExpense, pt.fund.cashOut, pt.vote.button, pt.execute.button]).toEqual([
-      "Aportar",
+      "Contribuir",
       "Adicionar despesa",
-      "Sacar para reais",
+      "Sacar via Pix",
       "Votar",
       "Executar",
     ]);
     expect(pt.movements.title).toBe(pt.nav.activity);
-    expect(pt.chat.brief.fee("0,25%")).toContain("Aportar");
+    // The account's button names Ripio after the same words, and the sentences that quote a button quote it as it is.
+    expect(pt.account.cashOut).toBe(`${pt.fund.cashOut} com Ripio`);
+    expect(pt.contribute.submit(`R$${NBSP}30`)).toBe(`${pt.fund.contribute} com R$${NBSP}30`);
+    expect(pt.chat.brief.fee("0,25%")).toContain(`O valor que ${pt.fund.contribute} pede`);
+    // Money goes in as a "contribuição", never the investor's "aporte", while the week's due is still "a cota".
+    expect(pt.summary.toContribute("https://x")).toBe("Para pagar a cota: https://x");
+    expect(pt.contribute.feeNote("0,25%")).toBe(
+      "Já inclui a taxa de 0,25%, que cobre o custo das operações do fundo: o resto conta como sua contribuição.",
+    );
     // Brazil's ramp alone (no Ripio app), and its words: wBRL, the Pix key, Brasília's clock.
-    expect(pt.contribute.rampOnly("wBRL")).toBe("Compre wBRL com a Ripio e receba direto na sua conta do fundo.");
+    expect(pt.contribute.rampOnly("wBRL")).toBe(
+      "Adicione reais por Pix com a Ripio (lá eles aparecem como wBRL): o valor chega direto na sua conta do fundo.",
+    );
     expect(pt.chat.brief.now("quinta-feira, 19 de novembro de 2026, 10:00", "6", "horário de Brasília")).toBe(
       "Agora é quinta-feira, 19 de novembro de 2026, 10:00, horário de Brasília. O fundo está na semana 6.",
     );
@@ -305,7 +315,7 @@ describe("the dictionaries", () => {
     );
     // So it does in Portuguese: the showcase on a page of Brazil is an Argentine fund, whose group wrote in Spanish.
     expect(html(pt.home.rules.alone("la cancha", money(`ARS${NBSP}60.000`)))).toBe(
-      `Por conta própria, o agente converte os USDT que entram para a moeda do fundo e devolve as despesas com “la cancha” até <span class="money">ARS${NBSP}60.000</span> por semana, sempre para um membro.`,
+      `Por conta própria, o agente converte os USDT que entram para a moeda do fundo e reembolsa as despesas com “la cancha”, até <span class="money">ARS${NBSP}60.000</span> por semana, sempre para um membro.`,
     );
     expect(es.home.rules.vote("Fútbol de los jueves", 5, 8)).toBe(
       "Todo lo demás se vota: otro pago, sumar o sacar a alguien, cambiar el tope o el agente, cerrar el fondo. En Fútbol de los jueves hacen falta 5 de 8 votos.",

@@ -164,7 +164,7 @@ describe("readPesosAmount", () => {
     expect(readPesosAmount("R$ 1.000,50", { ...asked, held: pesos(2_000) }, br)).toEqual({ ok: true, amount: pesos(1_000) + 50n * 10n ** 16n });
     expect(moneyText(pesos(1_500), br)).toBe("1.500");
     expect(readPesosAmount("30,5", asked, br)).toMatchObject({ ok: true });
-    expect(readPesosAmount("1,000.50", asked, br)).toEqual({ ok: false, error: "Escreva como 30 ou 30,50." });
+    expect(readPesosAmount("1,000.50", asked, br)).toEqual({ ok: false, error: "Digite como 30 ou 30,50." });
     expect(readPesosAmount("30.000", asked, messagesFor("en", "BR"))).toEqual({ ok: false, error: "Write it like 30 or 30.50." });
   });
 

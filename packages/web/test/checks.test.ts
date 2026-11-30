@@ -80,8 +80,8 @@ describe("a weekly cap against the fund's cap", () => {
   it("teaches a Brazilian amount with Brazil's defaults, R$ 30 and R$ 180, which fit under its cap", () => {
     const [br, brEn] = [messagesFor("pt", "BR"), messagesFor("en", "BR")];
     const brazilian = { ...DRAFT, weeklyFee: "30", weeklyCap: "180" };
-    expect(readDraft({ ...brazilian, weeklyFee: "abc" }, br)).toEqual({ ok: false, error: "Não entendemos a cota. Escreva como 30 ou 30,50." });
-    expect(readDraft({ ...brazilian, weeklyCap: "1.0000" }, br)).toEqual({ ok: false, error: "Não entendemos o limite. Escreva como 180 ou 180,50." });
+    expect(readDraft({ ...brazilian, weeklyFee: "abc" }, br)).toEqual({ ok: false, error: "Não entendemos a cota. Digite como 30 ou 30,50." });
+    expect(readDraft({ ...brazilian, weeklyCap: "1.0000" }, br)).toEqual({ ok: false, error: "Não entendemos o limite. Digite como 180 ou 180,50." });
     expect(readDraft({ ...brazilian, weeklyFee: "abc" }, brEn)).toEqual({ ok: false, error: "We couldn't read the weekly dues. Write them like 30 or 30.50." });
     expect(readDraft({ ...brazilian, weeklyCap: "1.0000" }, brEn)).toEqual({ ok: false, error: "We couldn't read the weekly cap. Write it like 180 or 180.50." });
     // Following the hint is never refused, and Brazil's money is read with its mark and its separators.

@@ -260,7 +260,7 @@ describe("the Portuguese (spec, 8)", () => {
   it("names Ripio's off-ramp button as ours, beside the ramp's own Portuguese", () => {
     expect(pt.cashOut.sellWithRipio).toBe("Vender com Ripio");
     expect(pt.cashOut.sellIntro("chave Pix")).toBe(
-      "Toque em Vender com Ripio: você informa sua chave Pix e a Ripio gera um endereço na rede Celo. Cole aqui e envie: os reais chegam ao seu banco.",
+      "Toque em Vender com Ripio: você informa sua chave Pix e a Ripio gera um endereço na rede Celo. Cole esse endereço aqui e envie: o dinheiro cai na sua conta do banco.",
     );
     expect(pt.cashOut.sellIntroSaved).toContain("Vender com Ripio");
     expect(pt.cashOut.depositInstructions("wBRL")).toContain("Depositar");
