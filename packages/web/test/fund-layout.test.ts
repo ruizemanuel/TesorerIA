@@ -64,7 +64,7 @@ describe("the fund's layout (spec, 6)", () => {
     expect(errors).not.toHaveBeenCalled();
   });
 
-  it("speaks a wBRL fund's country to its pages, with its lang, though Brazil isn't offered", async () => {
+  it("speaks a wBRL fund's country to its pages, with its lang", async () => {
     const db = state.db as Awaited<ReturnType<typeof testDb>>;
     const ana = await addUser(db, "Ana");
     const address = randomAccount();

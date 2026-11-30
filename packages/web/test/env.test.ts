@@ -74,7 +74,7 @@ describe("parseEnv", () => {
     expect(problem({ ...fork, EXTRA_COUNTRIES: "Brazil" })).not.toContain("Brazil");
   });
 
-  it("takes BR in EXTRA_COUNTRIES, Brazil having a table and not yet being offered", () => {
+  it("takes BR in EXTRA_COUNTRIES, Brazil having a table", () => {
     const fork = { ...base, CHAIN_MODE: "fork" };
     expect(parseEnv({ ...fork, EXTRA_COUNTRIES: "BR" }).EXTRA_COUNTRIES).toEqual(["BR"]);
     expect(parseEnv({ ...fork, EXTRA_COUNTRIES: "MX, BR" }).EXTRA_COUNTRIES).toEqual(["MX", "BR"]);

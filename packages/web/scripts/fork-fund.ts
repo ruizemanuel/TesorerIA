@@ -1,6 +1,6 @@
 // The fund chat-check.ts --fork asks about: a Mexican one, in wMXN, or a Brazilian one, in wBRL, created on this
-// machine's anvil fork of Celo and kept in an in-memory database. There's no real fund in Mexican pesos to read yet
-// (Mexico was offered on 26/11/2026), nor in reais (Brazil isn't offered yet).
+// machine's anvil fork of Celo and kept in an in-memory database. There's no real fund in Mexican pesos or in reais to
+// read yet, though both countries are offered.
 // It goes the web's own way wherever the web has one: the draft, the joins, the createFund call and its confirmation
 // are funds.ts's, at the country's defaults (countries.ts), so the fund has exactly the terms a draft of its country
 // gets, in its language. The rest is the fork's, as in the e2e (e2e/support.ts): the members' wMXN or wBRL is written

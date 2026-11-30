@@ -70,7 +70,7 @@ export const CURRENCIES: readonly Currency[] = [
     reference: { chain: "celo", feed: "0xe8EcaF727080968Ed5F6DBB595B91e50eEb9F8B3", perUsd: false, maxAge: FAST_MAX_AGE },
     dollar: null,
     limits: { reimbursement: 350n * UNIT, dailyReimbursed: 500n * UNIT, balanceCap: 1_500n * UNIT },
-    offered: false,
+    offered: true,
   },
   {
     symbol: "wMXN",

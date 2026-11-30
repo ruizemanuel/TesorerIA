@@ -35,8 +35,8 @@ describe("CURRENCIES", () => {
     expect(CURRENCIES.every((c) => c.decimals === 18)).toBe(true);
   });
 
-  it("offers wARS and wMXN, the countries with Ripio's ramp the web is ready for", () => {
-    expect(CURRENCIES.filter((c) => c.offered).map((c) => c.symbol)).toEqual(["wARS", "wMXN"]);
+  it("offers wARS, wBRL and wMXN, the countries with Ripio's ramp the web is ready for", () => {
+    expect(CURRENCIES.filter((c) => c.offered).map((c) => c.symbol)).toEqual(["wARS", "wBRL", "wMXN"]);
   });
 
   it("gives only wARS a dollar entry, today's pool", () => {

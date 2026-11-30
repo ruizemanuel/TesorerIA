@@ -34,10 +34,15 @@ function amount(value: bigint, decimals: number): string {
   return Number(formatUnits(value, decimals)).toLocaleString("en-US");
 }
 
+/** "a", "a or b", "a, b or c": the file's English lists, without a comma before the "or". */
+function orList(items: string[]): string {
+  return items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} or ${items.at(-1)}`;
+}
+
 /** The ERC-8004 registration file (registration-v1): who the agent is, what it does and its limits. */
 export function agentRegistration() {
-  // The web creates funds in the currencies it offers: wARS with USDT, and wMXN without a dollar. The summary names
-  // them by hand, and the limits come from the table, for each currency offered.
+  // The web creates funds in the currencies it offers: wARS with USDT, and wBRL and wMXN without a dollar. The summary
+  // names them by hand, and the limits come from the table, for each currency offered.
   const offered = CURRENCIES.filter((currency) => currency.offered);
   const limits = offered
     .map(
@@ -49,7 +54,8 @@ export function agentRegistration() {
     type: "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
     name: "TesorerIA",
     description:
-      "TesorerIA runs a group's shared fund on Celo, in Argentine pesos (wARS) or Mexican pesos (wMXN). Members " +
+      "TesorerIA runs a group's shared fund on Celo, in Argentine pesos (wARS), Brazilian reais (wBRL) or Mexican " +
+      "pesos (wMXN). Members " +
       "contribute the fund's currency, and in a fund in wARS also USDT, which the agent converts to wARS on Uniswap. " +
       "The agent pays members back for the expense the group agreed on, up to a weekly cap, and turns every other " +
       "payment into a proposal the members vote on. " +
@@ -58,7 +64,7 @@ export function agentRegistration() {
       `deployed by FundFactory ${FUND_FACTORY} or FundFactoryV2 ${FUND_FACTORY_V2} enforces its limits: it can only ` +
       "pay members, never above the weekly cap, and, in a FundFactoryV2 fund, send the fee the fund sets aside to " +
       `TesorerIA's account, ${FEE_RECIPIENT}, which anyone can do; and it can't change the rules. Each FundFactoryV2 ` +
-      `fund sets its own fee, fixed when it's created: new funds are created in FundFactoryV2, today in ${offered.map((currency) => currency.symbol).join(" or ")}, and the ` +
+      `fund sets its own fee, fixed when it's created: new funds are created in FundFactoryV2, today in ${orList(offered.map((currency) => currency.symbol))}, and the ` +
       `app gives them a ${FEE_BPS / 100}% fee, which pays for gas. Its own code adds more, per fund: at most ${limits} ` +
       "(limits in other currencies are set per currency), " +
       `${amount(LIMITS.maxConversionDollar, 0)} USDT per conversion and ` +

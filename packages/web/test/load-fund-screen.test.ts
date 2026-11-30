@@ -639,7 +639,7 @@ describe("loadFundScreen: the fund's country (spec, 6)", () => {
     expect(screen!.timeline.some((item) => /\$\d{1,3}(,\d{3})*(\.\d{2})?/.test(item.text))).toBe(true);
   });
 
-  describe("a wBRL fund (Brazil, which isn't offered: its pages are its fund's)", () => {
+  describe("a wBRL fund (Brazil: its pages are its fund's)", () => {
     const BRL = COUNTRIES.BR.currency.token;
     const brazilianFund = async () => {
       setHistory([
@@ -650,7 +650,7 @@ describe("loadFundScreen: the fund's country (spec, 6)", () => {
     };
 
     it("speaks a wBRL fund's Portuguese to a viewer whose browser is in Portuguese, and English to one in Spanish", async () => {
-      // Whoever's IP it is: the fund's country is its currency's, and Brazil isn't offered to anyone.
+      // Whoever's IP it is: the fund's country is its currency's.
       visitor.ipCountry = "AR";
       const address = await brazilianFund();
       const pt = await loadFundScreen(address, asViewer(ana), { locale: "pt" });

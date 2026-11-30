@@ -3,12 +3,16 @@ import { getAddress } from "viem";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { COUNTRIES, countryOfCurrency, languagesOf, offeredCountries, requestCountry, speaks, wordsOf } from "../src/lib/countries";
 
-const offered = vi.hoisted(() => ({ mexicoOff: false }));
+const offered = vi.hoisted(() => ({ mexicoOff: false, brazilOff: false }));
 vi.mock("@tesoreria/agent", async (importOriginal) =>
-  (await import("./support/offered")).withOfferedSwitch(await importOriginal(), () => (offered.mexicoOff ? { wMXN: false } : {})),
+  (await import("./support/offered")).withOfferedSwitch(await importOriginal(), () => ({
+    ...(offered.mexicoOff ? { wMXN: false } : {}),
+    ...(offered.brazilOff ? { wBRL: false } : {}),
+  })),
 );
 beforeEach(() => {
   offered.mexicoOff = false;
+  offered.brazilOff = false;
 });
 
 describe("countries", () => {
@@ -18,10 +22,9 @@ describe("countries", () => {
     expect(countryOfCurrency("0x8a1D45e102e886510e891d2Ec656a708991e2D76")).toBeUndefined();
   });
 
-  it("finds Brazil by wBRL, offers it only when asked, and keeps its defaults under wBRL's caps", () => {
+  it("finds Brazil by wBRL, offers it, and keeps its defaults under wBRL's caps", () => {
     expect(countryOfCurrency(getAddress("0xD76f5Faf6888e24D9F04Bf92a0c8B921FE4390e0"))?.code).toBe("BR");
-    expect(offeredCountries([])).toEqual(["AR", "MX"]);
-    expect(offeredCountries(["BR"])).toEqual(["AR", "MX", "BR"]);
+    expect(offeredCountries([])).toEqual(["AR", "MX", "BR"]);
     expect(COUNTRIES.BR.defaults.weeklyCap <= COUNTRIES.BR.currency.limits.reimbursement).toBe(true);
     expect(languagesOf(COUNTRIES.BR)).toEqual(["pt", "en"]);
     expect(COUNTRIES.BR.dictionary).toBe("portuguese");
@@ -31,16 +34,18 @@ describe("countries", () => {
     expect(COUNTRIES.BR.timeZone).toBe("America/Sao_Paulo");
   });
 
-  it("offers Argentina and Mexico, whose currencies the agent's table offers", () => {
-    expect(offeredCountries([])).toEqual(["AR", "MX"]);
+  it("offers Argentina, Mexico and Brazil, whose currencies the agent's table offers", () => {
+    expect(offeredCountries([])).toEqual(["AR", "MX", "BR"]);
     // An extra country the table already offers is still offered once.
-    expect(offeredCountries(["MX"])).toEqual(["AR", "MX"]);
+    expect(offeredCountries(["MX", "BR"])).toEqual(["AR", "MX", "BR"]);
   });
 
   it("adds the extra ones to the countries whose currency is offered", () => {
     offered.mexicoOff = true;
+    offered.brazilOff = true;
     expect(offeredCountries([])).toEqual(["AR"]);
     expect(offeredCountries(["MX"])).toEqual(["AR", "MX"]);
+    expect(offeredCountries(["BR"])).toEqual(["AR", "BR"]);
   });
 
   it("takes the IP's country only when it's offered", () => {

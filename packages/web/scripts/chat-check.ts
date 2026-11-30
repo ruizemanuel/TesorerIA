@@ -10,8 +10,8 @@
 //   CHAT_MODEL=anthropic/claude-sonnet-5.5 pnpm exec tsx --env-file=<file> scripts/chat-check.ts <fund> <position> [--brief] [--en]
 // <position> is the member's place in the week's list (1 is the first who joined).
 //
-// A Mexican or a Brazilian fund, with --fork: no real fund is in wMXN or wBRL yet (Mexico was offered on 26/11/2026;
-// Brazil isn't offered yet). The script creates one on this machine's anvil fork of Celo, keeps its rows in an
+// A Mexican or a Brazilian fund, with --fork: no real fund is in wMXN or wBRL yet, though both countries are offered.
+// The script creates one on this machine's anvil fork of Celo, keeps its rows in an
 // in-memory database, and asks as its first member, Ana (scripts/fork-fund.ts). It's Mexico's by default, and
 // --country=BR makes it Brazil's. It refuses to run but with CHAIN_MODE=fork, CELO_RPC_URL=http://127.0.0.1:8548 and
 // DATABASE_URL=memory (or unset), and signs nothing: anvil impersonates every account. Start the fork first, from

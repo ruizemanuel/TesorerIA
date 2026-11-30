@@ -43,21 +43,24 @@ import { addLiveFund, addUser, randomAccount, recordTransactions, testDb } from 
 import { AGENT, FUND as NEW_FUND, WARS } from "./support/fixtures";
 import { en, es } from "./support/messages";
 
-// The server's settings as it reads them from its variables, through the real parser (server.extra is its
-// EXTRA_COUNTRIES, a local run's), and the agent's table with Mexico turned off while server.mexicoOff says so: a draft
-// frozen while its country was on is created all the same once it's off.
-const server = vi.hoisted(() => ({ mexicoOff: false, extra: "" }));
+// The server's settings as it reads them from its variables, through the real parser, and the agent's table with
+// Mexico or Brazil turned off while server says so: a draft frozen while its country was on is created all the same
+// once it's off.
+const server = vi.hoisted(() => ({ mexicoOff: false, brazilOff: false }));
 vi.mock("@tesoreria/agent", async (importOriginal) =>
-  (await import("./support/offered")).withOfferedSwitch(await importOriginal(), () => (server.mexicoOff ? { wMXN: false } : {})),
+  (await import("./support/offered")).withOfferedSwitch(await importOriginal(), () => ({
+    ...(server.mexicoOff ? { wMXN: false } : {}),
+    ...(server.brazilOff ? { wBRL: false } : {}),
+  })),
 );
 vi.mock("../src/lib/env", async (importOriginal) => {
   const { parseEnv } = await importOriginal<typeof import("../src/lib/env")>();
   const base = { CHAIN_MODE: "fork", RP_ID: "localhost", ORIGIN: "http://localhost:3000", SESSION_SECRET: "s".repeat(32) };
-  return { parseEnv, env: () => parseEnv({ ...base, EXTRA_COUNTRIES: server.extra }) };
+  return { parseEnv, env: () => parseEnv(base) };
 });
 beforeEach(() => {
   server.mexicoOff = false;
-  server.extra = "";
+  server.brazilOff = false;
 });
 
 const TX: Hash = pad("0x7a", { size: 32 });
@@ -715,7 +718,7 @@ describe("a fund in its country's currency (spec, 9: the draft is the deal)", ()
 
   it("still deploys a Mexican draft frozen before Mexico was turned off", async () => {
     const db = await testDb();
-    expect(offeredNow()).toEqual(["AR", "MX"]);
+    expect(offeredNow()).toEqual(["AR", "MX", "BR"]);
     const { people, fundId: mxDraft } = await group(db, 3, { m: MX, draft: MX_DRAFT });
     const creator = people[0]!.id;
     const members = people.map((p) => getAddress(p.account));
@@ -723,7 +726,7 @@ describe("a fund in its country's currency (spec, 9: the draft is the deal)", ()
     if (!frozen.ok) throw new Error(frozen.error);
 
     server.mexicoOff = true;
-    expect(offeredNow()).toEqual(["AR"]);
+    expect(offeredNow()).toEqual(["AR", "BR"]);
     // The creator comes back to a closed tab: the same call, still in wMXN.
     expect(await deployCall(db, { fundId: mxDraft, userId: creator, votesRequired: 2, agent: AGENT, m: MX })).toEqual(frozen);
     const confirm = (settings: unknown[]) =>
@@ -742,7 +745,7 @@ describe("a fund in its country's currency (spec, 9: the draft is the deal)", ()
     expect(await draftById(db, mxDraft)).toMatchObject({ status: "live", address: NEW_FUND, version: 2, currency: WMXN });
   });
 
-  describe("a Brazilian one, Brazil being a country with a table that isn't offered", () => {
+  describe("a Brazilian one", () => {
     const BR = messagesFor("pt", "BR");
     const WBRL = getAddress("0xD76f5Faf6888e24D9F04Bf92a0c8B921FE4390e0");
     /** The football's draft in Brazil, with its defaults: R$ 30 a week and a R$ 180 cap. */
@@ -792,11 +795,8 @@ describe("a fund in its country's currency (spec, 9: the draft is the deal)", ()
       expect(await frozenCreateFunds(db, creator, () => AGENT)).toEqual([result.call]);
     });
 
-    it("still deploys a Brazilian draft frozen while Brazil was on locally", async () => {
+    it("still deploys a Brazilian draft frozen before Brazil was turned off", async () => {
       const db = await testDb();
-      // Brazil is on for this local run only (EXTRA_COUNTRIES), as the agent's table doesn't offer it.
-      expect(offeredNow()).toEqual(["AR", "MX"]);
-      server.extra = "BR";
       expect(offeredNow()).toEqual(["AR", "MX", "BR"]);
       const { people, fundId: brDraft } = await group(db, 3, { m: BR, draft: BR_DRAFT });
       const creator = people[0]!.id;
@@ -804,9 +804,9 @@ describe("a fund in its country's currency (spec, 9: the draft is the deal)", ()
       const frozen = await deployCall(db, { fundId: brDraft, userId: creator, votesRequired: 2, agent: AGENT, m: BR });
       if (!frozen.ok) throw new Error(frozen.error);
 
-      server.extra = "";
+      server.brazilOff = true;
       expect(offeredNow()).toEqual(["AR", "MX"]);
-      // The creator comes back to a closed tab with the run restarted without it: the same call, still in wBRL.
+      // The creator comes back to a closed tab: the same call, still in wBRL.
       expect(await deployCall(db, { fundId: brDraft, userId: creator, votesRequired: 2, agent: AGENT, m: BR })).toEqual(frozen);
       const confirm = (settings: unknown[]) =>
         confirmDeploy(db, {

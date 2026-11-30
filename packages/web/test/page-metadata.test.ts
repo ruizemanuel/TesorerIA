@@ -19,7 +19,6 @@ const state: {
   country: CountryCode;
   ip: string | null;
   mexicoOff: boolean;
-  extraCountries: string;
 } = {
   db: null,
   acceptLanguage: "es-AR",
@@ -28,19 +27,17 @@ const state: {
   country: "AR",
   ip: null,
   mexicoOff: false,
-  extraCountries: "",
 };
 
 vi.mock("next/headers", () => ({
   cookies: async () => ({ get: (name: string) => (name === "lang" && state.cookie !== undefined ? { name, value: state.cookie } : undefined) }),
   headers: async () => new Headers({ "accept-language": state.acceptLanguage, ...(state.ip === null ? {} : { "x-vercel-ip-country": state.ip }) }),
 }));
-// The server's settings as it reads them from its variables, with the countries a local run adds (EXTRA_COUNTRIES) while
-// state.extraCountries names them: Brazil isn't offered otherwise.
+// The server's settings as it reads them from its variables, with no country a local run adds (EXTRA_COUNTRIES).
 vi.mock("../src/lib/env", async (importOriginal) => {
   const { parseEnv } = await importOriginal<typeof import("../src/lib/env")>();
   const base = { CHAIN_MODE: "fork", RP_ID: "localhost", ORIGIN: "http://localhost:3000", SESSION_SECRET: "s".repeat(32) };
-  return { parseEnv, env: () => parseEnv({ ...base, EXTRA_COUNTRIES: state.extraCountries }) };
+  return { parseEnv, env: () => parseEnv(base) };
 });
 // The agent's table, with Mexico turned off while state.mexicoOff says so.
 vi.mock("@tesoreria/agent", async (importOriginal) =>
@@ -123,7 +120,6 @@ beforeEach(async () => {
   state.country = "AR";
   state.ip = null;
   state.mexicoOff = false;
-  state.extraCountries = "";
 });
 
 describe("each page's title in the link preview", () => {
@@ -238,9 +234,8 @@ describe("each page's title in the link preview", () => {
     it("gives an Argentine fund's invitation, on a Portuguese page of the site, its own Open Graph with the copy of today's image", async () => {
       const ana = await addUser(state.db!, "Ana");
       const fund = await addLiveFund(state.db!, { creatorId: ana.id, address: FUND, members: [ana.id] });
-      // A visitor from Brazil (a local run offers it) whose browser prefers Spanish and then Portuguese: the site's page is
-      // Portuguese, and the fund's, which doesn't speak Portuguese, Spanish.
-      state.extraCountries = "BR";
+      // A visitor from Brazil whose browser prefers Spanish and then Portuguese: the site's page is Portuguese, and the
+      // fund's, which doesn't speak Portuguese, Spanish.
       state.ip = "BR";
       state.acceptLanguage = "es-AR,es;q=0.9,pt;q=0.5";
       expect(await invitation.generateMetadata(params({ code: fund.inviteCode }))).toEqual({
