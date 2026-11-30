@@ -184,6 +184,12 @@ test("a Brazilian group creates a wBRL fund in Portuguese, contributes through R
   expect(await fundV2(fundAddress).read.dollar()).toBe(zeroAddress);
   expect(await fundV2(fundAddress).read.feeBps()).toBe(25);
   expect(await fundV2(fundAddress).read.balanceCap()).toBe(1_500n * U);
+  // Its public page, which the group hasn't turned on, answers with the fund's 404, inside the fund's layout: in
+  // Portuguese, where the site's 404 would read this Argentine page in English for her (f/[address]/not-found.tsx).
+  await open(ana, `${fund}/publico`);
+  await expect(ana.getByRole("heading", { name: "Não encontramos essa página" })).toBeVisible();
+  await expect(ana.locator("body > div[lang]")).toHaveAttribute("lang", "pt-BR");
+  await speaksOnlyPortuguese(ana);
 
   // 3. Ana gets her week's wBRL, what credits R$ 30 whole after the fee, written straight into the token's storage: no
   // pool on the fork holds wBRL to give from. Contribuir has no tabs, since the fund takes no USDT, only Ripio's ramp

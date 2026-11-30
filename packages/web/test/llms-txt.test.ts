@@ -325,6 +325,7 @@ describe("/llms.txt: the site for an agent that reads it (llmstxt.org)", () => {
     }
     const site = section(text, "## On this site");
     expect(site).toContain("Spanish in Argentina and Mexico, Brazilian Portuguese in Brazil");
+    expect(site).toContain("every other page the visitor's, by their IP, if this site offers that country, else Argentina's");
     expect(site).toContain("`lang` cookie (`es`, `pt` or `en`) that the ES · EN or PT · EN switch sets");
     expect(site).toContain("Accept-Language");
     expect(site).not.toContain("Spanish or in English");

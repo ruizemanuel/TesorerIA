@@ -16,7 +16,7 @@ export const getLocale = cache(async (country: CountryCode): Promise<Locale> => 
 
 /**
  * The country of a page outside any fund (spec, 6): the IP's, if this deployment offers it, else Argentina. A fund's
- * pages speak the fund's instead (getFundCountry). Read once per request.
+ * pages speak the fund's instead (getExistingFundCountry), or this one where no fund is. Read once per request.
  */
 export const getPageCountry = cache(async (): Promise<CountryCode> => visitorCountry((await headers()).get(IP_COUNTRY_HEADER)));
 

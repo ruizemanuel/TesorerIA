@@ -54,6 +54,27 @@ describe("a fund's 404 (spec, 6)", () => {
     expect(markup).not.toContain("No encontramos");
   });
 
+  it("speaks neutral Spanish for a wMXN fund, to a visitor from Argentina, as the fund's other pages do", async () => {
+    const db = state.db as Awaited<ReturnType<typeof testDb>>;
+    const ana = await addUser(db, "Ana");
+    const address = randomAccount();
+    await addLiveFund(db, { creatorId: ana.id, address, members: [ana.id], version: 2, currency: COUNTRIES.MX.currency.token });
+    const { markup, lang } = await notFoundAt(address);
+    expect(lang).toBe("es-MX");
+    expect(markup).toContain("Puede que el enlace esté mal o que no seas parte de este fondo.");
+  });
+
+  it("speaks Rioplatense Spanish for a wARS fund, to a visitor from Mexico", async () => {
+    state.ip = "MX";
+    const db = state.db as Awaited<ReturnType<typeof testDb>>;
+    const ana = await addUser(db, "Ana");
+    const address = randomAccount();
+    await addLiveFund(db, { creatorId: ana.id, address, members: [ana.id], version: 2, currency: COUNTRIES.AR.currency.token });
+    const { markup, lang } = await notFoundAt(address);
+    expect(lang).toBe("es-AR");
+    expect(markup).toContain("Puede que el link esté mal o que no seas parte de este fondo.");
+  });
+
   it("speaks neutral Spanish for an address no fund has, to a visitor from Mexico, as the site's 404 does", async () => {
     state.ip = "MX";
     const { markup, lang } = await notFoundAt(randomAccount());
