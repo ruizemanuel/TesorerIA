@@ -298,6 +298,10 @@ describe("in Brazil", () => {
   });
 
   it("reads Brazilian amounts with Brazil's separators and refuses the ambiguous ones", () => {
+    // The inputs Brazil's spec lists (spec of Brazil, 7): bare, with the thousands dot, with cents, copied from the screen.
+    expect(parseMoney("10000", BR_PT)).toBe(10_000n * U);
+    expect(parseMoney("10.000", BR_PT)).toBe(10_000n * U);
+    expect(parseMoney("R$ 10.000", BR_PT)).toBe(10_000n * U);
     expect(parseMoney("10.000,50", BR_PT)).toBe((10_000_50n * U) / 100n);
     expect(parseMoney("1.500", BR_PT)).toBe(1_500n * U);
     expect(parseMoney("R$ 1.500,00", BR_PT)).toBe(1_500n * U);

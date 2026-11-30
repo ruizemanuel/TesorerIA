@@ -173,7 +173,7 @@ describe("the neutral Spanish (spec, 7)", () => {
 describe("the Portuguese (spec, 8)", () => {
   /**
    * Spanish words that Portuguese writes otherwise: their presence means a sentence wasn't translated. "semana" is left
-   * out: Portuguese writes it the same.
+   * out: Portuguese writes it the same, and so are "confirma" and "toca", which Portuguese conjugates the same way.
    */
   const SPANISH_ONLY = new Set([
     "el",
@@ -181,7 +181,14 @@ describe("the Portuguese (spec, 8)", () => {
     "las",
     "del",
     "con",
+    "en",
+    "un",
     "y",
+    "sin",
+    "hasta",
+    "ya",
+    "su",
+    "sus",
     "tú",
     "tu",
     "vos",
@@ -201,15 +208,14 @@ describe("the Portuguese (spec, 8)", () => {
     "puedes",
     "tienes",
     "quieres",
-    "toca",
-    "confirma",
     "miembro",
     "cuota",
     "gasto",
     "dirección",
     "cuenta",
   ]);
-  const words = (said: string[]) => said.flatMap((sentence) => sentence.toLowerCase().match(/\p{L}+/gu) ?? []);
+  /** A sentence's words, a pronoun after a hyphen kept with its verb: "vê-los" and "pagá-las" are no Spanish "los" or "las". */
+  const words = (said: string[]) => said.flatMap((sentence) => sentence.toLowerCase().match(/[\p{L}-]+/gu) ?? []);
   const spanishIn = (said: string[]) => [...new Set(words(said).filter((word) => SPANISH_ONLY.has(word)))];
 
   /**

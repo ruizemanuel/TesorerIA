@@ -27,6 +27,8 @@ describe("countries", () => {
     expect(COUNTRIES.BR.dictionary).toBe("portuguese");
     expect(wordsOf({ locale: "pt", country: COUNTRIES.BR }).bankAccount).toBe("chave Pix");
     expect(wordsOf({ locale: "en", country: COUNTRIES.BR }).timeName).toBe("Brasília time");
+    // Brasília and Buenos Aires are both UTC-3 today, so no clock tells them apart: the zone is pinned by its name.
+    expect(COUNTRIES.BR.timeZone).toBe("America/Sao_Paulo");
   });
 
   it("offers Argentina and Mexico, whose currencies the agent's table offers", () => {

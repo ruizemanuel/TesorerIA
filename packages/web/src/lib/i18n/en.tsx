@@ -268,7 +268,7 @@ export const en: Dictionary = {
     convertedDetail: "I converted them and checked that the price was within 2 % of the dollar's reference price, as my rules say.",
     feePaid: (pesos: string, percent: string) => `I sent ${pesos} of the ${percent} fee to TesorerIA, to cover what the fund's operations cost.`,
     feePaidDetail: (percent: string) => `${percent} of each contribution covers what the fund's operations cost. I collect it and send it once a week.`,
-    // What the group wrote goes in quotes in English: it stays as they wrote it, in Spanish (spec, 9.3).
+    // What the group wrote goes in quotes in English: it stays as they wrote it, in the language they wrote it in (spec, 9.3).
     reimbursed: (amount: string, who: string, expense: string) => `I paid ${who} back ${amount} for “${expense}”.`,
     reimbursedLeftThisWeek: (left: string) => `This week's cap has ${left} left.`,
     reimbursedLeftThatWeek: (left: string) => `That week's cap had ${left} left.`,

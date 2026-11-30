@@ -123,10 +123,11 @@ export const pt: Dictionary = {
     ],
     rules: {
       title: "O que o agente faz por conta própria e o que vai para votação",
-      // The showcase's rules, an Argentine fund on any country's portada: its USDT turn into its own currency, not reais.
+      // The showcase's rules, an Argentine fund on any country's portada: its USDT turn into its own currency, not reais,
+      // and its expense goes in quotes, as its group wrote it.
       alone: (expense: string, cap: ReactNode) => (
         <>
-          Por conta própria, o agente converte os USDT que entram para a moeda do fundo e devolve as despesas com {expense} até {cap} por semana, sempre
+          Por conta própria, o agente converte os USDT que entram para a moeda do fundo e devolve as despesas com “{expense}” até {cap} por semana, sempre
           para um membro.
         </>
       ),

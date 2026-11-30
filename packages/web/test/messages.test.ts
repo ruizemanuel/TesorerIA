@@ -303,6 +303,10 @@ describe("the dictionaries", () => {
     expect(html(en.home.rules.alone("la cancha", money(`ARS${NBSP}60,000`)))).toBe(
       `On its own, the agent converts the USDT that comes in to pesos, and pays back “la cancha” up to <span class="money">ARS${NBSP}60,000</span> a week, always to a member.`,
     );
+    // So it does in Portuguese: the showcase on a page of Brazil is an Argentine fund, whose group wrote in Spanish.
+    expect(html(pt.home.rules.alone("la cancha", money(`ARS${NBSP}60.000`)))).toBe(
+      `Por conta própria, o agente converte os USDT que entram para a moeda do fundo e devolve as despesas com “la cancha” até <span class="money">ARS${NBSP}60.000</span> por semana, sempre para um membro.`,
+    );
     expect(es.home.rules.vote("Fútbol de los jueves", 5, 8)).toBe(
       "Todo lo demás se vota: otro pago, sumar o sacar a alguien, cambiar el tope o el agente, cerrar el fondo. En Fútbol de los jueves hacen falta 5 de 8 votos.",
     );

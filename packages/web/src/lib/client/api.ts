@@ -19,7 +19,7 @@ export type Api = {
 
 /**
  * Our routes, asked from a page of `country` (useApi, in the browser): every ask says it (PAGE_COUNTRY_HEADER), so a
- * route that knows no fund answers in that country's Spanish, an expired session included (spec, 6).
+ * route that knows no fund answers in that country's language, an expired session included (spec, 6).
  */
 export function apiFor(country: CountryCode): Api {
   const page = { [PAGE_COUNTRY_HEADER]: country };
