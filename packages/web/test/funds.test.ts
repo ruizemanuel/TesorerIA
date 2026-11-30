@@ -23,7 +23,7 @@ import { claimCreateFundNonce } from "../src/lib/create-fund-cap";
 import type { Db } from "../src/lib/db/client";
 import { createFundNonces, funds, memberships, operations } from "../src/lib/db/schema";
 import { MAX_PESOS, NBSP, formatMoney } from "../src/lib/format";
-import { countryCodeOf, fundCountryOf } from "../src/lib/fund-country";
+import { countryCodeOf, existingFundCountryOf, fundCountryOf, pathCountryOf } from "../src/lib/fund-country";
 import {
   NEW_FUND_VERSION,
   cancelDeploy,
@@ -289,6 +289,43 @@ describe("a fund's country (spec, 6)", () => {
     expect(await fundCountryOf(db, randomAccount())).toBe("AR");
     await db.update(funds).set({ status: "deploying" }).where(eq(funds.address, mexican));
     expect(await fundCountryOf(db, mexican)).toBe("MX");
+  });
+
+  it("is read once for a fund that exists, and asked again for an address no fund has yet", async () => {
+    const db = await testDb();
+    const ana = await addUser(db, "Ana");
+    const [brazilian, later] = [randomAccount(), randomAccount()];
+    await addLiveFund(db, { creatorId: ana.id, address: brazilian, members: [ana.id], version: 2, currency: COUNTRIES.BR.currency.token });
+    const selects = vi.spyOn(db, "select");
+    expect(await existingFundCountryOf(db, brazilian)).toBe("BR");
+    // A fund's currency never changes: the second read, in any letter case, asks the database nothing.
+    expect(await fundCountryOf(db, brazilian.toLowerCase() as Address)).toBe("BR");
+    expect(selects).toHaveBeenCalledTimes(1);
+    // No fund there yet: not kept, since a draft can be created there later.
+    expect(await existingFundCountryOf(db, later)).toBeUndefined();
+    expect(await fundCountryOf(db, later)).toBe("AR");
+    expect(selects).toHaveBeenCalledTimes(3);
+    await addLiveFund(db, { creatorId: ana.id, address: later, members: [ana.id], version: 2, currency: MXN });
+    expect(await existingFundCountryOf(db, later)).toBe("MX");
+  });
+
+  it("is, for the path of a page, that of the fund or the draft it leads to, and nothing for any other", async () => {
+    const db = await testDb();
+    const ana = await addUser(db, "Ana");
+    const fund = randomAccount();
+    await addLiveFund(db, { creatorId: ana.id, address: fund, members: [ana.id], version: 2, currency: COUNTRIES.BR.currency.token });
+    const draft = await createDraft(db, ana.id, { ...DRAFT, weeklyFee: 30n * WARS, weeklyCap: 180n * WARS }, messagesFor("pt", "BR"));
+    if (!draft.ok) throw new Error(draft.error);
+    expect(await pathCountryOf(db, `/f/${fund}`)).toBe("BR");
+    expect(await pathCountryOf(db, `/f/${fund.toLowerCase()}/movimientos?p=aportar#arriba`)).toBe("BR");
+    expect(await pathCountryOf(db, `/f/borrador/${draft.id}`)).toBe("BR");
+    expect(await pathCountryOf(db, `/f/borrador/${draft.id}?x=1`)).toBe("BR");
+    // An address no fund has, one that isn't an address, a draft that doesn't exist, and pages of no fund.
+    const nowhere = [
+      ...["/", "/crear", `/invitacion/${draft.inviteCode}`],
+      ...[`/f/${randomAccount()}`, "/f/nope", "/f/", "/f/borrador", `/f/borrador/${crypto.randomUUID()}`, "/f/borrador/nope"],
+    ];
+    for (const path of nowhere) expect(await pathCountryOf(db, path), path).toBeUndefined();
   });
 
   it("is Argentina for a currency without a country here", () => {
