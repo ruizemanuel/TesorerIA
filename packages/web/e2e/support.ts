@@ -36,7 +36,7 @@ export const USDT: Address = "0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e";
 export const WARS: Address = "0x0DC4F92879B7670e5f4e4e6e3c801D229129D90D";
 // Mexico's currency, from the agent's CURRENCIES. mexico.spec checks it is the one a Mexican fund the web creates holds.
 export const WMXN: Address = "0x337E7456B420bD3481e7FA61fA9850343d610d34";
-// Brazil's currency, from the agent's CURRENCIES, as the one a Brazilian fund the web creates holds.
+// Brazil's currency, from the agent's CURRENCIES. brazil.spec checks it is the one a Brazilian fund the web creates holds.
 export const WBRL: Address = "0xD76f5Faf6888e24D9F04Bf92a0c8B921FE4390e0";
 
 /**
@@ -108,19 +108,24 @@ export async function give(account: Address, { usdt = 0n, wars = 0n }: { usdt?: 
   await test.stopImpersonatingAccount({ address: POOL });
 }
 
+/** What `account` holds of `token` on the fork, in the token's units. */
+export async function tokenBalanceOf(token: Address, account: Address): Promise<bigint> {
+  return client.readContract({ address: token, abi: erc20Abi, functionName: "balanceOf", args: [account] });
+}
+
 /** The wARS `account` holds on the fork. */
 export async function warsOf(account: Address): Promise<bigint> {
-  return client.readContract({ address: WARS, abi: erc20Abi, functionName: "balanceOf", args: [account] });
+  return tokenBalanceOf(WARS, account);
 }
 
 /** The USDT `account` holds on the fork. */
 export async function usdtOf(account: Address): Promise<bigint> {
-  return client.readContract({ address: USDT, abi: erc20Abi, functionName: "balanceOf", args: [account] });
+  return tokenBalanceOf(USDT, account);
 }
 
 /** The wMXN `account` holds on the fork. */
 export async function wmxnOf(account: Address): Promise<bigint> {
-  return client.readContract({ address: WMXN, abi: erc20Abi, functionName: "balanceOf", args: [account] });
+  return tokenBalanceOf(WMXN, account);
 }
 
 /**
@@ -139,13 +144,13 @@ const BALANCE_MAPPINGS: readonly bigint[] = [...Array.from({ length: 21 }, (_, s
 
 /**
  * Gives `account` exactly `amount` of `token` on the fork by writing its balance into the token's storage, as
- * Foundry's `deal` does: for a token with no pool on the fork for `give` to take it from, as wMXN. It tries each
- * place a balances mapping may be (BALANCE_MAPPINGS) with anvil_setStorageAt, keeps the first one
+ * Foundry's `deal` does: for a token with no pool on the fork for `give` to take it from, as wMXN and wBRL. It tries
+ * each place a balances mapping may be (BALANCE_MAPPINGS) with anvil_setStorageAt, keeps the first one
  * where `balanceOf(account)` then reads `amount`, and puts back what was in each one it tried before. A proxy's storage
  * is the proxy's own, at `token`. The total supply is left as it was.
  */
 export async function setTokenBalance(token: Address, account: Address, amount: bigint): Promise<void> {
-  const balance = () => client.readContract({ address: token, abi: erc20Abi, functionName: "balanceOf", args: [account] });
+  const balance = () => tokenBalanceOf(token, account);
   if ((await balance()) === amount) return;
   const value = numberToHex(amount, { size: 32 });
   for (const mapping of BALANCE_MAPPINGS) {

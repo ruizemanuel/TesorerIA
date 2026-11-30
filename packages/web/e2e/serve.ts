@@ -113,6 +113,9 @@ const next = spawn(process.execPath, [nextBin, "dev", "--port", String(WEB_PORT)
     HEARTBEAT_SECRET,
     // The chat, with the scripted model: the real one is never asked from a test (spec, 11).
     CHAT_MODEL: "mock",
+    // Brazil, which the agent's table doesn't offer yet, on for this fork only (env.ts takes it nowhere else, and never
+    // on Vercel), so brazil.spec can create a Brazilian fund. It goes away when Brazil is turned on in the table.
+    EXTRA_COUNTRIES: "BR",
   },
 });
 children.push(next);
