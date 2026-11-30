@@ -201,8 +201,9 @@ function dayNumber(date: Date, speech: Speech): number {
 /**
  * "Hoy, 10:15", "Ayer, 18:02", "Lunes, 9:00" within the last week, then "12/10" (spec, 9.2); in English "Today, 10:15",
  * "Yesterday, 18:02", "Monday, 9:00", then "Oct 12", since "12/10" reads differently in England and in the US (9.3).
- * Always on a 24-hour clock, in the time of the fund's country (Buenos Aires, Mexico City), and with the hour in two
- * digits where the country's language writes it so ("Segunda-feira, 09:00" in Brazil's Portuguese).
+ * Always on a 24-hour clock, in the time of the fund's country (Buenos Aires, Mexico City, Brasília), with the hour in
+ * one digit ("9:00") but where the country's table says its language writes two (Country.twoDigitHour): Brazil's
+ * Portuguese, "Hoje, 09:05", "Segunda-feira, 09:00".
  */
 export function formatWhen(date: Date, now: Date, speech: Speech): string {
   const days = DAYS[speech.locale];

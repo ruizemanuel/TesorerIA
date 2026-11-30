@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COUNTRIES, type Speech } from "../src/lib/countries";
+import { COUNTRIES, COUNTRY_CODES, type Speech } from "../src/lib/countries";
 import {
   NBSP,
   USDT_UNIT,
@@ -277,6 +277,9 @@ describe("in Mexico", () => {
     const now = new Date("2026-11-19T12:00:00Z");
     expect(formatWhen(at, now, AR_ES)).toBe("Hoy, 1:30");
     expect(formatWhen(at, now, MX_ES)).toBe("Ayer, 22:30");
+    // Mexico writes the hour in one digit, in Spanish and in English, as it always did: only Brazil's Portuguese pads it.
+    expect(formatWhen(new Date("2026-11-16T15:00:00Z"), now, MX_ES)).toBe("Lunes, 9:00"); // 9:00 in Mexico City
+    expect(formatWhen(new Date("2026-11-16T15:00:00Z"), now, MX_EN)).toBe("Monday, 9:00");
   });
 
   it("writes the fee as Intl writes it in Mexico", () => {
@@ -320,6 +323,9 @@ describe("in Brazil", () => {
     expect(formatWhen(new Date("2026-11-19T03:05:00Z"), now, BR_PT)).toBe("Hoje, 00:05");
     expect(formatWhen(new Date("2026-11-16T12:00:00Z"), now, BR_EN)).toBe("Monday, 9:00");
     expect(formatWhen(new Date("2026-11-19T03:05:00Z"), now, BR_EN)).toBe("Today, 0:05");
+    // The one language of the table that pads the hour: every other country and language keeps "9:00".
+    const padded = COUNTRY_CODES.flatMap((code) => (["own", "en"] as const).filter((side) => COUNTRIES[code].twoDigitHour[side]).map((side) => `${code}.${side}`));
+    expect(padded).toEqual(["BR.own"]);
     expect(formatDay(new Date("2026-10-12T15:00:00Z"), BR_PT)).toBe("12/10");
     expect(formatDay(new Date("2026-10-12T15:00:00Z"), BR_EN)).toBe("Oct 12");
   });

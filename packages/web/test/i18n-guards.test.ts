@@ -248,6 +248,12 @@ describe("the Portuguese (spec, 8)", () => {
     expect(bothBranches(pt).filter((sentence) => /[¿¡ñÑ]/.test(sentence))).toEqual([]);
   });
 
+  it("never brings back the calques a native speaker's review took out: aportar, Sacar para reais, devolver a despesa", () => {
+    // Money goes in with "Contribuir", out with "Sacar via Pix", and an expense is reimbursed ("reembolsar"), never given back.
+    const OLD_NAMES = /aport|Sacar para reais|devolver (a|esta|uma) despesa/i;
+    expect(bothBranches(pt).filter((sentence) => OLD_NAMES.test(sentence))).toEqual([]);
+  });
+
   it("keeps jargon out of the Portuguese and of Brazil's English", () => {
     expect(jargonIn(bothBranches(pt))).toEqual([]);
     expect(jargonIn(bothBranches(enReais))).toEqual([]);

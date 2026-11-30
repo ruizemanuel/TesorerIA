@@ -128,7 +128,13 @@ Para pagar a cota: ${LINK}`,
     const names = new Map([...NAMES].map(([member], i) => [member, pt.common.member(i + 1)] as const));
     const publicText = text(facts(), pt, null, names);
     expect(publicText).toContain("Membro 2");
-    expect(publicText).not.toMatch(/Miembro|Para aportar/);
+    expect(publicText).not.toMatch(/Miembro/);
+    // Nor the link line, which the public view has nobody to send to: the dictionary's own words, so a rename can't
+    // make this pass on its own. The same text with a link does have it.
+    const linkLine = pt.summary.toContribute("").trim();
+    expect(linkLine).toBe("Para pagar a cota:");
+    expect(publicText).not.toContain(linkLine);
+    expect(text(facts(), pt, LINK, names)).toContain(linkLine);
   });
 
   it("says a payment that gave a contribution back as one, without its note (spec, 7.3)", () => {
