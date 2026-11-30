@@ -323,8 +323,11 @@ describe("/llms.txt: the site for an agent that reads it (llmstxt.org)", () => {
     ]) {
       expect(text).toContain(`\`https://tesoreria.finance${path}`);
     }
-    expect(text).toContain("the `lang` cookie (`es` or `en`)");
-    expect(text).toContain("Accept-Language");
+    const site = section(text, "## On this site");
+    expect(site).toContain("Spanish in Argentina and Mexico, Brazilian Portuguese in Brazil");
+    expect(site).toContain("`lang` cookie (`es`, `pt` or `en`) that the ES · EN or PT · EN switch sets");
+    expect(site).toContain("Accept-Language");
+    expect(site).not.toContain("Spanish or in English");
   });
 
   it("leaves the public fund out when the site has none", () => {

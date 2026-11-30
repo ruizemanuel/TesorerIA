@@ -212,7 +212,7 @@ ${errorsV2.join("\n")}
 
 ## On this site
 
-Pages answer in Spanish or in English: the \`lang\` cookie (\`es\` or \`en\`) that the ES · EN switch sets, or else the Accept-Language header. A fund's pages, where \`<fund>\` is its address:
+Pages answer in their country's language or in English: Spanish in Argentina and Mexico, Brazilian Portuguese in Brazil. A fund's pages speak its country, and every other page the visitor's, by their IP. The \`lang\` cookie (\`es\`, \`pt\` or \`en\`) that the ES · EN or PT · EN switch sets picks between the two, or else the Accept-Language header. A fund's pages, where \`<fund>\` is its address:
 
 - \`${origin}/f/<fund>/publico\`: its public page, read-only, if its group turned it on
 - \`${origin}/f/<fund>/publico/movimientos\`: all its movements

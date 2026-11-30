@@ -44,11 +44,18 @@ export async function fundCountryOf(db: Db, address: Address): Promise<CountryCo
 }
 
 /**
- * The country of the fund at `address` (fundCountryOf), read once per request, and once per process for a fund that
- * exists (existingFundCountryOf): the fund's layout and its page both need it before anything else, since it decides
- * the page's language (getLocale).
+ * The country of the fund at `address`, or undefined when no fund has it (existingFundCountryOf), read once per request,
+ * and once per process for a fund that exists: the fund's layout and its page both need it before anything else, since
+ * it decides the page's language (getLocale).
  */
-export const getFundCountry = cache(async (address: Address): Promise<CountryCode> => fundCountryOf(await getDb(), address));
+export const getExistingFundCountry = cache(
+  async (address: Address): Promise<CountryCode | undefined> => existingFundCountryOf(await getDb(), address),
+);
+
+/** The country a fund speaks (getExistingFundCountry), Argentina when no fund has that address (fundCountryOf). */
+export async function getFundCountry(address: Address): Promise<CountryCode> {
+  return (await getExistingFundCountry(address)) ?? DEFAULT_COUNTRY;
+}
 
 /** The country of the draft `id`, whatever its status, or undefined without one: a route then speaks the request's. */
 export async function draftCountryOf(db: Db, id: string): Promise<CountryCode | undefined> {
