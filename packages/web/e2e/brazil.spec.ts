@@ -73,7 +73,8 @@ async function heartbeat(page: Page): Promise<void> {
 
 /**
  * `date` on Brasília's clock: its day, as a number to count days by and as Portuguese and English write it, and its
- * time. Portuguese writes the day as Intl writes it for pt-BR, two digits each ("03/11"); English, "Nov 3".
+ * time. Portuguese writes the day as Intl writes it for pt-BR, two digits each ("03/11"), and the hour in two digits
+ * too ("09:05"); English, "Nov 3" and "9:05".
  */
 function onBrasiliaClock(date: Date) {
   const part = (options: Intl.DateTimeFormatOptions) =>
@@ -85,12 +86,12 @@ function onBrasiliaClock(date: Date) {
   return {
     dayNumber: Date.UTC(Number(year), Number(month) - 1, Number(day)) / 86_400_000,
     day: { pt: `${twoDigits(day)}/${twoDigits(month)}`, en: `${monthName} ${Number(day)}` },
-    time: `${Number(hour)}:${minute}`,
+    time: { pt: `${twoDigits(hour)}:${minute}`, en: `${Number(hour)}:${minute}` },
   };
 }
 
 /**
- * When Movimentações says a movement made at `at` happened, on Brasília's clock: "Hoje, 9:05" ("Today, 9:05") on the
+ * When Movimentações says a movement made at `at` happened, on Brasília's clock: "Hoje, 09:05" ("Today, 9:05") on the
  * server's day, "Ontem, 23:58" on the one before, and only its day, "28/11" ("Nov 28"), when the fork's clock is past
  * the server's day, as after fund.spec, which moves the fork a week ahead. Any minute from 2 before `at` to 10 after
  * reads it, for the same reasons as mexico.spec's mexicoCityTime: the web puts a block's time at one block a second back
@@ -104,8 +105,8 @@ function brasiliaTime(at: Date, locale: "pt" | "en"): RegExp {
   const texts = Array.from({ length: 13 }, (_, i) => i - 2).map((minutes) => {
     const clock = onBrasiliaClock(new Date(at.getTime() + minutes * 60_000));
     const daysAgo = today - clock.dayNumber;
-    if (daysAgo === 0) return `${words.today}, ${clock.time}`;
-    if (daysAgo === 1) return `${words.yesterday}, ${clock.time}`;
+    if (daysAgo === 0) return `${words.today}, ${clock.time[locale]}`;
+    if (daysAgo === 1) return `${words.yesterday}, ${clock.time[locale]}`;
     if (daysAgo < 0) return clock.day[locale];
     throw new Error(`A movement made during the test reads as ${daysAgo} days old`);
   });

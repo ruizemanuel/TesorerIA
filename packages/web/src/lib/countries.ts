@@ -52,6 +52,8 @@ export type Country = {
   // From here on, by side (sideOf): `own` in the country's own language, `en` in English.
   /** The tag `Intl` knows each language by in this country. */
   intl: Record<Side, string>;
+  /** Whether each language writes a time's hour with two digits in this country: "09:00" in Brazil's Portuguese, "9:00" elsewhere. */
+  twoDigitHour: Record<Side, boolean>;
   /** The `lang` of a page. */
   htmlLang: Record<Side, string>;
   /** The `og:locale` of a page. */
@@ -89,6 +91,7 @@ export const COUNTRIES: Record<CountryCode, Country> = {
     dictionary: "rioplatense",
     timeZone: "America/Argentina/Buenos_Aires",
     intl: { own: "es-AR", en: "en-US" },
+    twoDigitHour: { own: false, en: false },
     htmlLang: { own: "es-AR", en: "en" },
     ogLocale: { own: "es_AR", en: "en_US" },
     money: {
@@ -110,6 +113,7 @@ export const COUNTRIES: Record<CountryCode, Country> = {
     dictionary: "neutral",
     timeZone: "America/Mexico_City",
     intl: { own: "es-MX", en: "en-US" },
+    twoDigitHour: { own: false, en: false },
     htmlLang: { own: "es-MX", en: "en" },
     ogLocale: { own: "es_MX", en: "en_US" },
     money: {
@@ -131,6 +135,7 @@ export const COUNTRIES: Record<CountryCode, Country> = {
     dictionary: "portuguese",
     timeZone: "America/Sao_Paulo",
     intl: { own: "pt-BR", en: "en-US" },
+    twoDigitHour: { own: true, en: false },
     htmlLang: { own: "pt-BR", en: "en" },
     ogLocale: { own: "pt_BR", en: "en_US" },
     money: {

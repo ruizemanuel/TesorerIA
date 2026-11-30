@@ -184,7 +184,8 @@ describe("TimelineList: when a movement happened, on its fund's clock", () => {
     // Brasília and Buenos Aires keep the same hour, UTC-3, so it's Mexico City's 22:30 of the day before that it isn't.
     const brazilian = rendered(COUNTRIES.BR.currency.token, "pt");
     expect(brazilian).toContain(`Ana aportou R$${NBSP}100.`);
-    expect(brazilian).toContain("Hoje, 1:30");
+    // Brazil's Portuguese writes the hour in two digits; its English, as every English, doesn't.
+    expect(brazilian).toContain("Hoje, 01:30");
     expect(brazilian).not.toMatch(/22:30|Hoy|\bpesos?\b/);
     const english = rendered(COUNTRIES.BR.currency.token, "en");
     expect(english).toContain("Ana contributed BRL");

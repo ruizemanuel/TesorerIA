@@ -315,6 +315,11 @@ describe("in Brazil", () => {
     const now = new Date("2026-11-19T12:00:00Z");
     expect(formatWhen(new Date("2026-11-19T01:30:00Z"), now, BR_PT)).toBe("Ontem, 22:30"); // 22:30 of the 18th in Brasília
     expect(formatWhen(new Date("2026-11-16T15:00:00Z"), now, BR_PT)).toBe("Segunda-feira, 12:00");
+    // Brazil's Portuguese writes the hour in two digits; its English, as every English, and Argentina's Spanish don't.
+    expect(formatWhen(new Date("2026-11-16T12:00:00Z"), now, BR_PT)).toBe("Segunda-feira, 09:00");
+    expect(formatWhen(new Date("2026-11-19T03:05:00Z"), now, BR_PT)).toBe("Hoje, 00:05");
+    expect(formatWhen(new Date("2026-11-16T12:00:00Z"), now, BR_EN)).toBe("Monday, 9:00");
+    expect(formatWhen(new Date("2026-11-19T03:05:00Z"), now, BR_EN)).toBe("Today, 0:05");
     expect(formatDay(new Date("2026-10-12T15:00:00Z"), BR_PT)).toBe("12/10");
     expect(formatDay(new Date("2026-10-12T15:00:00Z"), BR_EN)).toBe("Oct 12");
   });

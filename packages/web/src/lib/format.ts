@@ -201,12 +201,14 @@ function dayNumber(date: Date, speech: Speech): number {
 /**
  * "Hoy, 10:15", "Ayer, 18:02", "Lunes, 9:00" within the last week, then "12/10" (spec, 9.2); in English "Today, 10:15",
  * "Yesterday, 18:02", "Monday, 9:00", then "Oct 12", since "12/10" reads differently in England and in the US (9.3).
- * Always on a 24-hour clock, in the time of the fund's country (Buenos Aires, Mexico City).
+ * Always on a 24-hour clock, in the time of the fund's country (Buenos Aires, Mexico City), and with the hour in two
+ * digits where the country's language writes it so ("Segunda-feira, 09:00" in Brazil's Portuguese).
  */
 export function formatWhen(date: Date, now: Date, speech: Speech): string {
   const days = DAYS[speech.locale];
   const { hour, minute } = parts(date, { hour: "numeric", minute: "2-digit", hourCycle: "h23" }, speech);
-  const time = `${Number(hour)}:${minute}`;
+  const hours = String(Number(hour));
+  const time = `${speech.country.twoDigitHour[sideOf(speech.locale)] ? hours.padStart(2, "0") : hours}:${minute}`;
   const daysAgo = dayNumber(now, speech) - dayNumber(date, speech);
   if (daysAgo === 0) return `${days.today}, ${time}`;
   if (daysAgo === 1) return `${days.yesterday}, ${time}`;
