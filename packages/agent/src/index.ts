@@ -44,6 +44,7 @@ export {
   memberDues,
   paidProposal,
   weekSummary,
+  weeklyPaid,
 } from "./remind";
 export { type AgentContext, type ChainView, type Decision, MIN_GAS_USDT, type WaitCode, handleExpense, runHeartbeat } from "./run";
 export { type AgentSigner, type AgentTransaction, createAgentSigner } from "./signer";

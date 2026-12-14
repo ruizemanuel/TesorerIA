@@ -121,7 +121,15 @@ function positionOf(event: FundEvent): string {
 }
 
 /** A conversion's USDT against what it had been credited, in wARS: positive if it brought less, and whose it was. */
-export type ConversionDifference = { difference: bigint; members: Address[] };
+export type ConversionDifference = {
+  difference: bigint;
+  members: Address[];
+  /**
+   * What fell to each member of `difference`, by checksummed account as it was at that conversion (negative if their USDT
+   * gained): the parts add up to `difference`.
+   */
+  shares: Map<Address, bigint>;
+};
 
 export type ConversionLoss = {
   /** By checksummed member: what converting their USDT lost (positive) or gained (negative) against what it was credited. */
@@ -197,6 +205,7 @@ export function conversionLoss(events: readonly FundEvent[]): ConversionLoss {
         let left = dollarIn;
         let difference = 0n;
         const members: Address[] = [];
+        const shares = new Map<Address, bigint>();
         while (left > 0n && queue.length > 0) {
           const head = queue[0]!;
           const take = head.usdt < left ? head.usdt : left;
@@ -208,10 +217,11 @@ export function conversionLoss(events: readonly FundEvent[]): ConversionLoss {
           if (head.usdt === 0n) queue.shift();
           if (head.member === null) continue;
           byMember.set(head.member, (byMember.get(head.member) ?? 0n) + credited - worth);
+          shares.set(head.member, (shares.get(head.member) ?? 0n) + credited - worth);
           difference += credited - worth;
           if (!members.includes(head.member)) members.push(head.member);
         }
-        if (members.length > 0) byConversion.set(positionOf(event), { difference, members });
+        if (members.length > 0) byConversion.set(positionOf(event), { difference, members, shares });
         break;
       }
     }
@@ -294,6 +304,74 @@ export function dollarContributions(events: readonly FundEvent[], fund: FundSnap
     for (const { position, left } of queues.get(getAddress(member)) ?? []) add(position, lessFee(fund, (value * left) / pending));
   }
   return counted;
+}
+
+/**
+ * What each member put in, week by week (weekly-dues design): by checksummed account and by the contract's week (`weekOf`
+ * gives the week an event happened in), the change in what they put in, in the fund's currency. A week can come out
+ * negative, when more went out of it than came in. It is what memberDues spreads over the weeks, rule by rule:
+ * - a Contribution counts what it credited and, in version 2, what its dollars count on top (dollarContributions: what
+ *   their conversion credited or, still pending, their TWAP value net of the fee), in the week it was sent;
+ * - in version 1, a Payment of a proposal in `giveBacks` takes its amount off the week it was paid, and a Conversion takes
+ *   off each member's part of its difference (conversionLoss), or adds it when it gained, in the week it converted;
+ * - in version 2, a ContributionGivenBack takes its amount off the week it was given back (version 2's conversions credit
+ *   what they got: they have nothing to take off);
+ * - a replacement moves the weeks to the new account, and a removal drops them, as the contract does with contributions.
+ * `events` go from the fund's creation up to `fund`'s block.
+ */
+export function weeklyPaid({
+  fund,
+  events,
+  weekOf,
+  giveBacks = new Set(),
+}: {
+  fund: FundSnapshot;
+  events: readonly FundEvent[];
+  weekOf: (event: FundEvent) => bigint;
+  giveBacks?: ReadonlySet<bigint>;
+}): Map<Address, Map<bigint, bigint>> {
+  const paid = new Map<Address, Map<bigint, bigint>>();
+  const add = (member: Address, week: bigint, amount: bigint) => {
+    const weeks = paid.get(member) ?? new Map<bigint, bigint>();
+    weeks.set(week, (weeks.get(week) ?? 0n) + amount);
+    paid.set(member, weeks);
+  };
+  const dollars = dollarContributions(events, fund);
+  const { byConversion } = conversionLoss(events);
+  for (const event of events) {
+    switch (event.eventName) {
+      case "Contribution":
+        add(getAddress(event.args.member), weekOf(event), event.args.credited + (dollars.get(positionOf(event)) ?? 0n));
+        break;
+      case "Payment": {
+        // Only version 1 pays a give-back as a Payment: version 2 has its own event.
+        const id = paidProposal(events, event);
+        if (fund.version === 1 && id !== undefined && giveBacks.has(id)) add(getAddress(event.args.member), weekOf(event), -event.args.amount);
+        break;
+      }
+      case "ContributionGivenBack":
+        add(getAddress(event.args.member), weekOf(event), -event.args.amount);
+        break;
+      case "Conversion": {
+        // FundV2's names its member and credits what it got: nothing to take off. Only Fund's has a difference to share out.
+        if ("member" in event.args) break;
+        const shares = byConversion.get(positionOf(event))?.shares;
+        if (shares !== undefined) for (const [member, share] of shares) add(member, weekOf(event), -share);
+        break;
+      }
+      case "MemberReplaced": {
+        const old = getAddress(event.args.oldMember);
+        const weeks = paid.get(old);
+        paid.delete(old);
+        if (weeks !== undefined) paid.set(getAddress(event.args.newMember), weeks);
+        break;
+      }
+      case "MemberRemoved":
+        paid.delete(getAddress(event.args.member));
+        break;
+    }
+  }
+  return paid;
 }
 
 /** A member's part if the fund closed now. */

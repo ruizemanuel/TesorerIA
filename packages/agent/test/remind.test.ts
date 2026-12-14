@@ -2,7 +2,7 @@ import { type Address, type Hash, getAddress, pad, toHex } from "viem";
 import { describe, expect, it } from "vitest";
 import { USDT, WARS } from "../src/chain";
 import type { FundEvent } from "../src/events";
-import { closeShares, conversionLoss, dollarContributions, givenBack, joinWeeks, memberDues, weekSummary } from "../src/remind";
+import { closeShares, conversionLoss, dollarContributions, givenBack, joinWeeks, memberDues, weekSummary, weeklyPaid } from "../src/remind";
 import {
   BLOCK,
   MEMBERS,
@@ -248,7 +248,23 @@ describe("conversionLoss (conversion-loss design)", () => {
     const conv = conversion(6n * U, 9_997n * W, BLOCK - 90n, 31);
     const loss = conversionLoss([paidUsdt(ANA, 6n * U, 10_000n * W, BLOCK - 100n, 30), conv]);
     expect(loss.byMember).toEqual(new Map([[ANA, 3n * W]]));
-    expect(loss.byConversion.get(key(conv))).toEqual({ difference: 3n * W, members: [ANA] });
+    expect(loss.byConversion.get(key(conv))).toEqual({ difference: 3n * W, members: [ANA], shares: new Map([[ANA, 3n * W]]) });
+  });
+
+  it("says each member's part of a conversion's difference", () => {
+    // 12 USDT brought 19.950, 9.975 for each 6: Ana's were credited at 10.000, so she covers 25; Carla's at 9.900, so a gain
+    // of 75 is hers, a negative part.
+    const conv = conversion(12n * U, 19_950n * W, BLOCK - 90n, 32);
+    const { byConversion } = conversionLoss([paidUsdt(ANA, 6n * U, 10_000n * W, BLOCK - 100n, 30), paidUsdt(CARLA, 6n * U, 9_900n * W, BLOCK - 95n, 31), conv]);
+    const found = byConversion.get(key(conv));
+    expect(found?.shares).toEqual(
+      new Map([
+        [ANA, 25n * W],
+        [CARLA, -75n * W],
+      ]),
+    );
+    expect(found?.difference).toBe(-50n * W);
+    expect([...(found?.shares.values() ?? [])].reduce((sum, part) => sum + part, 0n)).toBe(found?.difference);
   });
 
   it("values each USDT of a batch at the same price, whatever it was credited at", () => {
@@ -260,7 +276,14 @@ describe("conversionLoss (conversion-loss design)", () => {
         [BETO, 60n * W],
       ]),
     );
-    expect(loss.byConversion.get(key(conv))).toEqual({ difference: 60n * W, members: [ANA, BETO] });
+    expect(loss.byConversion.get(key(conv))).toEqual({
+      difference: 60n * W,
+      members: [ANA, BETO],
+      shares: new Map([
+        [ANA, 0n],
+        [BETO, 60n * W],
+      ]),
+    });
   });
 
   it("follows a contribution converted in two parts, and gives back a gain", () => {
@@ -276,7 +299,7 @@ describe("conversionLoss (conversion-loss design)", () => {
     const conv = conversion(9n * U, 14_400n * W, BLOCK - 90n, 31);
     const loss = conversionLoss([paidUsdt(ANA, 6n * U, 10_000n * W, BLOCK - 100n, 30), conv]);
     expect(loss.byMember).toEqual(new Map([[ANA, 400n * W]]));
-    expect(loss.byConversion.get(key(conv))).toEqual({ difference: 400n * W, members: [ANA] });
+    expect(loss.byConversion.get(key(conv))).toEqual({ difference: 400n * W, members: [ANA], shares: new Map([[ANA, 400n * W]]) });
   });
 
   it("leaves out wARS contributions and USDT not converted yet", () => {
@@ -317,7 +340,7 @@ describe("conversionLoss (conversion-loss design)", () => {
       conv,
     ]);
     expect(loss.byMember).toEqual(new Map([[BETO, 15n * W]]));
-    expect(loss.byConversion.get(key(conv))).toEqual({ difference: 15n * W, members: [BETO] });
+    expect(loss.byConversion.get(key(conv))).toEqual({ difference: 15n * W, members: [BETO], shares: new Map([[BETO, 15n * W]]) });
   });
 
   it("takes out exactly what a member who leaves took, with uneven amounts waiting, so no speck is left to a later conversion", () => {
@@ -334,7 +357,7 @@ describe("conversionLoss (conversion-loss design)", () => {
       later,
     ]);
     expect(loss.byConversion.get(key(all))?.members).toEqual([BETO, CARLA]);
-    expect(loss.byConversion.get(key(later))).toEqual({ difference: 6n * W, members: [DIEGO] });
+    expect(loss.byConversion.get(key(later))).toEqual({ difference: 6n * W, members: [DIEGO], shares: new Map([[DIEGO, 6n * W]]) });
   });
 });
 
@@ -365,31 +388,165 @@ describe("closeShares", () => {
   });
 });
 
-describe("weekSummary: the photo of a week that closed (spec, 9.4)", () => {
-  const WEEK = 604_800n;
-  /** fundSnapshot() is read at BLOCK, the last block of its week 2: with one block a second, this is the first. */
-  const FIRST = BLOCK - WEEK + 1n;
-  const weekOf = (event: FundEvent) => (event.blockNumber >= FIRST ? 2n : event.blockNumber >= FIRST - WEEK ? 1n : 0n);
-  const at = (block: bigint, tx: number, logIndex = 0) => ({ blockNumber: block, transactionHash: pad(toHex(tx), { size: 32 }) as Hash, logIndex });
-  const contribution = (member: Address, credited: bigint, block: bigint, tx: number): FundEvent => ({
-    eventName: "Contribution",
-    args: { member, token: OUTSIDER, amount: credited, credited: credited },
-    ...at(block, tx),
+/** The weeks the weekly summaries and weeklyPaid tests tell events by. */
+const WEEK = 604_800n;
+/** fundSnapshot() is read at BLOCK, the last block of its week 2: with one block a second, this is the first. */
+const FIRST = BLOCK - WEEK + 1n;
+const weekOf = (event: FundEvent) => (event.blockNumber >= FIRST ? 2n : event.blockNumber >= FIRST - WEEK ? 1n : 0n);
+const at = (block: bigint, tx: number, logIndex = 0) => ({ blockNumber: block, transactionHash: pad(toHex(tx), { size: 32 }) as Hash, logIndex });
+const contribution = (member: Address, credited: bigint, block: bigint, tx: number): FundEvent => ({
+  eventName: "Contribution",
+  args: { member, token: OUTSIDER, amount: credited, credited: credited },
+  ...at(block, tx),
+});
+const payment = (member: Address, amount: bigint, block: bigint, tx: number, logIndex: number): FundEvent => ({
+  eventName: "Payment",
+  args: { member, amount },
+  ...at(block, tx, logIndex),
+});
+const executed = (id: bigint, block: bigint, tx: number, logIndex: number): FundEvent => ({
+  eventName: "ProposalExecuted",
+  args: { id },
+  ...at(block, tx, logIndex),
+});
+
+describe("weeklyPaid: what each member put in, week by week (weekly-dues design)", () => {
+  const W = WARS_UNIT;
+  const U = USDT_UNIT;
+  /** Units of a thousandth of a wARS, for the fee's decimals. */
+  const mW = W / 1_000n;
+  /** A block `weekOf` puts in `week`. */
+  const inWeek = (week: bigint, offset = 10n) => FIRST + (week - 2n) * WEEK + offset;
+  const paid = (events: FundEvent[], fund = fundSnapshot(), giveBacks?: ReadonlySet<bigint>) =>
+    weeklyPaid({ fund, events, weekOf, ...(giveBacks === undefined ? {} : { giveBacks }) });
+
+  it("counts each contribution in the week it was sent, by what it credited", () => {
+    const weeks = paid([
+      contribution(ANA, 10_000n * W, inWeek(0n), 10),
+      contribution(BETO, 10_000n * W, inWeek(1n), 11),
+      contribution(ANA, 5_000n * W, inWeek(2n), 12),
+    ]);
+    expect(weeks).toEqual(
+      new Map([
+        [
+          ANA,
+          new Map([
+            [0n, 10_000n * W],
+            [2n, 5_000n * W],
+          ]),
+        ],
+        [BETO, new Map([[1n, 10_000n * W]])],
+      ]),
+    );
+    expect(weeks.has(CARLA)).toBe(false);
   });
+
+  it("takes a v1 give-back off the week it was paid, and a conversion's loss off the week it converted", () => {
+    // Carla's USDT were credited 10.000 in week 1, and converting them in week 2 brought 9.940: 60 lost. That week she was
+    // also given 3.000 back, by proposal 4.
+    const events: FundEvent[] = [
+      { eventName: "Contribution", args: { member: CARLA, token: USDT, amount: 6n * U, credited: 10_000n * W }, ...at(inWeek(1n), 40) },
+      { eventName: "Conversion", args: { dollarIn: 6n * U, currencyOut: 9_940n * W }, ...at(inWeek(2n), 41) },
+      payment(CARLA, 3_000n * W, inWeek(2n, 20n), 42, 0),
+      executed(4n, inWeek(2n, 20n), 42, 1),
+    ];
+    expect(paid(events, fundSnapshot(), new Set([4n]))).toEqual(
+      new Map([
+        [
+          CARLA,
+          new Map([
+            [1n, 10_000n * W],
+            [2n, -3_060n * W],
+          ]),
+        ],
+      ]),
+    );
+    // With no proposal marked, a payment is a payment: only the conversion's loss comes off.
+    expect(paid(events).get(CARLA)).toEqual(
+      new Map([
+        [1n, 10_000n * W],
+        [2n, -60n * W],
+      ]),
+    );
+  });
+
+  it("puts a conversion's gain in the week it converted, as what the member put in", () => {
+    const events: FundEvent[] = [
+      { eventName: "Contribution", args: { member: CARLA, token: USDT, amount: 6n * U, credited: 10_000n * W }, ...at(inWeek(0n), 40) },
+      { eventName: "Conversion", args: { dollarIn: 6n * U, currencyOut: 10_030n * W }, ...at(inWeek(1n), 41) },
+    ];
+    expect(paid(events).get(CARLA)).toEqual(
+      new Map([
+        [0n, 10_000n * W],
+        [1n, 30n * W],
+      ]),
+    );
+  });
+
+  it("counts a v2 dollar contribution in the week it was sent, at what its conversion credited or, still pending, at its TWAP value net of the fee", () => {
+    // Ana's 6 USDT of week 1 are converted in week 2, credited 9.975 once the fee was set aside. Beto's 6 USDT of week 2 are
+    // still pending, worth 10.020 at the TWAP: 9.994,95 net of the fee.
+    const fund = fundSnapshotWithPending([0n, 6n * U, 0n], { pendingValue: [0n, 10_020n * W, 0n] });
+    const weeks = paid(
+      [dollarIn(ANA, 6n * U, inWeek(1n), 50), dollarIn(BETO, 6n * U, inWeek(2n), 51), convertedFor(ANA, 6n * U, 10_000n * W, 9_975n * W, inWeek(2n, 20n), 52)],
+      fund,
+    );
+    expect(weeks).toEqual(
+      new Map([
+        [ANA, new Map([[1n, 9_975n * W]])],
+        [BETO, new Map([[2n, 9_994_950n * mW]])],
+      ]),
+    );
+  });
+
+  it("takes a v2 contribution given back off the week it was given back", () => {
+    const events: FundEvent[] = [
+      contribution(CARLA, 10_000n * W, inWeek(1n), 60),
+      { eventName: "ContributionGivenBack", args: { member: CARLA, amount: 2_000n * W }, ...at(inWeek(2n), 61) },
+    ];
+    expect(paid(events, fundSnapshotV2()).get(CARLA)).toEqual(
+      new Map([
+        [1n, 10_000n * W],
+        [2n, -2_000n * W],
+      ]),
+    );
+  });
+
+  it("never takes a v2 payment off, whatever giveBacks says: a v2 give-back is its own event", () => {
+    const events = [contribution(CARLA, 10_000n * W, inWeek(1n), 60), payment(CARLA, 3_000n * W, inWeek(2n), 62, 0), executed(5n, inWeek(2n), 62, 1)];
+    expect(paid(events, fundSnapshotV2(), new Set([5n])).get(CARLA)).toEqual(new Map([[1n, 10_000n * W]]));
+  });
+
+  it("moves a member's weeks to their new account, and drops a member who leaves", () => {
+    const removed: FundEvent = { eventName: "MemberRemoved", args: { member: BETO, currencyReturned: 0n, dollarReturned: 0n }, ...at(inWeek(2n), 74) };
+    const weeks = paid([
+      contribution(ANA, 10_000n * W, inWeek(0n), 70),
+      contribution(BETO, 10_000n * W, inWeek(1n), 71),
+      contribution(ANA, 5_000n * W, inWeek(1n, 20n), 72),
+      memberReplaced(ANA, OUTSIDER, inWeek(1n, 30n), 73),
+      removed,
+      contribution(OUTSIDER, 2_000n * W, inWeek(2n, 20n), 75),
+    ]);
+    expect(weeks).toEqual(
+      new Map([
+        [
+          OUTSIDER,
+          new Map([
+            [0n, 10_000n * W],
+            [1n, 5_000n * W],
+            [2n, 2_000n * W],
+          ]),
+        ],
+      ]),
+    );
+  });
+});
+
+describe("weekSummary: the photo of a week that closed (spec, 9.4)", () => {
   const proposal = (id: bigint, a: Address, amount: bigint, note: string, block: bigint, tx: number, action = 0): FundEvent => ({
     eventName: "ProposalCreated",
     args: { id, action, a, b: OUTSIDER, amount, proposer: ANA, note },
     ...at(block, tx),
-  });
-  const payment = (member: Address, amount: bigint, block: bigint, tx: number, logIndex: number): FundEvent => ({
-    eventName: "Payment",
-    args: { member, amount },
-    ...at(block, tx, logIndex),
-  });
-  const executed = (id: bigint, block: bigint, tx: number, logIndex: number): FundEvent => ({
-    eventName: "ProposalExecuted",
-    args: { id },
-    ...at(block, tx, logIndex),
   });
   const summary = (fund = fundSnapshot(), events: FundEvent[] = []) =>
     weekSummary({ fund, balance: 85_000n * WARS_UNIT, weeklyFee: FEE, events, first: FIRST, weekOf });

@@ -599,7 +599,11 @@ describe("buildTimeline in English", () => {
 describe("buildTimeline: what a conversion got under or over its USDT's credit (conversion-loss design)", () => {
   const conv = event("Conversion", { dollarIn: 10n * USDT_UNIT, currencyOut: 16_050n * WARS }, BLOCK - 500n);
   const key = `${conv.transactionHash}:${conv.logIndex}`;
-  const said = (difference: bigint, members: Address[], m = es) => timeline({ events: [conv], conversions: new Map([[key, { difference, members }]]), m })[0]?.text;
+  const said = (difference: bigint, members: Address[], m = es) => {
+    // The timeline reads `difference` and `members` only: the parts are an even split.
+    const shares = new Map<Address, bigint>(members.map((member): [Address, bigint] => [member, difference / BigInt(members.length)]));
+    return timeline({ events: [conv], conversions: new Map([[key, { difference, members, shares }]]), m })[0]?.text;
+  };
   const ars = (text: string) => text.replaceAll("ARS ", `ARS${NBSP}`).replaceAll(" USDT", `${NBSP}USDT`);
   const LOST = 195n * 10n ** 16n;
   const GAINED = -441n * 10n ** 16n;
@@ -685,7 +689,7 @@ describe("buildTimeline: a version 2 fund", () => {
     expect(v2({ events: [conversion], m: en })[0]?.text).toBe(ars("I converted Ana's 6.3 USDT to ARS 8,012.34."));
     // Never the v1 sentences of what a conversion got under or over its credit: v2 credits what the conversion got.
     const key = `${conversion.transactionHash}:${conversion.logIndex}`;
-    const loss = new Map([[key, { difference: 195n * 10n ** 16n, members: [ANA] }]]);
+    const loss = new Map([[key, { difference: 195n * 10n ** 16n, members: [ANA], shares: new Map([[ANA, 195n * 10n ** 16n]]) }]]);
     expect(v2({ events: [conversion], conversions: loss })[0]?.text).toBe($("Pasé a pesos los 6,3 USDT de Ana: $ 8.012,34."));
   });
 
