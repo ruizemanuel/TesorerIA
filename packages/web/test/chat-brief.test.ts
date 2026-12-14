@@ -372,3 +372,31 @@ describe("fundBrief of a Brazilian fund (spec, 12)", () => {
     expect(fundBrief(screenIn(english), "Ana", NOW, english)).toContain(`BRL${NBSP}80,000`);
   });
 });
+
+describe("fundBrief of a Colombian fund (spec, 9)", () => {
+  const co = messagesFor("es", "CO");
+
+  it("tells the model the fund's own time in Colombia", () => {
+    const brief = fundBrief(screenIn(co), "Ana", new Date("2026-11-19T15:00:00Z"), co);
+    expect(brief).toContain("hora de Colombia");
+    expect(brief).toContain("10:00"); // 15:00 UTC is 10:00 in Bogotá, which has no daylight saving time
+    expect(brief.split("\n")[1]).toBe("Ahora es jueves, 19 de noviembre de 2026, 10:00, hora de Colombia. El fondo va en su semana 3.");
+  });
+
+  it("tells it in English, with Colombia's clock too", () => {
+    const m = messagesFor("en", "CO");
+    const brief = fundBrief(screenIn(m), "Ana", new Date("2026-11-19T15:00:00Z"), m);
+    expect(brief).toContain("Colombia time");
+    expect(brief).toContain("10:00");
+  });
+
+  it("writes the amounts as a Colombian screen does, in pesos with a dot for the thousands and never in dollars or reais", () => {
+    const brief = fundBrief(screenIn(co), "Ana", NOW, co);
+    expect(brief).toContain(`Saldo: $${NBSP}80.000.`);
+    expect(brief).toContain(`2. Beto: debe en total $${NBSP}10.000.`);
+    expect(brief).not.toMatch(/\$\d/); // a dollar sign is always followed by the no-break space
+    expect(brief).not.toContain("ARS");
+    const english = messagesFor("en", "CO");
+    expect(fundBrief(screenIn(english), "Ana", NOW, english)).toContain(`COP${NBSP}80,000`);
+  });
+});

@@ -184,6 +184,25 @@ describe("badCardHint: what the model reads when its card was wrong (spec, 12)",
       expect(right.parts.at(-1), amount).toMatchObject({ type: "tool-proposeExpense", state: "input-available" });
     }
   });
+
+  it("asks a Colombian fund's model for pesos, in the formats of its Spanish and its English", () => {
+    expect(badCardHint(COUNTRIES.CO)).toContain("in pesos");
+    expect(badCardHint(COUNTRIES.CO)).toContain("45.000,50 in Spanish");
+    expect(badCardHint(COUNTRIES.CO)).toBe(
+      "Invalid input: write the amount in pesos, like 45.000 or 45.000,50 in Spanish, 45,000 or 45,000.50 in English, above zero, and a note of up to 140 characters.",
+    );
+    expect(badCardHint(COUNTRIES.CO)).not.toContain("reais");
+  });
+
+  it("goes to a Colombian fund's card the model couldn't write as an amount, and takes it in either of its languages' way", async () => {
+    const co = messagesFor("es", "CO");
+    const wrong = await answerAs(proposes("mucho"), [user("Pagué mucho en pelotas")], co);
+    expect(wrong.parts.at(-1)).toMatchObject({ state: "output-error", errorText: badCardHint(COUNTRIES.CO) });
+    for (const amount of ["5.000", "5,000", "$ 5.000"]) {
+      const right = await answerAs(proposes(amount), [user("Pagué $ 5.000 de pelotas")], co);
+      expect(right.parts.at(-1), amount).toMatchObject({ type: "tool-proposeExpense", state: "input-available" });
+    }
+  });
 });
 
 describe("scriptedModel: the e2e's model, in the fund's country", () => {
@@ -207,5 +226,14 @@ describe("scriptedModel: the e2e's model, in the fund's country", () => {
     const card = answer.parts.find((part) => part.type === "tool-proposeExpense");
     expect(card).toMatchObject({ state: "input-available", input: { kind: "other", amount: "5.000" } });
     if (card?.type === "tool-proposeExpense" && card.state === "input-available") expect(proposalPreview(card.input, rules, br).amount).toBe(5_000n * WARS);
+  });
+
+  it("proposes 5.000 of new balls to a Colombian fund, asked in Spanish, as its own card reads it", async () => {
+    const rules = { agreedExpense: "la cancha", leftThisWeek: 0n, votesRequired: 2, members: 3 };
+    const co = messagesFor("es", "CO");
+    const answer = await answerAs(scriptedModel(co.country), [user("Pagué $ 5.000 de pelotas nuevas")], co);
+    const card = answer.parts.find((part) => part.type === "tool-proposeExpense");
+    expect(card).toMatchObject({ state: "input-available", input: { kind: "other", amount: "5.000" } });
+    if (card?.type === "tool-proposeExpense" && card.state === "input-available") expect(proposalPreview(card.input, rules, co).amount).toBe(5_000n * WARS);
   });
 });

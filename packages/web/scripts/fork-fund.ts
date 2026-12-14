@@ -1,16 +1,16 @@
-// The fund chat-check.ts --fork asks about: a Mexican one, in wMXN, or a Brazilian one, in wBRL, created on this
-// machine's anvil fork of Celo and kept in an in-memory database. There's no real fund in Mexican pesos or in reais to
-// read yet, though both countries are offered.
+// The fund chat-check.ts --fork asks about: a Mexican one, in wMXN, a Brazilian one, in wBRL, or a Colombian one, in
+// wCOP, created on this machine's anvil fork of Celo and kept in an in-memory database. There's no real fund in Mexican
+// pesos, in reais or in Colombian pesos to read yet: Mexico and Brazil are offered, and Colombia is not yet.
 // It goes the web's own way wherever the web has one: the draft, the joins, the createFund call and its confirmation
 // are funds.ts's, at the country's defaults (countries.ts), so the fund has exactly the terms a draft of its country
-// gets, in its language. The rest is the fork's, as in the e2e (e2e/support.ts): the members' wMXN or wBRL is written
-// into the token's storage, and every transaction is an eth_sendTransaction from an account anvil impersonates.
+// gets, in its language. The rest is the fork's, as in the e2e (e2e/support.ts): the members' wMXN, wBRL or wCOP is
+// written into the token's storage, and every transaction is an eth_sendTransaction from an account anvil impersonates.
 // Nothing here holds a key or signs, so none of it could reach Celo itself: only an anvil takes such a transaction.
 import { randomBytes } from "node:crypto";
 import { FEE_BPS, FUND_FACTORY_V2, fundV2Abi } from "@tesoreria/agent";
 import { type Address, BaseError, createPublicClient, encodeFunctionData, erc20Abi, getAddress, http, keccak256, toHex, zeroAddress } from "viem";
 import { celo } from "viem/chains";
-import { FORK_PORT, FORK_RPC, WBRL, WMXN, asAccount, setTokenBalance } from "../e2e/support";
+import { FORK_PORT, FORK_RPC, WBRL, WCOP, WMXN, asAccount, setTokenBalance } from "../e2e/support";
 import { celoClient } from "../src/lib/chain";
 import { withFee } from "../src/lib/contribute";
 import { COUNTRIES } from "../src/lib/countries";
@@ -31,15 +31,15 @@ export class ForkError extends Error {
 const UNIT = 10n ** 18n;
 
 /** The countries a fork fund can be of: those with a currency whose token the fork can fill (e2e/support.ts). */
-export type ForkCountry = "MX" | "BR";
+export type ForkCountry = "MX" | "BR" | "CO";
 
 /**
  * What a country's fork fund has that its table (countries.ts) doesn't: the token the fork fills, the three people
  * (the first asks), and the group's fund in the country's own language. The fund goes at the country's defaults, and
  * the amounts keep the same proportions of its weekly cap: Mexico's members put in $100 a week and the agent pays back
- * up to $600; Brazil's, R$ 30 and R$ 180. `reimbursed` is what the agent paid the second back of the agreed expense
- * (a fifth of the cap: $480 or R$ 144 are left); `proposed`, the payment to the third that it proposed for another
- * expense, which nobody has voted yet.
+ * up to $600; Brazil's, R$ 30 and R$ 180; Colombia's, $ 20.000 and $ 120.000. `reimbursed` is what the agent paid the
+ * second back of the agreed expense (a fifth of the cap: $480, R$ 144 or $ 96.000 are left); `proposed`, the payment to
+ * the third that it proposed for another expense, which nobody has voted yet.
  */
 const FORKS: Record<
   ForkCountry,
@@ -67,6 +67,14 @@ const FORKS: Record<
     agreedExpense: "a quadra",
     reimbursed: 36n * UNIT,
     proposed: { amount: 24n * UNIT, note: "água para o jogo" },
+  },
+  CO: {
+    token: WCOP,
+    people: ["Ana", "Beto", "Camilo"],
+    name: "Fútbol de los jueves",
+    agreedExpense: "la cancha",
+    reimbursed: 24_000n * UNIT,
+    proposed: { amount: 16_000n * UNIT, note: "agua para el partido" },
   },
 };
 
@@ -118,12 +126,12 @@ function passed<T>(result: FundsResult<T>, step: string): T {
 const anyone = (): Address => getAddress(toHex(randomBytes(20)));
 
 /**
- * Creates the fund of `country`, Mexican or Brazilian, on the fork and keeps it in the database, and returns it with
- * its first member, Ana, who asks; before anything else reads the settings, since it fills some in (checkLocalFork).
- * Three members (Ana, Beto and a third, joined in that order: Caro in Mexico, Caio in Brazil), 2 votes and a fresh
- * agent. Ana and Beto paid this week's dues, whole after the fee, so the third owes theirs. The agent paid Beto back
- * part of the agreed expense and proposed paying the third for the water, which nobody has voted yet; the reimbursement
- * is the last movement. The amounts are in FORKS.
+ * Creates the fund of `country`, Mexican, Brazilian or Colombian, on the fork and keeps it in the database, and returns
+ * it with its first member, Ana, who asks; before anything else reads the settings, since it fills some in
+ * (checkLocalFork). Three members (Ana, Beto and a third, joined in that order: Caro in Mexico, Caio in Brazil, Camilo
+ * in Colombia), 2 votes and a fresh agent. Ana and Beto paid this week's dues, whole after the fee, so the third owes
+ * theirs. The agent paid Beto back part of the agreed expense and proposed paying the third for the water, which nobody
+ * has voted yet; the reimbursement is the last movement. The amounts are in FORKS.
  */
 export async function forkFund(country: ForkCountry): Promise<{ address: Address; viewer: CurrentUser }> {
   await checkLocalFork();
@@ -152,7 +160,7 @@ export async function forkFund(country: ForkCountry): Promise<{ address: Address
     "The fund's confirmation",
   );
 
-  // Ana and Beto contribute this week's fee, whole after the fund's (withFee), from the wMXN or wBRL the fork gives them.
+  // Ana and Beto contribute this week's fee, whole after the fund's (withFee), from the wMXN, wBRL or wCOP the fork gives them.
   const contribution = withFee(defaults.weeklyFee, FEE_BPS);
   for (const member of [ana, beto]) {
     await setTokenBalance(token, member.account, contribution);

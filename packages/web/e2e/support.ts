@@ -38,6 +38,8 @@ export const WARS: Address = "0x0DC4F92879B7670e5f4e4e6e3c801D229129D90D";
 export const WMXN: Address = "0x337E7456B420bD3481e7FA61fA9850343d610d34";
 // Brazil's currency, from the agent's CURRENCIES. brazil.spec checks it is the one a Brazilian fund the web creates holds.
 export const WBRL: Address = "0xD76f5Faf6888e24D9F04Bf92a0c8B921FE4390e0";
+// Colombia's currency, from the agent's CURRENCIES. The fork fund of chat-check (scripts/fork-fund.ts) holds it.
+export const WCOP: Address = "0x8a1D45e102e886510e891d2Ec656a708991e2D76";
 
 /**
  * The heartbeat's secret on the fork: serve.ts gives it to the web, and the test calls the heartbeat with it. Only
@@ -144,7 +146,7 @@ const BALANCE_MAPPINGS: readonly bigint[] = [...Array.from({ length: 21 }, (_, s
 
 /**
  * Gives `account` exactly `amount` of `token` on the fork by writing its balance into the token's storage, as
- * Foundry's `deal` does: for a token with no pool on the fork for `give` to take it from, as wMXN and wBRL. It tries
+ * Foundry's `deal` does: for a token with no pool on the fork for `give` to take it from, as wMXN, wBRL and wCOP. It tries
  * each place a balances mapping may be (BALANCE_MAPPINGS) with anvil_setStorageAt, keeps the first one
  * where `balanceOf(account)` then reads `amount`, and puts back what was in each one it tried before. A proxy's storage
  * is the proxy's own, at `token`. The total supply is left as it was.

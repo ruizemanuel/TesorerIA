@@ -86,6 +86,19 @@ describe("proposalPreview: what the card says before it's confirmed (spec, 9.2)"
       `Se couber no que resta do limite da semana (R$${NBSP}15.000), eu reembolso na hora. Se não, vai para votação.`,
     );
   });
+
+  it("reads the model's Colombian amount on the card, in either language's way, and says the card in neutral Spanish", () => {
+    const co = messagesFor("es", "CO");
+    expect(proposalPreview({ kind: "other", amount: "90.000", note: "Pelotas" }, rules, co).amount).toBe(90_000n * WARS);
+    expect(proposalPreview({ kind: "other", amount: "90.000,50", note: "Pelotas" }, rules, co).amount).toBe(90_000n * WARS + 50n * 10n ** 16n);
+    expect(proposalPreview({ kind: "other", amount: "90,000", note: "Pelotas" }, rules, co).amount).toBe(90_000n * WARS);
+    expect(proposalPreview({ kind: "other", amount: "90.000", note: "Balls" }, rules, messagesFor("en", "CO")).amount).toBe(90_000n * WARS);
+    expect(proposalPreview({ kind: "other", amount: "$ 90.000", note: "" }, rules, co).amount).toBe(90_000n * WARS);
+    expect(proposalPreview({ kind: "other", amount: "muchos", note: "" }, rules, co).amount).toBeNull();
+    expect(proposalPreview({ kind: "agreed", amount: "90.000", note: "" }, rules, co).next).toBe(
+      `Si cabe en lo que queda del tope de la semana ($${NBSP}15.000), te lo devuelvo enseguida. Si no, se vota.`,
+    );
+  });
 });
 
 describe("chatErrorText: what the panel says when a message doesn't go through", () => {
