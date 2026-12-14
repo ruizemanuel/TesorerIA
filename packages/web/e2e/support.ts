@@ -224,15 +224,24 @@ export function agentRunEnds(page: Page): Promise<number> {
 
 /**
  * Calls the heartbeat with the fork's secret until it runs: it answers 202 while a run after an operation holds the
- * agent, and 200 once it ran. It polls by hand and not with Playwright's `expect`, which this file doesn't load (see its
- * first lines).
+ * agent, and 200 once it ran. It polls by hand and not with Playwright's `expect(...).toPass`, which this file doesn't
+ * load (see its first lines), and as `toPass` did a request that throws (a timeout, a reset connection) counts as "not
+ * yet" too, since the run sends transactions on the fork and a slow upstream RPC can push one call past the request's
+ * timeout. The 60 s are checked after every try, whether it threw or answered, and the error that ends them says what
+ * the last try got.
  */
 export async function heartbeat(page: Page): Promise<void> {
   const deadline = Date.now() + 60_000;
+  let last = "";
   for (;;) {
-    const beat = await page.request.post("/api/agent/heartbeat", { headers: { authorization: `Bearer ${HEARTBEAT_SECRET}` } });
-    if (beat.status() === 200) return;
-    if (Date.now() > deadline) throw new Error(`The heartbeat still answered ${beat.status()} 60 s later`);
+    try {
+      const beat = await page.request.post("/api/agent/heartbeat", { headers: { authorization: `Bearer ${HEARTBEAT_SECRET}` } });
+      if (beat.status() === 200) return;
+      last = `answered ${beat.status()}`;
+    } catch (error) {
+      last = `failed with: ${error instanceof Error ? error.message : String(error)}`;
+    }
+    if (Date.now() > deadline) throw new Error(`The heartbeat still ${last}, 60 s later`);
     await new Promise((resolve) => setTimeout(resolve, 1_000));
   }
 }
