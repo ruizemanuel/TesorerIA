@@ -69,7 +69,8 @@ describe("the dictionaries", () => {
   });
 
   it("names Colombia in every dictionary, for the picker of /crear", () => {
-    expect([es, neutral, pt].map((m) => m.create.countryName.CO)).toEqual(["Colombia", "Colombia", "Colombia"]);
+    expect([es, neutral].map((m) => m.create.countryName.CO)).toEqual(["Colombia", "Colombia"]);
+    expect(pt.create.countryName.CO).toBe("Colômbia"); // Portuguese's own spelling
     expect([en, enReais].map((m) => m.create.countryName.CO)).toEqual(["Colombia", "Colombia"]);
   });
 
