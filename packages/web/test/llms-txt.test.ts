@@ -205,6 +205,10 @@ describe("/llms.txt: the site for an agent that reads it (llmstxt.org)", () => {
     expect(week).toContain("doesn't carry over");
     expect(week).toContain("paid ahead");
     expect(week).toContain("The fee lives off chain, so the contract doesn't know it");
+    // The 0.5 % remainder in the USDT section stops at the end of the week too: the two paragraphs can't say otherwise.
+    const text = await GET().text();
+    expect(text).toContain("isn't called a debt, and doesn't carry over to the next week either");
+    expect(text).not.toContain("it goes with the next week's");
   });
 
   it("says a USDT contribution is credited at the pool's TWAP, and counts toward dues at what its conversion got", async () => {
