@@ -69,7 +69,8 @@ const item = (n: number, change: Partial<TimelineItem> = {}): TimelineItem => ({
 
 /**
  * The Spanish brief as it was on October 14, for the fixture below: a literal copy, so moving its sentences into the
- * dictionary (spec, 9.3) can't change a word of what the group's model reads. Amounts carry a no-break space, which
+ * dictionary (spec, 9.3) can't change a word of what the group's model reads, but for the line of who didn't pay the
+ * week, which says what is left to pay of the week's fee (weekly-dues design). Amounts carry a no-break space, which
  * is written here as a plain one and swapped in where the test uses it.
  */
 const SPANISH_BRIEF_OF_OCTOBER_14 = `<estado_del_fondo>
@@ -80,7 +81,7 @@ Te habla: Ana.
 Tu situación: Estás al día. Si el fondo se cerrara hoy, te tocarían $ 26.666,67.
 La lista de la semana, en el orden en que entraron:
 1. Ana (vos): pagó.
-2. Beto: debe en total $ 10.000.
+2. Beto: falta pagar $ 10.000.
 3. Caro: pagó.
 Propuestas abiertas:
 - Hoy, 11:59. El agente: Propuse pagarle $ 3.000 a Caro por la pelota nueva. Lleva 1 de 2 votos. Ya la votaste.
@@ -99,7 +100,7 @@ Te habla: Ana.
 Tu situación: Estás al día. Si el fondo se cerrara hoy, te tocarían $ 26.666,67.
 La lista de la semana, en el orden en que entraron:
 1. Ana (vos): pagó.
-2. Beto: debe en total $ 10.000.
+2. Beto: falta pagar $ 10.000.
 3. Caro: pagó.
 Propuestas abiertas: ninguna.
 Movimientos: todavía no hay.
@@ -132,7 +133,7 @@ describe("fundBrief: what the model reads of the fund (spec, 8.2)", () => {
     expect(brief).toContain("necesita 2 de 3 votos");
     expect(brief).toContain("El fondo va por su semana 3.");
     expect(brief).toContain("1. Ana (vos): pagó.");
-    expect(brief).toContain(`2. Beto: debe en total ${formatMoney(10_000n * WARS, es)}.`);
+    expect(brief).toContain(`2. Beto: falta pagar ${formatMoney(10_000n * WARS, es)}.`);
     expect(brief).toContain("Estás al día.");
     expect(brief).toContain("Si el fondo se cerrara hoy, te tocarían");
   });
@@ -222,7 +223,7 @@ Who's asking: Ana.
 Your situation: You're up to date. If the fund closed today, you'd get ARS 26,666.67.
 This week's list, in the order they joined:
 1. Ana (you): paid.
-2. Beto: owes ARS 10,000 in total.
+2. Beto: ARS 10,000 left to pay.
 3. Caro: paid.
 Open proposals:
 - Today, 11:59. The agent: I proposed paying Caro ARS 3,000 for the new ball. It has 1 of 2 votes. You already voted on it.
@@ -272,7 +273,7 @@ describe("fundBrief in English: what the model reads when the page is in English
     expect(brief).toContain("Your situation: You're up to date. If the fund closed today, you'd get");
     expect(brief).toContain("This week's list, in the order they joined:");
     expect(brief).toContain("1. Ana (you): paid.");
-    expect(brief).toContain(`2. Beto: owes ${ARS(10_000)} in total.`);
+    expect(brief).toContain(`2. Beto: ${ARS(10_000)} left to pay.`);
     expect(brief).toContain("Open proposals: none.");
     expect(brief).toContain("Activity: none yet.");
   });
@@ -281,15 +282,15 @@ describe("fundBrief in English: what the model reads when the page is in English
     // Beto put in 20,000 of the 90,000 the fund counts, so his part of the 80,000 it holds is 20/90 of it.
     const betoShare = (80_000n * WARS * 20_000n) / 90_000n;
     const owes = fundBrief(screenIn(en, { viewer: BETO }), "Beto", NOW, en);
-    expect(owes).toContain(`Your situation: You owe ${ARS(10_000)}. If the fund closed today, you'd get ${formatMoney(betoShare, en)}.`);
+    expect(owes).toContain(`Your situation: This week you have ${ARS(10_000)} left to pay. If the fund closed today, you'd get ${formatMoney(betoShare, en)}.`);
     const ahead = fundBrief(screenIn(en, { contributed: [50_000n * WARS, 30_000n * WARS, 30_000n * WARS], paid: ANA_AHEAD }), "Ana", NOW, en);
     expect(ahead).toContain(`Your situation: You're up to date, ${ARS(20_000)} ahead. If the fund closed today, you'd get`);
   });
 
-  it("says the same three situations in Spanish as it always did", () => {
+  it("says the three situations in Spanish: what is left to pay this week, what is paid ahead, or that they are up to date", () => {
     const betoShare = (80_000n * WARS * 20_000n) / 90_000n;
     const owes = fundBrief(screenIn(es, { viewer: BETO }), "Beto", NOW, es);
-    expect(owes).toContain(`Tu situación: Debés ${formatMoney(10_000n * WARS, es)}. Si el fondo se cerrara hoy, te tocarían ${formatMoney(betoShare, es)}.`);
+    expect(owes).toContain(`Tu situación: Esta semana te falta pagar ${formatMoney(10_000n * WARS, es)}. Si el fondo se cerrara hoy, te tocarían ${formatMoney(betoShare, es)}.`);
     const ahead = fundBrief(screenIn(es, { contributed: [50_000n * WARS, 30_000n * WARS, 30_000n * WARS], paid: ANA_AHEAD }), "Ana", NOW, es);
     expect(ahead).toContain(`Tu situación: Estás al día, con ${formatMoney(20_000n * WARS, es)} adelantados. Si el fondo se cerrara hoy, te tocarían`);
     expect(fundBrief(screen(), "Ana", NOW, es)).toContain("Tu situación: Estás al día. Si el fondo se cerrara hoy, te tocarían");
@@ -381,7 +382,7 @@ describe("fundBrief of a Mexican fund (spec, 12)", () => {
   it("writes the amounts as a Mexican screen does", () => {
     const brief = fundBrief(screenIn(mx), "Ana", NOW, mx);
     expect(brief).toContain("Saldo: $80,000.");
-    expect(brief).toContain("2. Beto: debe en total $10,000.");
+    expect(brief).toContain("2. Beto: falta pagar $10,000.");
     expect(brief).not.toMatch(/\$\s\d/);
   });
 });
@@ -405,6 +406,7 @@ describe("fundBrief of a Brazilian fund (spec, 12)", () => {
   it("writes the amounts as a Brazilian screen does, in reais and never in dollars or pesos", () => {
     const brief = fundBrief(screenIn(br), "Ana", NOW, br);
     expect(brief).toContain(`Saldo: R$${NBSP}80.000.`);
+    expect(brief).toContain(`2. Beto: falta pagar R$${NBSP}10.000.`);
     expect(brief).not.toMatch(/(?<!R)\$/); // every dollar sign belongs to an "R$"
     expect(brief).not.toContain("ARS");
     const english = messagesFor("en", "BR");
@@ -432,7 +434,7 @@ describe("fundBrief of a Colombian fund (spec, 9)", () => {
   it("writes the amounts as a Colombian screen does, in pesos with a dot for the thousands and never in dollars or reais", () => {
     const brief = fundBrief(screenIn(co), "Ana", NOW, co);
     expect(brief).toContain(`Saldo: $${NBSP}80.000.`);
-    expect(brief).toContain(`2. Beto: debe en total $${NBSP}10.000.`);
+    expect(brief).toContain(`2. Beto: falta pagar $${NBSP}10.000.`);
     expect(brief).not.toMatch(/\$\d/); // a dollar sign is always followed by the no-break space
     expect(brief).not.toContain("ARS");
     const english = messagesFor("en", "CO");

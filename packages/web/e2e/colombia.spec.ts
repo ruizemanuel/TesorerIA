@@ -148,7 +148,7 @@ test("a Colombian group creates a wCOP fund, contributes through Ripio's ramp, g
   await ana.getByLabel(/Votos necesarios/).selectOption("2");
   await ana.getByRole("button", { name: "Crear fondo" }).click();
   await expect(ana).toHaveURL(/\/f\/0x[0-9a-fA-F]{40}$/);
-  await expect(onScreen(ana, /^debe en total \$\s20\.000$/)).toHaveCount(3); // the fund's inicio, with nobody paid yet
+  await expect(onScreen(ana, /^falta pagar \$\s20\.000$/)).toHaveCount(3); // the fund's inicio, with nobody paid yet
   // The fund's pages speak its country, not the visitor's: the fund's layout says so under the page's own html.
   await expect(ana.locator("body > div[lang]")).toHaveAttribute("lang", "es-CO");
   await speaksNeutralSpanish(ana);

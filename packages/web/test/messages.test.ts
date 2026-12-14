@@ -397,8 +397,10 @@ describe("the dictionaries", () => {
     // React escapes the apostrophe in markup ("you&#x27;d"); the page shows it as a plain one.
     const html = (node: ReactNode) => renderToStaticMarkup(node).replaceAll("&#x27;", "'");
     const money = (text: string) => createElement("span", { className: "money" }, text);
-    expect(html(es.fund.owe(money("$ 10.000")))).toBe('Debés <span class="money">$ 10.000</span>.');
-    expect(html(en.fund.owe(money("ARS 10,000")))).toBe('You owe <span class="money">ARS 10,000</span>.');
+    expect(html(es.fund.owe(money("$ 10.000")))).toBe('Esta semana te falta pagar <span class="money">$ 10.000</span>.');
+    expect(html(neutral.fund.owe(money("$10,000")))).toBe('Esta semana te falta pagar <span class="money">$10,000</span>.');
+    expect(html(pt.fund.owe(money("R$ 30")))).toBe('Você ainda precisa pagar <span class="money">R$ 30</span> nesta semana.');
+    expect(html(en.fund.owe(money("ARS 10,000")))).toBe('This week you have <span class="money">ARS 10,000</span> left to pay.');
     expect(html(es.fund.upToDateAhead(money("$ 2.000")))).toBe('Estás al día, con <span class="money">$ 2.000</span> adelantados.');
     expect(html(en.fund.upToDateAhead(money("ARS 2,000")))).toBe("You're up to date, <span class=\"money\">ARS 2,000</span> ahead.");
     expect(es.fund.upToDate).toBe("Estás al día.");
@@ -444,8 +446,10 @@ describe("the dictionaries", () => {
     expect(html(en.fund.inYourAccount(money("ARS 1,016.10")))).toBe('You have <span class="money">ARS 1,016.10</span> in your account.');
     expect(es.week.dues("$ 10.000")).toBe("Cuota semanal de $ 10.000");
     expect(en.week.dues("ARS 10,000")).toBe("Weekly dues: ARS 10,000");
-    expect(es.week.owes("$ 10.000")).toBe("debe en total $ 10.000");
-    expect(en.week.owes("ARS 10,000")).toBe("owes ARS 10,000 in total");
+    expect(es.week.owes("$ 10.000")).toBe("falta pagar $ 10.000");
+    expect(neutral.week.owes("$10,000")).toBe("falta pagar $10,000");
+    expect(pt.week.owes("R$ 30")).toBe("falta pagar R$ 30");
+    expect(en.week.owes("ARS 10,000")).toBe("ARS 10,000 left to pay");
     expect([es.week.paid, en.week.paid]).toEqual(["pagó", "paid"]);
     expect(es.movements.empty).toBe("Todavía no hay movimientos. El primero puede ser tu aporte.");
     expect(es.receipt.viewOnExplorer).toBe("Ver en el explorador de Celo");
@@ -719,8 +723,10 @@ describe("the dictionaries", () => {
       "Rules: each person puts in ARS 10,000 per week. The agent pays back up to ARS 60,000 per week for “the pitch”, the agreed expense: this week it has paid back ARS 45,000 and ARS 15,000 is left. Everything else needs 2 of 3 votes. No one can change this alone, not even the agent.",
     );
     expect([s.speaking("Ana"), e.speaking("Ana")]).toEqual(["Te habla: Ana.", "Who's asking: Ana."]);
-    expect([s.owe("$ 10.000"), s.upToDateAhead("$ 2.000"), s.upToDate]).toEqual(["Debés $ 10.000.", "Estás al día, con $ 2.000 adelantados.", "Estás al día."]);
-    expect([e.owe("ARS 10,000"), e.upToDateAhead("ARS 2,000"), e.upToDate]).toEqual(["You owe ARS 10,000.", "You're up to date, ARS 2,000 ahead.", "You're up to date."]);
+    expect([s.owe("$ 10.000"), s.upToDateAhead("$ 2.000"), s.upToDate]).toEqual(["Esta semana te falta pagar $ 10.000.", "Estás al día, con $ 2.000 adelantados.", "Estás al día."]);
+    expect([e.owe("ARS 10,000"), e.upToDateAhead("ARS 2,000"), e.upToDate]).toEqual(["This week you have ARS 10,000 left to pay.", "You're up to date, ARS 2,000 ahead.", "You're up to date."]);
+    expect(neutral.chat.brief.owe("$10,000")).toBe("Esta semana te falta pagar $10,000.");
+    expect(pt.chat.brief.owe("R$ 30")).toBe("Você ainda precisa pagar R$ 30 nesta semana.");
     expect(s.situation("Estás al día.", "$ 5.000")).toBe("Tu situación: Estás al día. Si el fondo se cerrara hoy, te tocarían $ 5.000.");
     expect(e.situation("You're up to date.", "ARS 5,000")).toBe("Your situation: You're up to date. If the fund closed today, you'd get ARS 5,000.");
     expect([s.weekList, s.noProposals, s.proposals, s.noMovements, s.movements]).toEqual([

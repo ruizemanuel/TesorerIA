@@ -334,7 +334,7 @@ export const en: Dictionary = {
   },
   fund: {
     inFund: "In the fund",
-    owe: (amount: ReactNode) => <>You owe {amount}.</>,
+    owe: (amount: ReactNode) => <>This week you have {amount} left to pay.</>,
     upToDateAhead: (amount: ReactNode) => <>You're up to date, {amount} ahead.</>,
     upToDate: "You're up to date.",
     share: (amount: ReactNode) => <>If the fund closed today, you'd get {amount}.</>,
@@ -349,7 +349,7 @@ export const en: Dictionary = {
   week: {
     title: "This week",
     dues: (amount: string) => `Weekly dues: ${amount}`,
-    owes: (amount: string) => `owes ${amount} in total`,
+    owes: (amount: string) => `${amount} left to pay`,
     paid: "paid",
   },
   rules: {
@@ -578,7 +578,7 @@ export const en: Dictionary = {
       fee: (percent: string) =>
         `Fee: ${percent} of each contribution goes to TesorerIA's account, once a week, to cover what the fund's operations cost. The amount Contribute asks for already includes it: the rest counts as the contribution.`,
       speaking: (name: string) => `Who's asking: ${name}.`,
-      owe: (amount: string) => `You owe ${amount}.`,
+      owe: (amount: string) => `This week you have ${amount} left to pay.`,
       upToDateAhead: (amount: string) => `You're up to date, ${amount} ahead.`,
       upToDate: "You're up to date.",
       situation: (standing: string, share: string) => `Your situation: ${standing} If the fund closed today, you'd get ${share}.`,

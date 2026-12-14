@@ -147,7 +147,7 @@ test("a Brazilian group creates a wBRL fund in Portuguese, contributes through R
   await ana.getByLabel(/Votos necessários/).selectOption("2");
   await ana.getByRole("button", { name: "Criar fundo" }).click();
   await expect(ana).toHaveURL(/\/f\/0x[0-9a-fA-F]{40}$/);
-  await expect(onScreen(ana, /^deve R\$\s30 no total$/)).toHaveCount(3); // the fund's inicio, with nobody paid yet
+  await expect(onScreen(ana, /^falta pagar R\$\s30$/)).toHaveCount(3); // the fund's inicio, with nobody paid yet
   // The fund's pages speak its country, not the visitor's: the fund's layout says so under the page's own html.
   await expect(ana.locator("body > div[lang]")).toHaveAttribute("lang", "pt-BR");
   await speaksOnlyPortuguese(ana);

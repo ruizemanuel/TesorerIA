@@ -419,7 +419,7 @@ export const es = {
     /** The label above the balance, so the balance doesn't read as "$ X en el fondo. Estás al día…". */
     inFund: "En el fondo",
     /** Where you stand: `amount` stands out. */
-    owe: (amount: ReactNode) => <>Debés {amount}.</>,
+    owe: (amount: ReactNode) => <>Esta semana te falta pagar {amount}.</>,
     upToDateAhead: (amount: ReactNode) => <>Estás al día, con {amount} adelantados.</>,
     upToDate: "Estás al día.",
     share: (amount: ReactNode) => <>Si se cerrara hoy, te tocan {amount}.</>,
@@ -439,8 +439,8 @@ export const es = {
   week: {
     title: "Esta semana",
     dues: (amount: string) => `Cuota semanal de ${amount}`,
-    /** The total of every week so far, less what they put in: next to the fee, it would read as this week's. */
-    owes: (amount: string) => `debe en total ${amount}`,
+    /** What they still have to pay of this week's fee (weekly-dues design). */
+    owes: (amount: string) => `falta pagar ${amount}`,
     /** The name of the check by someone who paid, for screen readers. */
     paid: "pagó",
   },
@@ -740,7 +740,7 @@ export const es = {
       fee: (percent: string) =>
         `Comisión: el ${percent} de cada aporte va a la cuenta de TesorerIA, una vez por semana, para cubrir lo que cuestan las operaciones del fondo. El monto que pide Aportar ya la incluye: lo demás cuenta como aporte.`,
       speaking: (name: string) => `Te habla: ${name}.`,
-      owe: (amount: string) => `Debés ${amount}.`,
+      owe: (amount: string) => `Esta semana te falta pagar ${amount}.`,
       upToDateAhead: (amount: string) => `Estás al día, con ${amount} adelantados.`,
       upToDate: "Estás al día.",
       /** `standing` is one of the three sentences above; `share` is what they'd get if the fund closed today. */

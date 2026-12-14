@@ -330,7 +330,7 @@ export const neutral: Dictionary = {
   },
   fund: {
     inFund: "En el fondo",
-    owe: (amount: ReactNode) => <>Debes {amount}.</>,
+    owe: (amount: ReactNode) => <>Esta semana te falta pagar {amount}.</>,
     upToDateAhead: (amount: ReactNode) => <>Estás al día, con {amount} adelantados.</>,
     upToDate: "Estás al día.",
     share: (amount: ReactNode) => <>Si se cerrara hoy, te tocarían {amount}.</>,
@@ -345,7 +345,7 @@ export const neutral: Dictionary = {
   week: {
     title: "Esta semana",
     dues: (amount: string) => `Cuota semanal de ${amount}`,
-    owes: (amount: string) => `debe en total ${amount}`,
+    owes: (amount: string) => `falta pagar ${amount}`,
     paid: "pagó",
   },
   rules: {
@@ -574,7 +574,7 @@ export const neutral: Dictionary = {
       fee: (percent: string) =>
         `Comisión: el ${percent} de cada aporte va a la cuenta de TesorerIA, una vez por semana, para cubrir lo que cuestan las operaciones del fondo. El monto que pide Aportar ya la incluye: lo demás cuenta como aporte.`,
       speaking: (name: string) => `Te habla: ${name}.`,
-      owe: (amount: string) => `Debes ${amount}.`,
+      owe: (amount: string) => `Esta semana te falta pagar ${amount}.`,
       upToDateAhead: (amount: string) => `Estás al día, con ${amount} adelantados.`,
       upToDate: "Estás al día.",
       situation: (standing: string, share: string) => `Tu situación: ${standing} Si el fondo se cerrara hoy, te tocarían ${share}.`,

@@ -102,7 +102,7 @@ test("three friends create a fund, contribute, get the agreed expense back, vote
   const beforeCreating = await latestBlock();
   await ana.getByRole("button", { name: "Crear fondo" }).click();
   await expect(ana).toHaveURL(/\/f\/0x[0-9a-fA-F]{40}$/);
-  await expect(onScreen(ana, /debe/)).toHaveCount(3); // the fund's inicio, with nobody paid yet
+  await expect(onScreen(ana, /^falta pagar/)).toHaveCount(3); // the fund's inicio, with nobody paid yet
   const fund = new URL(ana.url()).pathname;
   const fundAddress = getAddress(fund.slice("/f/".length));
   expect(await fundV2(fundAddress).read.feeBps()).toBe(25);
@@ -307,7 +307,7 @@ test("three friends create a fund, contribute, get the agreed expense back, vote
   await expect(onScreen(beto, /El fondo le devolvió \$\s1\.000 de su aporte a Caro: la propuesta se aprobó\./)).toBeVisible();
   await Promise.all([runAfterAnasGiveBackVote, runAfterBetosGiveBackVote]);
   await open(caro, fund);
-  await expect(onScreen(caro, /^Debés \$\s1\.000\./)).toBeVisible();
+  await expect(onScreen(caro, /^Esta semana te falta pagar \$\s1\.000\./)).toBeVisible();
 
   // 10. Beto asks the agent (the scripted model on the fork), then tells it he paid for new balls: he confirms the
   // card, and the agent proposes it. The conversation outlasts closing the panel (spec, 9.2).
@@ -441,7 +441,7 @@ test("three friends create a fund, contribute, get the agreed expense back, vote
   await open(dani, invite);
   await dani.getByRole("link", { name: "Ir al fondo" }).click();
   await expect(dani).toHaveURL(new RegExp(`${fund}$`));
-  await expect(onScreen(dani, /^Debés \$\s10\.000\./)).toBeVisible();
+  await expect(onScreen(dani, /^Esta semana te falta pagar \$\s10\.000\./)).toBeVisible();
 
   // 14. A week later (the fork's clock moves on), the heartbeat closes the fund's week 0: the agent leaves its summary
   // in Movimientos, and its panel shows it as it goes to the group, with WhatsApp's link carrying that same text
