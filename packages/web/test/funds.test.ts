@@ -825,6 +825,84 @@ describe("a fund in its country's currency (spec, 9: the draft is the deal)", ()
     });
   });
 
+  // A draft doesn't ask whether its country is offered, only the route that creates it does: these work with Colombia on or off.
+  describe("a Colombian one", () => {
+    const CO = messagesFor("es", "CO");
+    const WCOP = getAddress("0x8a1D45e102e886510e891d2Ec656a708991e2D76");
+    /** The football's draft in Colombia, with its defaults: $ 20.000 a week and a $ 120.000 cap. */
+    const CO_DRAFT = { ...DRAFT, weeklyFee: 20_000n * U, weeklyCap: 120_000n * U };
+    /** What the chain's fund made from CO_DRAFT for `members` returns, with one thing changed. */
+    const colombianSettings = (members: Address[], change: Partial<Record<string, unknown>> = {}) =>
+      settingsFor(members, { weeklyCap: 120_000n * U, balanceCap: 900_000n * U, currency: WCOP, dollar: zeroAddress, pool: zeroAddress, ...change }, 2);
+
+    it("creates a Colombian draft in wCOP with wCOP's balance cap", async () => {
+      const db = await testDb();
+      const creator = (await addUser(db, "Ana")).id;
+      const made = await createDraft(db, creator, { name: "Fútbol", agreedExpense: "la cancha", weeklyFee: 20_000n * U, weeklyCap: 120_000n * U }, CO);
+      if (!made.ok) throw new Error(made.error);
+      expect(COUNTRIES.CO.currency.token).toBe(WCOP);
+      expect(await fundRow(db, made.id)).toMatchObject({ currency: WCOP, balanceCap: 900_000n * U, version: 2 });
+      expect(await draftById(db, made.id)).toMatchObject({ currency: WCOP, balanceCap: 900_000n * U, feeBps: FEE_BPS });
+      // A weekly cap above wCOP's balance cap is refused, in Colombia's words and Colombia's money.
+      expect(await createDraft(db, creator, { ...CO_DRAFT, weeklyCap: 900_000n * U + 1n }, CO)).toEqual({
+        ok: false,
+        status: 400,
+        error: CO.checks.capAboveFundCap(`$${NBSP}900.000`),
+      });
+      expect(formatMoney(900_000n * U, CO)).toBe(`$${NBSP}900.000`);
+    });
+
+    it("deploys a Colombian draft with wCOP, no dollar, no pool, the fee and its cap", async () => {
+      const db = await testDb();
+      const { people, fundId: coDraft } = await group(db, 3, { m: CO, draft: CO_DRAFT });
+      const creator = people[0]!.id;
+      const result = await deployCall(db, { fundId: coDraft, userId: creator, votesRequired: 2, agent: AGENT, m: CO });
+      if (!result.ok) throw new Error(result.error);
+      expect(result.call.to).toBe(FUND_FACTORY_V2);
+      expect(v2Params(result.call.data)).toEqual({
+        name: "Fútbol de los jueves",
+        members: people.map((p) => getAddress(p.account)),
+        votesRequired: 2,
+        agent: AGENT,
+        agreedExpense: "la cancha",
+        weeklyCap: 120_000n * U,
+        balanceCap: 900_000n * U,
+        currency: WCOP,
+        dollar: zeroAddress,
+        pool: zeroAddress,
+        feeBps: 25,
+      });
+      // The bundler gateway sponsors that call and no other: built from the same row.
+      expect(await frozenCreateFunds(db, creator, () => AGENT)).toEqual([result.call]);
+    });
+
+    it("confirms a Colombian draft only with the fund the row describes, in wCOP, with no dollar or pool", async () => {
+      const db = await testDb();
+      const { people, fundId: coDraft } = await group(db, 3, { m: CO, draft: CO_DRAFT });
+      const creator = people[0]!.id;
+      const members = people.map((p) => getAddress(p.account));
+      const frozen = await deployCall(db, { fundId: coDraft, userId: creator, votesRequired: 2, agent: AGENT, m: CO });
+      if (!frozen.ok) throw new Error(frozen.error);
+      // The creator comes back to a closed tab: the same call, still in wCOP.
+      expect(await deployCall(db, { fundId: coDraft, userId: creator, votesRequired: 2, agent: AGENT, m: CO })).toEqual(frozen);
+      const confirm = (settings: unknown[]) =>
+        confirmDeploy(db, {
+          fundId: coDraft,
+          userId: creator,
+          transactionHash: TX,
+          client: fakeClient([{ address: FUND_FACTORY_V2, fund: NEW_FUND, creator: members[0]! }], settings, 2, { currency: WCOP, dollar: zeroAddress }) as never,
+          agent: AGENT,
+          m: CO,
+        });
+      // Not one with wARS's cap, nor one in wARS with its dollar and pool, nor one in another currency.
+      expect(await confirm(colombianSettings(members, { balanceCap: 450_000n * U }))).toEqual({ ok: false, status: 409, error: CO.funds.mismatch });
+      expect(await confirm(settingsFor(members, { weeklyCap: 120_000n * U, balanceCap: 900_000n * U }, 2))).toEqual({ ok: false, status: 409, error: CO.funds.mismatch });
+      expect(await confirm(colombianSettings(members, { currency: COUNTRIES.MX.currency.token }))).toEqual({ ok: false, status: 409, error: CO.funds.mismatch });
+      expect((await confirm(colombianSettings(members))).ok).toBe(true);
+      expect(await draftById(db, coDraft)).toMatchObject({ status: "live", address: NEW_FUND, version: 2, currency: WCOP });
+    });
+  });
+
   it("still creates the football's kind of draft exactly as before", async () => {
     const db = await testDb();
     const { people, fundId } = await group(db);

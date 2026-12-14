@@ -77,6 +77,44 @@ describe("a weekly cap against the fund's cap", () => {
     expect(fundCapProblem(2_000n * WARS_UNIT, es)).toBeNull();
   });
 
+  it("caps a Colombian weekly cap at wCOP's, said the Colombian way", () => {
+    const m = messagesFor("es", "CO");
+    expect(COUNTRIES.CO.currency.limits.balanceCap).toBe(900_000n * WARS_UNIT);
+    expect(fundCapProblem(120_000n * WARS_UNIT, m)).toBeNull();
+    expect(fundCapProblem(900_000n * WARS_UNIT, m)).toBeNull();
+    expect(fundCapProblem(1_000_000n * WARS_UNIT, m)).toBe(m.checks.capAboveFundCap(`$${NBSP}900.000`));
+    expect(fundCapProblem(1_000_000n * WARS_UNIT, m)).toBe(`El tope semanal no puede superar el tope del fondo, de $${NBSP}900.000.`);
+    // The form reads it the Colombian way (as Argentina does), and checks it against the same cap before the passkey is made.
+    const read = readDraft({ ...DRAFT, weeklyFee: "20.000", weeklyCap: "900.000,01" }, m);
+    expect(read).toEqual({ ok: false, error: m.checks.capAboveFundCap(`$${NBSP}900.000`) });
+    // The same cap, in English, which writes Colombia's pesos as COP.
+    const mEn = messagesFor("en", "CO");
+    expect(fundCapProblem(1_000_000n * WARS_UNIT, mEn)).toBe(`The weekly cap can't be above the fund's cap of COP${NBSP}900,000.`);
+    // A cap wCOP takes is above wARS's: an Argentine one is still checked against wARS's.
+    expect(fundCapProblem(600_000n * WARS_UNIT, m)).toBeNull();
+    expect(fundCapProblem(600_000n * WARS_UNIT, es)).toBe(es.checks.capAboveFundCap(`$${NBSP}450.000`));
+  });
+
+  it("teaches a Colombian amount with Colombia's defaults, $ 20.000 and $ 120.000, which fit under its cap", () => {
+    const [co, coEn] = [messagesFor("es", "CO"), messagesFor("en", "CO")];
+    const colombian = { ...DRAFT, weeklyFee: "20.000", weeklyCap: "120.000" };
+    expect(readDraft({ ...colombian, weeklyFee: "abc" }, co)).toEqual({ ok: false, error: "No entendimos la cuota. Escríbela como 20.000 o 20.000,50." });
+    expect(readDraft({ ...colombian, weeklyCap: "1.0000" }, co)).toEqual({ ok: false, error: "No entendimos el tope. Escríbelo como 120.000 o 120.000,50." });
+    expect(readDraft({ ...colombian, weeklyFee: "abc" }, coEn)).toEqual({ ok: false, error: "We couldn't read the weekly dues. Write them like 20,000 or 20,000.50." });
+    expect(readDraft({ ...colombian, weeklyFee: "20,000", weeklyCap: "1,0000" }, coEn)).toEqual({
+      ok: false,
+      error: "We couldn't read the weekly cap. Write it like 120,000 or 120,000.50.",
+    });
+    // Following the hint is never refused, and Colombia's money is read with its mark and its separators.
+    expect(readDraft({ ...colombian, weeklyFee: "20.000,50", weeklyCap: "120.000,50" }, co)).toMatchObject({ ok: true });
+    expect(readDraft({ ...colombian, weeklyFee: "$ 20.000,50", weeklyCap: "$ 900.000" }, co)).toMatchObject({
+      ok: true,
+      draft: { weeklyFee: 20_000n * WARS_UNIT + WARS_UNIT / 2n, weeklyCap: 900_000n * WARS_UNIT },
+    });
+    // "10,000.50" is the ambiguous one: refused, as in Argentina.
+    expect(readDraft({ ...colombian, weeklyFee: "20,000.50" }, co)).toMatchObject({ ok: false });
+  });
+
   it("teaches a Brazilian amount with Brazil's defaults, R$ 30 and R$ 180, which fit under its cap", () => {
     const [br, brEn] = [messagesFor("pt", "BR"), messagesFor("en", "BR")];
     const brazilian = { ...DRAFT, weeklyFee: "30", weeklyCap: "180" };

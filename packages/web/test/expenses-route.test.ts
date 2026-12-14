@@ -131,6 +131,30 @@ describe("POST /api/funds/:address/expenses", () => {
     expect(await db.select().from(expenses)).toHaveLength(1);
   });
 
+  it("reads a Colombian fund's amount the Colombian way", async () => {
+    // A wCOP fund without a dollar, within the agent's cap for it: the fund's row is what says how its amounts are written.
+    const COP = COUNTRIES.CO.currency.token;
+    await db.update(funds).set({ version: 2, currency: COP, balanceCap: 900_000n * WARS }).where(eq(funds.address, FUND));
+    const colombian = snapshot({ version: 2, currency: COP, dollar: null, pool: null, balanceCap: 900_000n * WARS, currencyBalance: 600_000n * WARS });
+    state.makeContext = fakeAgent({ snapshot: () => colombian }).makeContext;
+
+    const ok = await expense({ kind: "agreed", amount: "$ 90.000", note: "Cancha" });
+    expect(ok.status).toBe(200);
+    expect((await db.select().from(expenses)).map((kept) => kept.amount)).toEqual([90_000n * 10n ** 18n]);
+    const bad = await expense({ clientKey: "k2", kind: "agreed", amount: "90,000.50", note: "Cancha" }, { "accept-language": "es-CO" });
+    expect(bad.status).toBe(400);
+    const m = messagesFor("es", "CO");
+    // The example in Colombia's format and at its scale: its weekly dues, $ 20.000 (errors.amountFormat, as the route builds it).
+    const { error } = (await bad.json()) as { error: string };
+    expect(error).toBe(`${m.expenses.amountUnreadable} ${m.errors.amountFormat(...amountExamples(COUNTRIES.CO.defaults.weeklyFee, m))}`);
+    expect(error).toBe("No entendimos el monto. Escríbelo como 20.000 o 20.000,50.");
+    // The same wrong amount from a browser in Portuguese reads English, with the English Colombia writes: 20,000 or 20,000.50.
+    const portuguese = await expense({ clientKey: "k3", kind: "agreed", amount: "20.000,50", note: "Cancha" }, { "accept-language": "pt-BR", cookie: "lang=pt" });
+    expect(portuguese.status).toBe(400);
+    expect(await portuguese.json()).toEqual({ error: "We couldn't read the amount. Write it like 20,000 or 20,000.50." });
+    expect(await db.select().from(expenses)).toHaveLength(1);
+  });
+
   it("keeps a contribution given back, which the agent always puts to the vote (spec, 7.3)", async () => {
     const response = await expense({ kind: "give-back", amount: "10.000", note: "deposité en otro fondo" });
     expect(await response.json()).toEqual({ status: "proposed", busy: false });

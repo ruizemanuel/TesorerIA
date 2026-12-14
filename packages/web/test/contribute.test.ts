@@ -78,6 +78,14 @@ describe("rampUrl", () => {
     expect(rampUrl(ME, wbrl)).toBe(`https://ramp.ripio.com/?country=BR&chain=42220&token=WBRL&address=${ME}`);
   });
 
+  it("sends a Colombian fund to Ripio's ramp for Colombia and wCOP", () => {
+    const wcop = currencyOf(COUNTRIES.CO.currency.token)!;
+    // The fee of a version 2 fund on its weekly $ 20.000: what credits 20.000 whole is 20.050,13 to the centavo, as the ramp asks it.
+    expect(rampUrl(ME, wcop, (20_050_13n * WARS_UNIT) / 100n)).toBe(`https://ramp.ripio.com/?country=CO&chain=42220&token=WCOP&amount=20050.13&address=${ME}`);
+    expect(rampUrl(ME, wcop, upToCentavo(withFee(20_000n * WARS_UNIT, 25)))).toBe(`https://ramp.ripio.com/?country=CO&chain=42220&token=WCOP&amount=20050.13&address=${ME}`);
+    expect(rampUrl(ME, wcop)).toBe(`https://ramp.ripio.com/?country=CO&chain=42220&token=WCOP&address=${ME}`);
+  });
+
   it("has no ramp for a currency Ripio's ramp doesn't serve, rather than a link to a token called null", () => {
     const wpen = CURRENCIES.find((currency) => currency.symbol === "wPEN")!;
     expect(wpen.rampToken).toBeNull();
@@ -166,6 +174,25 @@ describe("readPesosAmount", () => {
     expect(readPesosAmount("30,5", asked, br)).toMatchObject({ ok: true });
     expect(readPesosAmount("1,000.50", asked, br)).toEqual({ ok: false, error: "Digite como 30 ou 30,50." });
     expect(readPesosAmount("30.000", asked, messagesFor("en", "BR"))).toEqual({ ok: false, error: "Write it like 30 or 30.50." });
+  });
+
+  it("reads what people write in Colombia, and teaches its format at Colombia's scale: its weekly dues, $ 20.000", () => {
+    const wcopCap = COUNTRIES.CO.currency.limits.balanceCap;
+    const co = messagesFor("es", "CO");
+    const asked = { held: pesos(100_000), room: null, cap: wcopCap };
+    expect(readPesosAmount("20.000", asked, co)).toEqual({ ok: true, amount: pesos(20_000) });
+    expect(readPesosAmount("$ 20.000,50", asked, co)).toEqual({ ok: true, amount: pesos(20_000) + 50n * 10n ** 16n });
+    expect(moneyText(pesos(120_000), co)).toBe("120.000");
+    expect(readPesosAmount("20.000,5", asked, co)).toMatchObject({ ok: true });
+    expect(readPesosAmount("20,000.50", asked, co)).toEqual({ ok: false, error: "Escríbelo como 20.000 o 20.000,50." });
+    expect(readPesosAmount("20.000,50", asked, messagesFor("en", "CO"))).toEqual({ ok: false, error: "Write it like 20,000 or 20,000.50." });
+    expect(readPesosAmount("COP 20,000", asked, messagesFor("en", "CO"))).toEqual({ ok: true, amount: pesos(20_000) });
+    // More than the account holds is said with Colombia's money, and the fund's cap with wCOP's.
+    expect(readPesosAmount("100.001", asked, co)).toEqual({ ok: false, error: `En tu cuenta tienes $${NBSP}100.000.` });
+    expect(readPesosAmount("20.000", { ...asked, room: pesos(10_000) }, co)).toEqual({
+      ok: false,
+      error: `Al fondo le caben hasta $${NBSP}10.000 más, porque tiene un tope de $${NBSP}900.000.`,
+    });
   });
 
   it("refuses an absurd amount before anything is encoded", () => {
@@ -438,10 +465,12 @@ describe("Aportar in a v2 fund", () => {
 
   it("contributeCalls for a v2 fund approves its currency or dollar and calls contribute or contributeDollar", () => {
     const WBRL = getAddress("0xD76f5Faf6888e24D9F04Bf92a0c8B921FE4390e0");
+    const WCOP = getAddress("0x8a1D45e102e886510e891d2Ec656a708991e2D76");
     for (const [token, currency, dollar, asset, fn] of [
       ["wars", WARS, USDT, WARS, "contribute"],
       ["usdt", WARS, USDT, USDT, "contributeDollar"],
       ["wars", WBRL, null, WBRL, "contribute"],
+      ["wars", WCOP, null, WCOP, "contribute"],
     ] as const) {
       const [approve, contribute] = contributeCalls({ fund: FUND, version: 2, token, amount: 10_000_000n, currency, dollar });
       expect(approve?.to).toBe(asset);
@@ -451,6 +480,7 @@ describe("Aportar in a v2 fund", () => {
     }
     // A fund with no dollar takes none.
     expect(() => contributeCalls({ fund: FUND, version: 2, token: "usdt", amount: 1n, currency: WBRL, dollar: null })).toThrow();
+    expect(() => contributeCalls({ fund: FUND, version: 2, token: "usdt", amount: 1n, currency: WCOP, dollar: null })).toThrow();
   });
 
   it("the room under a v2 fund's cap leaves out dollars sent to it directly", () => {

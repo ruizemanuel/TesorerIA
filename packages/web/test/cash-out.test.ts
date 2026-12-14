@@ -25,6 +25,10 @@ const wmxn = currencyOf(WMXN)!;
 const BR_FUND = getAddress("0x00000000000000000000000000000000000f00d3");
 const WBRL = COUNTRIES.BR.currency.token;
 const wbrl = currencyOf(WBRL)!;
+/** A Colombian fund: its currency is wCOP and it has no dollar. */
+const CO_FUND = getAddress("0x00000000000000000000000000000000000f00d4");
+const WCOP = getAddress("0x8a1D45e102e886510e891d2Ec656a708991e2D76");
+const wcop = currencyOf(WCOP)!;
 
 describe("cashOutCalls", () => {
   it("is one transfer of wARS to the address, for the amount, with no value", () => {
@@ -63,6 +67,12 @@ describe("offRampUrl", () => {
     expect(offRampUrl(wbrl)).toBe("https://ramp.ripio.com/offramp?country=BR&chain=42220&token=WBRL");
   });
 
+  it("sells wCOP through Ripio's off-ramp for Colombia", () => {
+    expect(COUNTRIES.CO.currency.token).toBe(WCOP);
+    expect(offRampUrl(wcop, 50_000n * WARS_UNIT)).toBe("https://ramp.ripio.com/offramp?country=CO&chain=42220&token=WCOP&amount=50000");
+    expect(offRampUrl(wcop)).toBe("https://ramp.ripio.com/offramp?country=CO&chain=42220&token=WCOP");
+  });
+
   it("has no off-ramp for a currency Ripio's ramp doesn't serve, rather than a link to a token called null", () => {
     const wpen = CURRENCIES.find((currency) => currency.symbol === "wPEN")!;
     expect(wpen.rampToken).toBeNull();
@@ -89,6 +99,16 @@ describe("cashOutProblem: the Ripio address, checked before signing (spec, 9.2)"
     }
     expect(cashOutProblem(RIPIO, { account: ACCOUNT, fund: BR_FUND }, br)).toBeNull();
     expect(cashOutProblem(ACCOUNT, { account: ACCOUNT, fund: BR_FUND }, br)).toBe("Esse é o endereço da sua conta do fundo. Cole o da Ripio.");
+  });
+
+  it("refuses wCOP and the Colombian fund as the Ripio address, in Spanish and in English", () => {
+    const [co, coEn] = [messagesFor("es", "CO"), messagesFor("en", "CO")];
+    for (const text of [WCOP, WCOP.toLowerCase(), CO_FUND]) {
+      expect(cashOutProblem(text, { account: ACCOUNT, fund: CO_FUND }, co), text).toBe("Esa dirección es de TesorerIA, no de Ripio.");
+      expect(cashOutProblem(text, { account: ACCOUNT, fund: CO_FUND }, coEn), text).toBe(coEn.cashOut.ours);
+    }
+    expect(cashOutProblem(RIPIO, { account: ACCOUNT, fund: CO_FUND }, co)).toBeNull();
+    expect(cashOutProblem(ACCOUNT, { account: ACCOUNT, fund: CO_FUND }, co)).toBe("Esa es tu cuenta del fondo. Pega la de Ripio.");
   });
 
   it("takes a Ripio address as the app shows it, checksummed or in lowercase, with the spaces of a paste", () => {
@@ -151,6 +171,27 @@ describe("readCashOutAmount", () => {
       ok: false,
       error: `Você tem R$${NBSP}50 na sua conta.`,
     });
+  });
+
+  it("teaches a Colombian fund's format at Colombia's scale: its weekly dues, $ 20.000", () => {
+    expect(readCashOutAmount("49.500,5", 50_000n * WARS_UNIT, messagesFor("es", "CO"))).toEqual({ ok: true, amount: 49_500n * WARS_UNIT + WARS_UNIT / 2n });
+    expect(readCashOutAmount("50,000.50", 50_000n * WARS_UNIT, messagesFor("es", "CO"))).toEqual({ ok: false, error: "Escríbelo como 20.000 o 20.000,50." });
+    expect(readCashOutAmount("50.000", 50_000n * WARS_UNIT, messagesFor("en", "CO"))).toEqual({ ok: false, error: "Write it like 20,000 or 20,000.50." });
+    expect(readCashOutAmount("$ 51.000", 50_000n * WARS_UNIT, messagesFor("es", "CO"))).toEqual({
+      ok: false,
+      error: `Tienes $${NBSP}50.000 en tu cuenta.`,
+    });
+  });
+
+  it("asks Colombia for the bank account or Bre-B key, and names neither the CBU nor the CLABE", () => {
+    const m = messagesFor("es", "CO");
+    const intro = m.cashOut.sellIntro(wordsOf(m).bankAccount);
+    expect(intro).toContain("cuenta bancaria o llave Bre-B");
+    expect(intro).not.toMatch(/CBU|CVU|CLABE|Pix|alias|app de Ripio/);
+    // In English, the bank account or Bre-B key, and the pesos that reach the bank.
+    const en = messagesFor("en", "CO");
+    expect(en.cashOut.sellIntro(wordsOf(en).bankAccount)).toContain("bank account or Bre-B key");
+    expect(en.cashOut.sellIntro(wordsOf(en).bankAccount)).not.toMatch(/CBU|CVU|CLABE|Pix|reais/i);
   });
 
   it("asks Brazil for the Pix key and names neither the CBU nor the CLABE", () => {

@@ -84,6 +84,46 @@ To contribute: ${LINK}`),
     );
   });
 
+  it("writes a Colombian week summary in neutral Spanish, with Colombian pesos and Colombia's days", () => {
+    const co = messagesFor("es", "CO");
+    // A week that ran from 04:00 UTC on 12/10 to 05:30 UTC on 19/10: Bogotá's clock (UTC-5) says 23:00 on the 11th and
+    // 00:30 on the 19th, which neither UTC, Buenos Aires or Brasília (12/10 to 19/10) nor Mexico City (11/10 to 18/10) say.
+    const colombian = facts({
+      startsAt: BigInt(Date.UTC(2026, 9, 12, 4, 0) / 1000),
+      endsAt: BigInt(Date.UTC(2026, 9, 19, 5, 30) / 1000),
+      balance: 120_000n * WARS,
+      dues: facts().dues.map((d) => ({ ...d, owed: d.member === JUAN ? 20_000n * WARS : d.member === PEDRO ? 40_000n * WARS : 0n })),
+      contributed: 120_000n * WARS,
+      reimbursements: [{ member: EMA, amount: 90_000n * WARS }],
+      payments: [{ member: ALE, amount: 16_000n * WARS, note: "las pelotas", givenBack: false }],
+    });
+    const written = text(colombian, co);
+    expect(written).toMatch(/\$\s\d{1,3}\.\d{3}/); // "$ 20.000": Colombia's mark and thousands
+    expect(written).not.toMatch(/\bARS\b|\bMXN\b|\bCOP\b|tenés|pagaste vos|Miembro/);
+    expect(written).toBe(
+      $(`TesorerIA · Fútbol de los jueves
+Resumen de la semana 1 (del 11/10 al 19/10)
+
+En el fondo hay $ 120.000.
+
+Pagaron la cuota 6 de 8. Deben, en total:
+· Juan, $ 20.000
+· Pedro, $ 40.000
+
+Lo que pasó:
+· Aportaron $ 120.000 entre todos.
+· Le devolví $ 90.000 a Ema por la cancha.
+· Se aprobó pagarle $ 16.000 a Ale por las pelotas.
+
+Para aportar: ${LINK}`),
+    );
+    // In English, Colombia's money is COP, with the English separators, and its days are Bogotá's too.
+    const writtenEn = text(colombian, messagesFor("en", "CO"));
+    expect(writtenEn).toContain("Week 1 summary (Oct 11 to Oct 19)");
+    expect(writtenEn).toContain(`The fund holds COP${NBSP}120,000.`);
+    expect(writtenEn).not.toMatch(/\bARS\b|\bMXN\b|Miembro/);
+  });
+
   it("writes a Brazilian week summary in Portuguese, with reais and Brasília's days", () => {
     const pt = messagesFor("pt", "BR");
     // The amounts are Brazil's: R$ with its thousands dots, the mark and the number kept together (formatMoney).

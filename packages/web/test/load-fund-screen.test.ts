@@ -705,6 +705,79 @@ describe("loadFundScreen: the fund's country (spec, 6)", () => {
     });
   });
 
+  describe("a wCOP fund (Colombia: its pages are its fund's)", () => {
+    const COP = COUNTRIES.CO.currency.token;
+    const colombianFund = async () => {
+      setHistory([
+        event("Contribution", { member: getAddress(beto.account), token: COP, amount: 20_000n * WARS, credited: 20_000n * WARS }, BLOCK - 100n),
+        event("FeePaid", { amount: 50n * WARS }, BLOCK - 90n),
+      ]);
+      return liveFundIn(COP, { dollar: null, pool: null });
+    };
+
+    it("speaks a wCOP fund's neutral Spanish, with Colombian pesos, even to a viewer from Argentina", async () => {
+      visitor.ipCountry = "AR";
+      const address = await colombianFund();
+      const screen = await loadFundScreen(address, asViewer(ana), { locale: "es" });
+      expect(screen!.country).toBe("CO");
+      expect(screen!.timeline.some((item) => /\$\s\d{1,3}(\.\d{3})*(,\d{2})?/.test(item.text))).toBe(true);
+      expect(screen!.timeline.every((item) => !/\b(MXN|BRL|ARS)\b|tenés|querés/.test(item.text))).toBe(true);
+      // Colombia's thousands dot and its percent with no space, in the neutral sentence.
+      expect(texts(screen!)).toEqual([
+        `Envié $${NBSP}50 de la comisión del 0,25% a TesorerIA, para cubrir lo que cuestan las operaciones del fondo.`,
+        `Beto aportó $${NBSP}20.000.`,
+      ]);
+    });
+
+    it("speaks English to a viewer whose browser is in Portuguese, with Colombia's money in it and no dollar", async () => {
+      visitor.ipCountry = "BR";
+      const address = await colombianFund();
+      const english = await loadFundScreen(address, asViewer(ana), { locale: "en" });
+      expect(english!.country).toBe("CO");
+      expect(english!.timeline.some((item) => item.text.includes(`COP${NBSP}20,000`))).toBe(true);
+      expect(english!.timeline.every((item) => !/\b(MXN|BRL|ARS)\b/.test(item.text))).toBe(true);
+      // A fund with no dollar has nothing of conversions to say.
+      expect(english!.view.dollar).toBeNull();
+    });
+
+    it("writes a wCOP fund's week summary in neutral Spanish or English, with Colombian pesos and no Argentine ones", async () => {
+      const address = await colombianFund();
+      const [fund] = await db.select().from(funds).where(eq(funds.address, address));
+      const facts: WeekSummaryFacts = {
+        week: 1n,
+        block: BLOCK - 604_800n,
+        startsAt: 1_791_764_388n + 604_800n,
+        endsAt: 1_791_764_388n + 2n * 604_800n,
+        balance: 120_000n * WARS,
+        dues: [ana, beto, caro].map((person) => ({ member: getAddress(person.account), owed: person === beto ? 20_000n * WARS : 0n })),
+        contributed: 60_000n * WARS,
+        reimbursements: [],
+        payments: [],
+        joined: [],
+      };
+      await db.insert(weekSummaries).values({ fundId: fund!.id, week: 1, block: BLOCK - 604_800n, facts: storeFacts(facts) });
+      const spanish = (await loadFundScreen(address, asViewer(ana), { locale: "es" }))!.weekSummaries[0]!.text;
+      expect(spanish).toContain("Resumen de la semana 2 (del 18/10 al 25/10)");
+      expect(spanish).toContain(`En el fondo hay $${NBSP}120.000.`);
+      expect(spanish).toContain(`· Beto, $${NBSP}20.000`);
+      expect(spanish.endsWith(`Para aportar: https://tesoreriaia.vercel.app/f/${address}`)).toBe(true);
+      expect(spanish).not.toMatch(/\bARS\b|\bMXN\b|tenés|pagaste vos/);
+      const english = (await loadFundScreen(address, asViewer(ana), { locale: "en" }))!.weekSummaries[0]!.text;
+      expect(english).toContain("Week 2 summary (Oct 18 to Oct 25)");
+      expect(english).toContain(`The fund holds COP${NBSP}120,000.`);
+      expect(english).not.toMatch(/\bARS\b|\bMXN\b/);
+    });
+
+    it("keeps one public screen per fund and per language, as Colombia's", async () => {
+      const address = await colombianFund();
+      await db.update(funds).set({ publicView: true }).where(eq(funds.address, address));
+      const shown = (await loadPublicFundScreen(address, "es"))!;
+      expect(shown.country).toBe("CO");
+      expect(await loadPublicFundScreen(address.toLowerCase() as Address, "es")).toBe(shown);
+      expect((await loadPublicFundScreen(address, "en"))!.country).toBe("CO");
+    });
+  });
+
   it("keeps the football fund in Rioplatense for a viewer with a Mexican IP", async () => {
     // Outside a fund, this viewer's pages are Mexico's: the IP says so, and Mexico is offered.
     visitor.ipCountry = "MX";
