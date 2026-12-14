@@ -70,8 +70,8 @@ function onBogotaClock(date: Date) {
  * earlier, and an interval miner that lags puts it later, more the longer the wait since `at` (a minute and a half when
  * the agent's run waits out its once-a-minute limit). So any minute from 2 before `at` to 10 after reads it: still
  * hours away from Buenos Aires's. Colombia keeps UTC-5 all year, with no summer time, so this tells the fund's clock from
- * UTC's, Buenos Aires's, Brasília's and Mexico City's (UTC-6): the zone itself is pinned by the unit tests (format.test.ts,
- * timeline-list.test.ts).
+ * UTC's, Buenos Aires's, Brasília's and Mexico City's (UTC-6): the zone itself is pinned by the unit test "tells the time
+ * and the fee as Colombia does" (format.test.ts).
  */
 function colombiaTime(at: Date, locale: "es" | "en"): RegExp {
   const words = locale === "es" ? { today: "Hoy", yesterday: "Ayer" } : { today: "Today", yesterday: "Yesterday" };
@@ -161,8 +161,8 @@ test("a Colombian group creates a wCOP fund, contributes through Ripio's ramp, g
 
   // 3. Ana gets her week's wCOP, what credits $ 20.000 whole after the fee, written straight into the token's storage: no
   // pool on the fork holds wCOP to give from. Aportar has no tabs, since the fund takes no USDT, only Ripio's ramp
-  // (there's no Ripio app in Colombia), loading $ 20.050,1253… up to the centavo, as Argentina's $ 10.025,07; and her
-  // account's address, with the warning to pick Celo. She contributes it all, to the unit.
+  // (the web doesn't offer Ripio's app in Colombia, `ripioApp: false`), loading $ 20.050,1253… up to the centavo, as
+  // Argentina's $ 10.025,07; and her account's address, with the warning to pick Celo. She contributes it all, to the unit.
   await setTokenBalance(WCOP, anaAccount, withFee(20_000n * U));
   expect(await tokenBalanceOf(WCOP, anaAccount)).toBe(withFee(20_000n * U));
   await open(ana, `${fund}?p=aportar`);
@@ -204,7 +204,7 @@ test("a Colombian group creates a wCOP fund, contributes through Ripio's ramp, g
   const contribution = ana.getByRole("listitem").filter({ hasText: /Ana aportó \$\s20\.050,13\./ }).filter({ visible: true });
   // After fund.spec (the default order) the fork is a week ahead of the server, so the web shows only the day and
   // only Colombia's date is checked here (run alone, its hour too). The hour in the fund's zone is pinned by
-  // test/timeline-list.test.ts ("when a movement happened, on its fund's clock").
+  // test/format.test.ts ("tells the time and the fee as Colombia does").
   await expect(contribution).toContainText(colombiaTime(contributedAt, "es"));
   await speaksNeutralSpanish(ana);
 
@@ -223,7 +223,8 @@ test("a Colombian group creates a wCOP fund, contributes through Ripio's ramp, g
   await speaksNeutralSpanish(ana);
 
   // 6. Ana passes those $ 20.000 on to Ripio. The panel asks for the address Vender con Ripio gives for her bank account
-  // or Bre-B key, and has no Ripio app to deposit in, nor to sell in once passed. A fresh address stands in for Ripio's.
+  // or Bre-B key, and the web doesn't offer Ripio's app in Colombia (`ripioApp: false`), so there is none to deposit in,
+  // nor to sell in once passed. A fresh address stands in for Ripio's.
   const ripio = privateKeyToAddress(generatePrivateKey());
   await open(ana, fund);
   await ana.getByRole("link", { name: "Pasar a pesos", exact: true }).click();

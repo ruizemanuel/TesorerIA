@@ -111,7 +111,7 @@ describe("a weekly cap against the fund's cap", () => {
       ok: true,
       draft: { weeklyFee: 20_000n * WARS_UNIT + WARS_UNIT / 2n, weeklyCap: 900_000n * WARS_UNIT },
     });
-    // "10,000.50" is the ambiguous one: refused, as in Argentina.
+    // "20,000.50" is the ambiguous one: refused, as in Argentina.
     expect(readDraft({ ...colombian, weeklyFee: "20,000.50" }, co)).toMatchObject({ ok: false });
   });
 
