@@ -163,6 +163,8 @@ ${offered
 
 A fund's week is \`currentWeek() = (block.timestamp - startTime) / 7 days\`, where \`startTime\` is the \`block.timestamp\` of the fund's deployment, set in its constructor. So each fund's week turns at the day and time it was deployed, not at midnight. The weekly cap counts \`spentInWeek[currentWeek()]\`: what the agent reimbursed for the agreed expense in the current week.
 
+This site's dues follow the same week: each member owes the group's weekly fee for the current week only. What they didn't pay in an earlier week doesn't carry over, and what they put in over the fee counts toward the next week as paid ahead. The fee lives off chain, so the contract doesn't know it.
+
 The contract counts weeks from 0, and so does the \`week\` in \`Reimbursement\`. This site's weekly summaries count them from 1, as people do: its week N is the contract's week N − 1.
 
 ## Functions

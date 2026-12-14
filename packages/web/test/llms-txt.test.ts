@@ -199,6 +199,14 @@ describe("/llms.txt: the site for an agent that reads it (llmstxt.org)", () => {
     expect(text).toContain("its week N is the contract's week N − 1");
   });
 
+  it("says each member's dues fall due with the week", async () => {
+    const week = section(await GET().text(), "## The week");
+    expect(week).toContain("each member owes the group's weekly fee for the current week only");
+    expect(week).toContain("doesn't carry over");
+    expect(week).toContain("paid ahead");
+    expect(week).toContain("The fee lives off chain, so the contract doesn't know it");
+  });
+
   it("says a USDT contribution is credited at the pool's TWAP, and counts toward dues at what its conversion got", async () => {
     const text = await GET().text();
     expect(text).toContain("30-minute TWAP");
