@@ -39,7 +39,6 @@ export {
   closeShares,
   conversionLoss,
   dollarContributions,
-  givenBack,
   joinWeeks,
   memberDues,
   paidProposal,

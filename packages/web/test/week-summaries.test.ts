@@ -204,8 +204,11 @@ describe("storeFacts and readFacts", () => {
 });
 
 describe("chainWeekSummaryDeps: the photo of a week, from the chain", () => {
-  /** The fund was created at block CREATED, at its startTime, and the chain makes a block a second. */
-  const CREATED = 1_000_000n;
+  /**
+   * The fund was created at block CREATED, at its startTime, and the chain makes a block a second. It's one of Celo's L2
+   * blocks, as every fund's is: the dues date each contribution with blockTime, which reads none from before them.
+   */
+  const CREATED = 80_000_000n;
   const timeOf = (block: bigint) => START + (block - CREATED);
   const LATEST = CREATED + 700_000n;
   /** Beto's contribution, in week 0, as the node gives its log. */

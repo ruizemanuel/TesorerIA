@@ -27,7 +27,7 @@ import { memberFundAbi } from "../src/lib/fund-abi";
 import { buildFundView } from "../src/lib/fund-view";
 import { NBSP, USDT_UNIT, WARS_UNIT, formatMoney, upToCentavo } from "../src/lib/format";
 import { messagesFor } from "../src/lib/i18n/messages";
-import { snapshot } from "./support/fixtures";
+import { ANA, snapshot, weeks } from "./support/fixtures";
 import { en, es } from "./support/messages";
 
 const FUND = getAddress("0x00000000000000000000000000000000000f00d1");
@@ -107,6 +107,25 @@ describe("what Aportar offers", () => {
 
   it("owes more than a fee: offers what is owed, so the arrears are paid", () => {
     expect(weeklyContribution({ owed: pesos(30_000), weeklyFee: pesos(10_000), room: null })).toBe(pesos(30_000));
+  });
+
+  it("proposes the fee less what was paid ahead the week before", () => {
+    // Week 2: Ana put in a fee and a half in week 1, so half of week 2's is paid (weekly-dues design).
+    const fee = pesos(10_000);
+    const { me } = buildFundView({
+      snapshot: snapshot(),
+      name: "Fútbol de los jueves",
+      agreedExpense: "la cancha",
+      balance: pesos(90_000),
+      weeklyFee: fee,
+      joined: new Map(),
+      paid: weeks([[ANA, 1n, (3n * fee) / 2n]]),
+      names: new Map(),
+      viewer: ANA,
+      m: es,
+    });
+    expect(me?.owed).toBe(fee / 2n);
+    expect(weeklyContribution({ owed: me!.owed, weeklyFee: fee, room: null })).toBe(fee / 2n);
   });
 
   it("keeps to the room left under the fund's cap", () => {
@@ -438,6 +457,7 @@ describe("Aportar in a v2 fund", () => {
       balance: available + 3n,
       weeklyFee: pesos(10_000),
       joined: new Map(),
+      paid: new Map(),
       names: new Map(),
       viewer: null,
       m: es,
@@ -500,6 +520,7 @@ describe("Aportar in a v2 fund", () => {
         balance: pesos(90_000) + pesos(10_020) + usdtWorth(stray, rate),
         weeklyFee: pesos(10_000),
         joined: new Map(),
+        paid: new Map(),
         names: new Map(),
         viewer: null,
         m: es,
@@ -524,6 +545,7 @@ describe("Aportar in a v2 fund", () => {
       balance: pesos(87_500),
       weeklyFee: pesos(10_000),
       joined: new Map(),
+      paid: new Map(),
       names: new Map(),
       viewer: null,
       m: es,

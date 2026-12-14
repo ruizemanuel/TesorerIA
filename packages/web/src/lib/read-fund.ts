@@ -5,11 +5,11 @@ import {
   type FundSnapshot,
   MIN_CONVERSION_USDT,
   conversionLoss,
-  givenBack,
   joinWeeks,
   proposalQuota,
   readFund,
   readFundEvents,
+  weeklyPaid,
 } from "@tesoreria/agent";
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { type Address, getAddress, isAddressEqual, zeroAddress } from "viem";
@@ -141,7 +141,9 @@ export async function loadFundScreen(
   const onChain = new Set(snapshot.members.map((member) => getAddress(member)));
   const memberNames = people.filter((person) => onChain.has(getAddress(person.account))).map((person) => person.name);
 
-  const joined = joinWeeks(events, (e) => weekAt(blockTime(e.blockNumber, clock), snapshot.startTime));
+  // The contract's week each event happened in: the week each member joined, and the week each thing they put in counts in.
+  const weekOf = (e: FundEvent) => weekAt(blockTime(e.blockNumber, clock), snapshot.startTime);
+  const joined = joinWeeks(events, weekOf);
   // The public view too: the dues are the group's list, and a payment that gave a contribution back says so.
   const giveBacks = proposalsIn(events, await giveBackTransactions(db, fund.id));
   const proposals = await readProposals(snapshot, events, publicView ? null : (viewer?.account ?? null));
@@ -173,11 +175,9 @@ export async function loadFundScreen(
     text: weekSummaryText(readFacts(row.facts), { fundName: fund.name, agreedExpense: fund.agreedExpense, names, link }, m),
   }));
 
-  // What converting each member's USDT got under or over what it was credited (conversion-loss design): the dues and
-  // Movements both read it. Version 2 has none: its contract credits what each conversion got, and takes a give-back off
-  // what the member contributed, so `contributed` already says both.
-  const version1 = snapshot.version === 1;
-  const loss: ConversionLoss = version1 ? conversionLoss(events) : { byMember: new Map(), byConversion: new Map() };
+  // What converting each member's USDT got under or over what it was credited (conversion-loss design), for Movements to
+  // tell; the dues count it through weeklyPaid. Version 2 has none: its contract credits what each conversion got.
+  const loss: ConversionLoss = snapshot.version === 1 ? conversionLoss(events) : { byMember: new Map(), byConversion: new Map() };
   const view = buildFundView({
     snapshot,
     name: fund.name,
@@ -185,8 +185,7 @@ export async function loadFundScreen(
     balance,
     weeklyFee: fund.weeklyFee,
     joined,
-    givenBack: version1 ? givenBack(events, giveBacks) : new Map(),
-    conversionLoss: loss.byMember,
+    paid: weeklyPaid({ fund: snapshot, events, weekOf, giveBacks }),
     names,
     viewer: publicView ? null : (viewer?.account ?? null),
     m,

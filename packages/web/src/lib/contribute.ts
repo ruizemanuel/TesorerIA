@@ -189,8 +189,8 @@ export function warsField(
 /**
  * 0,3 %: what Aportar adds to the USDT that covers an amount of pesos, so a small move of the fund's average price
  * before it lands, and what converting it loses (conversionLoss), still cover it: the worst of 37 conversions measured
- * on 16/11/2026 lost 0,24 %. What its conversion gets over the fee counts as paid ahead, money the fund does hold
- * (memberDues adds up every week's fee), so the margin costs no one anything (conversion-loss design).
+ * on 16/11/2026 lost 0,24 %. What its conversion gets over the fee counts as paid ahead for the next week, money the fund
+ * does hold (weekly-dues design), so the margin costs no one anything (conversion-loss design).
  */
 export const USDT_MARGIN_BPS = 30n;
 /** A hundredth of a USDT: amounts in USDT are shown and typed to the cent. */

@@ -8,7 +8,7 @@ export type MemberRow = {
   member: Address;
   name: string;
   isMe: boolean;
-  /** What they still owe of their weekly fees through this week; 0 is "pagó" (spec, 9.2). */
+  /** What they still owe of this week's fee (memberDues, weekly-dues design); 0 is "pagó" (spec, 9.2). */
   owed: bigint;
 };
 
@@ -47,8 +47,8 @@ export type FundView = {
   week: bigint;
   rows: MemberRow[];
   /**
-   * The viewer's own numbers, when they're a member: what they owe, what they paid ahead of this week (when it's worth
-   * saying, AHEAD_SAID_FROM_BPS), and their part if it closed today.
+   * The viewer's own numbers, when they're a member: what they owe of this week's fee, what they paid over it, ahead (when
+   * it's worth saying, AHEAD_SAID_FROM_BPS), and their part if it closed today.
    */
   me: { owed: bigint; ahead: bigint; share: bigint } | null;
 };
@@ -67,8 +67,7 @@ export function buildFundView({
   balance,
   weeklyFee,
   joined,
-  givenBack = new Map(),
-  conversionLoss = new Map(),
+  paid,
   names,
   viewer,
   m,
@@ -81,12 +80,10 @@ export function buildFundView({
   /** The week each member joined, from joinWeeks; founders are left out (week 0). */
   joined: ReadonlyMap<Address, bigint>;
   /**
-   * Version 1: what each member was given back of their contributions (givenBack, spec 7.3): it doesn't count as paid
-   * ahead. Version 2's contract already takes it off what they contributed (memberDues ignores it).
+   * What each member put in, week by week, by checksummed account (weeklyPaid): what the dues count, net of what was
+   * given back (spec, 7.3) and, in version 1, of what converting their USDT lost (conversion-loss design).
    */
-  givenBack?: ReadonlyMap<Address, bigint>;
-  /** Version 1: what converting each member's USDT lost, negative if it gained (conversionLoss): it doesn't count as put in either. */
-  conversionLoss?: ReadonlyMap<Address, bigint>;
+  paid: ReadonlyMap<Address, ReadonlyMap<bigint, bigint>>;
   /** First names by checksummed account; a member without one shows as "Miembro N" ("Member N" in English). */
   names: ReadonlyMap<Address, string>;
   viewer: Address | null;
@@ -94,7 +91,7 @@ export function buildFundView({
   m: Messages;
 }): FundView {
   const me = viewer === null ? null : getAddress(viewer);
-  const dues = memberDues({ fund: snapshot, weeklyFee, joined, givenBack, conversionLoss });
+  const dues = memberDues({ fund: snapshot, weeklyFee, joined, paid });
   const rows = dues.map(({ member, owed }, i) => {
     const address = getAddress(member);
     return { position: i + 1, member: address, name: names.get(address) ?? m.common.member(i + 1), isMe: address === me, owed };
@@ -108,8 +105,7 @@ export function buildFundView({
   let share = 0n;
   let ahead = 0n;
   if (mine !== undefined) {
-    const { due, contributed } = dues[mine.position - 1]!;
-    const over = contributed > due ? contributed - due : 0n;
+    const over = dues[mine.position - 1]!.ahead;
     ahead = over * 10_000n >= weeklyFee * AHEAD_SAID_FROM_BPS ? over : 0n;
     // Fund._split pays each token in proportion to what each contributed (equal parts if no one did): in pesos, that's
     // the balance times the member's part. The contract's count, with what was given back still in it in version 1

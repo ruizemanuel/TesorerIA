@@ -6,13 +6,41 @@ import { buildFundView } from "../src/lib/fund-view";
 import { type Messages, messagesFor } from "../src/lib/i18n/messages";
 import type { FundScreen } from "../src/lib/read-fund";
 import type { TimelineItem } from "../src/lib/timeline";
-import { ANA, BETO, BLOCK, CARO, NOW, WARS, snapshot } from "./support/fixtures";
+import { ANA, BETO, BLOCK, CARO, NOW, WARS, snapshot, weeks } from "./support/fixtures";
 import { en, es } from "./support/messages";
 
 const names = new Map([
   [ANA, "Ana"],
   [BETO, "Beto"],
   [CARO, "Caro"],
+]);
+const FEE = 10_000n * WARS;
+
+/**
+ * What each put in, week by week (weeklyPaid), as the fixture's `contributed` adds it up by week 2: Ana and Caro paid
+ * every week's fee, and Beto weeks 0 and 1 only, so he owes week 2's.
+ */
+const PAID = weeks([
+  [ANA, 0n, FEE],
+  [ANA, 1n, FEE],
+  [ANA, 2n, FEE],
+  [BETO, 0n, FEE],
+  [BETO, 1n, FEE],
+  [CARO, 0n, FEE],
+  [CARO, 1n, FEE],
+  [CARO, 2n, FEE],
+]);
+/** The same weeks with Ana's 50.000 of `contributed` [50.000, 30.000, 30.000]: three fees in week 2, two of them ahead. */
+const ANA_AHEAD = weeks([
+  [ANA, 0n, FEE],
+  [ANA, 1n, FEE],
+  [ANA, 2n, 3n * FEE],
+  [BETO, 0n, FEE],
+  [BETO, 1n, FEE],
+  [BETO, 2n, FEE],
+  [CARO, 0n, FEE],
+  [CARO, 1n, FEE],
+  [CARO, 2n, FEE],
 ]);
 
 function screen(timeline: TimelineItem[] = [], contributed = [30_000n * WARS, 20_000n * WARS, 30_000n * WARS]): FundScreen {
@@ -21,8 +49,9 @@ function screen(timeline: TimelineItem[] = [], contributed = [30_000n * WARS, 20
     name: "Fútbol de los jueves",
     agreedExpense: "la cancha",
     balance: 80_000n * WARS,
-    weeklyFee: 10_000n * WARS,
+    weeklyFee: FEE,
     joined: new Map(),
+    paid: PAID,
     names,
     viewer: ANA,
     m: es,
@@ -146,9 +175,18 @@ describe("fundBrief: what the model reads of the fund (spec, 8.2)", () => {
 /** The same fund as the one above, with names and notes that have no accents, as the page of `m` shows it. */
 function screenIn(
   m: Messages,
-  { timeline = [], contributed = [30_000n * WARS, 20_000n * WARS, 30_000n * WARS], viewer = ANA, closed = false, feeBps = 0 }: Partial<{
+  {
+    timeline = [],
+    contributed = [30_000n * WARS, 20_000n * WARS, 30_000n * WARS],
+    paid = PAID,
+    viewer = ANA,
+    closed = false,
+    feeBps = 0,
+  }: Partial<{
     timeline: TimelineItem[];
     contributed: bigint[];
+    /** What each put in, week by week, as `contributed` adds it up. */
+    paid: ReadonlyMap<typeof ANA, ReadonlyMap<bigint, bigint>>;
     viewer: typeof ANA;
     closed: boolean;
     /** A version 2 fund's fee; 0 is a version 1 fund, as the fixture's. */
@@ -160,8 +198,9 @@ function screenIn(
     name: "Thursday football",
     agreedExpense: "the pitch",
     balance: 80_000n * WARS,
-    weeklyFee: 10_000n * WARS,
+    weeklyFee: FEE,
     joined: new Map(),
+    paid,
     names,
     viewer,
     m,
@@ -243,7 +282,7 @@ describe("fundBrief in English: what the model reads when the page is in English
     const betoShare = (80_000n * WARS * 20_000n) / 90_000n;
     const owes = fundBrief(screenIn(en, { viewer: BETO }), "Beto", NOW, en);
     expect(owes).toContain(`Your situation: You owe ${ARS(10_000)}. If the fund closed today, you'd get ${formatMoney(betoShare, en)}.`);
-    const ahead = fundBrief(screenIn(en, { contributed: [50_000n * WARS, 30_000n * WARS, 30_000n * WARS] }), "Ana", NOW, en);
+    const ahead = fundBrief(screenIn(en, { contributed: [50_000n * WARS, 30_000n * WARS, 30_000n * WARS], paid: ANA_AHEAD }), "Ana", NOW, en);
     expect(ahead).toContain(`Your situation: You're up to date, ${ARS(20_000)} ahead. If the fund closed today, you'd get`);
   });
 
@@ -251,7 +290,7 @@ describe("fundBrief in English: what the model reads when the page is in English
     const betoShare = (80_000n * WARS * 20_000n) / 90_000n;
     const owes = fundBrief(screenIn(es, { viewer: BETO }), "Beto", NOW, es);
     expect(owes).toContain(`Tu situación: Debés ${formatMoney(10_000n * WARS, es)}. Si el fondo se cerrara hoy, te tocarían ${formatMoney(betoShare, es)}.`);
-    const ahead = fundBrief(screenIn(es, { contributed: [50_000n * WARS, 30_000n * WARS, 30_000n * WARS] }), "Ana", NOW, es);
+    const ahead = fundBrief(screenIn(es, { contributed: [50_000n * WARS, 30_000n * WARS, 30_000n * WARS], paid: ANA_AHEAD }), "Ana", NOW, es);
     expect(ahead).toContain(`Tu situación: Estás al día, con ${formatMoney(20_000n * WARS, es)} adelantados. Si el fondo se cerrara hoy, te tocarían`);
     expect(fundBrief(screen(), "Ana", NOW, es)).toContain("Tu situación: Estás al día. Si el fondo se cerrara hoy, te tocarían");
   });

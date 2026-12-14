@@ -2,7 +2,7 @@ import { type Address, type Hash, getAddress, pad, toHex } from "viem";
 import { describe, expect, it } from "vitest";
 import { USDT, WARS } from "../src/chain";
 import type { FundEvent } from "../src/events";
-import { closeShares, conversionLoss, dollarContributions, givenBack, joinWeeks, memberDues, weekSummary, weeklyPaid } from "../src/remind";
+import { closeShares, conversionLoss, dollarContributions, joinWeeks, memberDues, weekSummary, weeklyPaid } from "../src/remind";
 import {
   BLOCK,
   MEMBERS,
@@ -56,101 +56,55 @@ describe("joinWeeks", () => {
   });
 });
 
-describe("memberDues", () => {
-  it("counts the fee from the week each member joined through the current one", () => {
-    // Week 2: the founders owe three fees; Carla joined in week 1 and owes two.
-    const fund = fundSnapshot({ contributed: [30_000n * WARS_UNIT, 20_000n * WARS_UNIT, 0n] });
-    const dues = memberDues({ fund, weeklyFee: FEE, joined: new Map([[CARLA, 1n]]) });
-    expect(dues).toEqual([
-      { member: ANA, due: 30_000n * WARS_UNIT, contributed: 30_000n * WARS_UNIT, owed: 0n },
-      { member: BETO, due: 30_000n * WARS_UNIT, contributed: 20_000n * WARS_UNIT, owed: 10_000n * WARS_UNIT },
-      { member: CARLA, due: 20_000n * WARS_UNIT, contributed: 0n, owed: 20_000n * WARS_UNIT },
+describe("memberDues: the fee falls due with the week (weekly-dues design)", () => {
+  /** What one member put in, week by week, as weeklyPaid gives it: [week, amount] each. */
+  const weeks = (...entries: [bigint, bigint][]) => new Map(entries);
+  const dues = (week: bigint, paid: ReadonlyMap<Address, ReadonlyMap<bigint, bigint>>, joined: ReadonlyMap<Address, bigint> = new Map()) =>
+    memberDues({ fund: fundSnapshot({ week }), weeklyFee: FEE, joined, paid });
+
+  it("owes one fee this week, however many weeks nobody paid", () => {
+    expect(dues(3n, new Map())).toEqual([
+      { member: ANA, owed: FEE, ahead: 0n },
+      { member: BETO, owed: FEE, ahead: 0n },
+      { member: CARLA, owed: FEE, ahead: 0n },
     ]);
   });
 
-  it("owes nothing to whoever paid ahead", () => {
-    const fund = fundSnapshot({ contributed: [90_000n * WARS_UNIT, 30_000n * WARS_UNIT, 30_000n * WARS_UNIT] });
-    expect(memberDues({ fund, weeklyFee: FEE, joined: new Map() })[0]?.owed).toBe(0n);
+  it("starts a new week at zero for whoever didn't pay the last one", () => {
+    // Beto paid weeks 0, 1 and 3, and not week 2: what he didn't pay of week 2 went with it.
+    const paid = new Map([[BETO, weeks([0n, FEE], [1n, FEE], [3n, FEE])]]);
+    expect(dues(3n, paid)[1]).toEqual({ member: BETO, owed: 0n, ahead: 0n });
   });
 
-  it("owes nothing under 0,5 % of the weekly fee, and it goes with the next week's", () => {
+  it("carries what was put in over the fee as paid ahead, and uses it up", () => {
+    // Ana put in two fees in week 2: one is week 2's, the other week 3's.
+    const paid = new Map([[ANA, weeks([2n, 2n * FEE])]]);
+    expect(dues(2n, paid)[0]).toEqual({ member: ANA, owed: 0n, ahead: FEE });
+    expect(dues(3n, paid)[0]).toEqual({ member: ANA, owed: 0n, ahead: 0n });
+    expect(dues(4n, paid)[0]).toEqual({ member: ANA, owed: FEE, ahead: 0n });
+  });
+
+  it("never owes more than one fee, and a week below zero leaves no debt", () => {
+    // A give-back, or in version 1 a conversion that lost, in a week nothing went in.
+    expect(dues(2n, new Map([[ANA, weeks([2n, -5n * FEE])]]))[0]).toEqual({ member: ANA, owed: FEE, ahead: 0n });
+    expect(dues(2n, new Map([[ANA, weeks([1n, -5n * FEE], [2n, FEE])]]))[0]).toEqual({ member: ANA, owed: 0n, ahead: 0n });
+  });
+
+  it("owes nothing under 0,5 % of the weekly fee", () => {
     // The real fund, 12/10: 5 USDT credited as 8,034.2278… wARS, then the $ 1.965,77 the screen showed.
     const credited = 8_034_227_833_761_027_780_166n;
     const shown = 1_965_770_000_000_000_000_000n;
-    const owed = (contributed: bigint, week = 0n) =>
-      memberDues({ fund: fundSnapshot({ week, contributed: [contributed, 0n, 0n] }), weeklyFee: FEE, joined: new Map() })[0]?.owed;
+    const owed = (put: bigint) => dues(0n, new Map([[ANA, weeks([0n, put])]]))[0]?.owed;
     expect(owed(credited + shown)).toBe(0n);
     expect(owed(FEE - (4_999n * WARS_UNIT) / 100n)).toBe(0n); // $ 49,99
     expect(owed(FEE - 50n * WARS_UNIT)).toBe(50n * WARS_UNIT);
-    expect(owed(FEE - (4_999n * WARS_UNIT) / 100n, 1n)).toBe(FEE + (4_999n * WARS_UNIT) / 100n);
-  });
-});
-
-describe("memberDues, with what converting their USDT lost (conversion-loss design)", () => {
-  it("takes what converting a member's USDT lost off what they put in, and adds what it gained", () => {
-    // Week 2: everyone put in 30.000, which is what they owe.
-    const fund = fundSnapshot();
-    const carla = (loss: bigint, back = 0n, contributed = 30_000n * WARS_UNIT) =>
-      memberDues({
-        fund: fundSnapshot({ contributed: [30_000n * WARS_UNIT, 30_000n * WARS_UNIT, contributed] }),
-        weeklyFee: FEE,
-        joined: new Map(),
-        givenBack: new Map([[CARLA, back]]),
-        conversionLoss: new Map([[CARLA, loss]]),
-      })[2];
-    expect(carla(60n * WARS_UNIT)).toMatchObject({ contributed: 29_940n * WARS_UNIT, owed: 60n * WARS_UNIT });
-    expect(carla((2_890n * WARS_UNIT) / 100n)).toMatchObject({ owed: 0n }); // $ 28,90: under $ 50
-    expect(carla(-20n * WARS_UNIT)).toMatchObject({ contributed: 30_020n * WARS_UNIT, owed: 0n });
-    expect(carla(40_000n * WARS_UNIT)).toMatchObject({ contributed: 0n, owed: 30_000n * WARS_UNIT }); // never below zero
-    expect(carla(60n * WARS_UNIT, 10_000n * WARS_UNIT, 40_000n * WARS_UNIT)).toMatchObject({ contributed: 29_940n * WARS_UNIT, owed: 60n * WARS_UNIT });
-    expect(memberDues({ fund, weeklyFee: FEE, joined: new Map(), conversionLoss: new Map([[CARLA, 60n * WARS_UNIT]]) }).slice(0, 2).map((d) => d.owed)).toEqual([0n, 0n]);
-  });
-});
-
-describe("memberDues, with what was given back (spec, 7.3)", () => {
-  it("takes what a member was given back off their contributions: the contract can't lower them", () => {
-    // Week 2: Carla put in 40.000 and was given 10.000 back, so she's even; given 20.000 back, she owes 10.000.
-    const fund = fundSnapshot({ contributed: [30_000n * WARS_UNIT, 30_000n * WARS_UNIT, 40_000n * WARS_UNIT] });
-    const dues = (back: bigint) => memberDues({ fund, weeklyFee: FEE, joined: new Map(), givenBack: new Map([[CARLA, back]]) });
-    expect(dues(10_000n * WARS_UNIT)[2]).toEqual({ member: CARLA, due: 30_000n * WARS_UNIT, contributed: 30_000n * WARS_UNIT, owed: 0n });
-    expect(dues(20_000n * WARS_UNIT)[2]).toMatchObject({ contributed: 20_000n * WARS_UNIT, owed: 10_000n * WARS_UNIT });
-    expect(dues(50_000n * WARS_UNIT)[2]).toMatchObject({ contributed: 0n, owed: 30_000n * WARS_UNIT }); // never below zero
-    expect(dues(10_000n * WARS_UNIT).slice(0, 2).map((d) => d.contributed)).toEqual([30_000n * WARS_UNIT, 30_000n * WARS_UNIT]);
-  });
-});
-
-describe("memberDues in version 2", () => {
-  const W = WARS_UNIT;
-
-  it("counts a v2 member's pending dollars at their TWAP value, net of the fee", () => {
-    // Week 0: Ana sent her fee in USDT a minute ago and the agent hasn't converted it. At the TWAP it's worth 10.030, and
-    // converting it will set 0,25 % of that aside: 10.004,925 put in, so she owes nothing.
-    const fund = fundSnapshotWithPending([6_030_000n, 0n, 0n], {
-      week: 0n,
-      contributed: [0n, 10_000n * W, 10_000n * W],
-      totalContributed: 20_000n * W,
-      pendingValue: [10_030n * W, 0n, 0n],
-    });
-    expect(memberDues({ fund, weeklyFee: FEE, joined: new Map() })[0]).toEqual({ member: ANA, due: FEE, contributed: 10_004_925n * (W / 1_000n), owed: 0n });
-    // A fee of 1 % would leave 9.929,70 put in: 70,30 owed, over the 0,5 % that goes with the next week's.
-    expect(memberDues({ fund: { ...fund, feeBps: 100 }, weeklyFee: FEE, joined: new Map() })[0]?.owed).toBe(70_300n * (W / 1_000n));
   });
 
-  it("ignores givenBack and conversionLoss in v2", () => {
-    // The contract already lowers what a member contributed when it gives some back, and credits what a conversion got.
-    const fund = fundSnapshotV2({ contributed: [30_000n * W, 30_000n * W, 20_000n * W], totalContributed: 80_000n * W });
-    const dues = memberDues({
-      fund,
-      weeklyFee: FEE,
-      joined: new Map(),
-      givenBack: new Map([[CARLA, 10_000n * W]]),
-      conversionLoss: new Map([[ANA, 60n * W]]),
-    });
-    expect(dues.map((d) => [d.contributed, d.owed])).toEqual([
-      [30_000n * W, 0n],
-      [30_000n * W, 0n],
-      [20_000n * W, 10_000n * W],
-    ]);
+  it("counts what went in before the week a member joined in that week, and after the current week in the current one", () => {
+    // A block's time is estimated (the e2e's fork jumps its clock), so an event can be dated a week off: what went in is
+    // never lost. Carla joined in week 2 with a fee dated week 1, and Ana's fee is dated week 3 while the fund reads week 2.
+    expect(dues(2n, new Map([[CARLA, weeks([1n, FEE])]]), new Map([[CARLA, 2n]]))[2]).toEqual({ member: CARLA, owed: 0n, ahead: 0n });
+    expect(dues(2n, new Map([[ANA, weeks([3n, FEE])]]))[0]).toEqual({ member: ANA, owed: 0n, ahead: 0n });
   });
 });
 
@@ -202,32 +156,6 @@ describe("dollarContributions: what each dollar contribution of a version 2 fund
     const closed: FundEvent = { eventName: "FundClosed", args: { currencyBalance: 90_000n * W, dollarBalance: 6n * U }, ...v2At(BLOCK - 50n, 31) };
     expect(dollarContributions([pending, closed], fundSnapshotV2({ closed: true }))).toEqual(new Map([[positionOf(pending), 0n]]));
     expect(dollarContributions([pending], fundSnapshot({ pendingDollar: [6n * U, 0n, 0n], pendingValue: [10_020n * W, 0n, 0n] }))).toEqual(new Map());
-  });
-});
-
-describe("givenBack", () => {
-  const at = (block: bigint, tx: number, logIndex: number) => ({ blockNumber: block, transactionHash: pad(toHex(tx), { size: 32 }) as Hash, logIndex });
-  const payment = (member: Address, amount: bigint, tx: number, logIndex: number): FundEvent => ({ eventName: "Payment", args: { member, amount }, ...at(BLOCK - 50n, tx, logIndex) });
-  const executed = (id: bigint, tx: number, logIndex: number): FundEvent => ({ eventName: "ProposalExecuted", args: { id }, ...at(BLOCK - 50n, tx, logIndex) });
-
-  it("adds up the payments of the proposals that gave a contribution back, each with the execution that follows it", () => {
-    const events = [
-      // One batch: proposal 3 pays the pitch to Beto, proposal 4 gives Carla back 10.000.
-      payment(BETO, 80_000n * WARS_UNIT, 20, 0),
-      executed(3n, 20, 1),
-      payment(CARLA, 10_000n * WARS_UNIT, 20, 2),
-      executed(4n, 20, 3),
-      payment(CARLA, 2_500n * WARS_UNIT, 21, 0),
-      executed(6n, 21, 1),
-    ];
-    expect(givenBack(events, new Set([4n, 6n]))).toEqual(new Map([[CARLA, 12_500n * WARS_UNIT]]));
-    expect(givenBack(events, new Set())).toEqual(new Map());
-  });
-
-  it("moves it to a member's new account, and drops it with a member who leaves, as the contract does with contributions", () => {
-    const back = [payment(CARLA, 10_000n * WARS_UNIT, 20, 0), executed(4n, 20, 1), payment(BETO, 5_000n * WARS_UNIT, 21, 0), executed(5n, 21, 1)];
-    const removed: FundEvent = { eventName: "MemberRemoved", args: { member: BETO, currencyReturned: 0n, dollarReturned: 0n }, ...at(BLOCK - 10n, 23, 0) };
-    expect(givenBack([...back, memberReplaced(CARLA, OUTSIDER, BLOCK - 20n, 22), removed], new Set([4n, 5n]))).toEqual(new Map([[OUTSIDER, 10_000n * WARS_UNIT]]));
   });
 });
 
@@ -552,7 +480,10 @@ describe("weekSummary: the photo of a week that closed (spec, 9.4)", () => {
     weekSummary({ fund, balance: 85_000n * WARS_UNIT, weeklyFee: FEE, events, first: FIRST, weekOf });
 
   it("takes what converting a member's USDT lost off what they put in (conversion-loss design)", () => {
+    // Week 2: Ana and Beto put in the fee in wARS, and Carla in USDT credited at 10.000 that converting brought 9.940.
     const facts = summary(fundSnapshot(), [
+      contribution(ANA, FEE, FIRST + 5n, 38),
+      contribution(BETO, FEE, FIRST + 6n, 39),
       { eventName: "Contribution", args: { member: CARLA, token: USDT, amount: 6n * USDT_UNIT, credited: 10_000n * WARS_UNIT }, ...at(FIRST + 10n, 40) },
       { eventName: "Conversion", args: { dollarIn: 6n * USDT_UNIT, currencyOut: 9_940n * WARS_UNIT }, ...at(FIRST + 20n, 41) },
     ]);
@@ -565,7 +496,7 @@ describe("weekSummary: the photo of a week that closed (spec, 9.4)", () => {
 
   it("adds up the week's contributions and lists its reimbursements and payments, each payment with its proposal's note", () => {
     const facts = summary(fundSnapshot(), [
-      contribution(ANA, 10_000n * WARS_UNIT, FIRST - 5n, 10), // week 1's: not in this summary
+      contribution(ANA, 10_000n * WARS_UNIT, FIRST - 5n, 10), // week 1's: not in this summary, and Ana owes week 2's fee
       proposal(0n, CARLA, 8_000n * WARS_UNIT, "las pelotas", FIRST - 100n, 11), // proposed the week before
       proposal(1n, BETO, 3_000n * WARS_UNIT, "el asado", FIRST + 5n, 12),
       contribution(BETO, 10_000n * WARS_UNIT, FIRST + 10n, 13),
@@ -585,7 +516,7 @@ describe("weekSummary: the photo of a week that closed (spec, 9.4)", () => {
       endsAt: 1_791_000_000n + 3n * WEEK,
       balance: 85_000n * WARS_UNIT,
       dues: [
-        { member: ANA, owed: 0n },
+        { member: ANA, owed: FEE },
         { member: BETO, owed: 0n },
         { member: CARLA, owed: 0n },
       ],
@@ -600,9 +531,12 @@ describe("weekSummary: the photo of a week that closed (spec, 9.4)", () => {
   });
 
   it("takes what was given back off the dues, and tells the payments that gave a contribution back (spec, 7.3)", () => {
-    // Everyone put in the three fees by week 2, and proposal 4 gave Carla 10.000 back in the same batch as the pitch.
-    const fund = fundSnapshot({ contributed: [30_000n * WARS_UNIT, 30_000n * WARS_UNIT, 30_000n * WARS_UNIT] });
+    // Everyone put in week 2's fee, and proposal 4 gave Carla 10.000 back that week, in the same batch as the pitch.
+    const fund = fundSnapshot();
     const events = [
+      contribution(ANA, FEE, FIRST + 1n, 9),
+      contribution(BETO, FEE, FIRST + 2n, 10),
+      contribution(CARLA, FEE, FIRST + 3n, 11),
       proposal(3n, BETO, 80_000n * WARS_UNIT, "la cancha", FIRST + 5n, 12),
       proposal(4n, CARLA, 10_000n * WARS_UNIT, "deposité en otro fondo", FIRST + 6n, 13),
       payment(BETO, 80_000n * WARS_UNIT, FIRST + 40n, 16, 0),
@@ -621,14 +555,13 @@ describe("weekSummary: the photo of a week that closed (spec, 9.4)", () => {
   });
 
   it("keeps who owes in a week where nothing happened", () => {
-    const facts = summary(fundSnapshot({ contributed: [30_000n * WARS_UNIT, 20_000n * WARS_UNIT, 30_000n * WARS_UNIT] }), [
-      contribution(ANA, 10_000n * WARS_UNIT, FIRST - 5n, 10),
-    ]);
+    // Ana put in three fees in week 1, and no one put in anything in week 2: she's paid ahead, the others owe its fee.
+    const facts = summary(fundSnapshot(), [contribution(ANA, 3n * FEE, FIRST - 5n, 10)]);
     expect(facts).toMatchObject({ contributed: 0n, reimbursements: [], payments: [], joined: [] });
     expect(facts.dues).toEqual([
       { member: ANA, owed: 0n },
-      { member: BETO, owed: 10_000n * WARS_UNIT },
-      { member: CARLA, owed: 0n },
+      { member: BETO, owed: FEE },
+      { member: CARLA, owed: FEE },
     ]);
   });
 
@@ -640,7 +573,12 @@ describe("weekSummary: the photo of a week that closed (spec, 9.4)", () => {
   });
 
   it("owes nothing to whoever paid ahead", () => {
-    const facts = summary(fundSnapshot({ contributed: [50_000n * WARS_UNIT, 30_000n * WARS_UNIT, 30_000n * WARS_UNIT] }));
+    // Each put in three fees in week 1: week 1's, week 2's and week 3's.
+    const facts = summary(fundSnapshot(), [
+      contribution(ANA, 3n * FEE, FIRST - 7n, 10),
+      contribution(BETO, 3n * FEE, FIRST - 6n, 11),
+      contribution(CARLA, 3n * FEE, FIRST - 5n, 12),
+    ]);
     expect(facts.dues.map((d) => d.owed)).toEqual([0n, 0n, 0n]);
   });
 
@@ -699,10 +637,13 @@ describe("weekSummary: the photo of a week that closed (spec, 9.4)", () => {
     });
 
     it("lists a v2 contribution given back among the week's payments", () => {
-      // One batch: proposal 3 pays the pitch to Beto, and proposal 4 (a GiveBack) gives Carla back 10.000, which the
-      // contract took off what she contributed: 20.000 of the 30.000 due, so she owes 10.000, not 20.000.
-      const fund = fundSnapshotV2({ contributed: [30_000n * W, 30_000n * W, 20_000n * W], totalContributed: 80_000n * W });
+      // Everyone put in week 2's fee. One batch: proposal 3 pays the pitch to Beto, and proposal 4 (a GiveBack) gives Carla
+      // back 10.000, which comes off what she put in that week: she owes its fee, 10.000.
+      const fund = fundSnapshotV2();
       const events: FundEvent[] = [
+        contribution(ANA, FEE, FIRST + 1n, 9),
+        contribution(BETO, FEE, FIRST + 2n, 10),
+        contribution(CARLA, FEE, FIRST + 3n, 11),
         proposal(3n, BETO, 8_000n * W, "las pelotas", FIRST + 5n, 12),
         proposal(4n, CARLA, 10_000n * W, "deposité en otro fondo", FIRST + 6n, 13, 8),
         payment(BETO, 8_000n * W, FIRST + 40n, 16, 0),

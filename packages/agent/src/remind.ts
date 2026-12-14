@@ -21,17 +21,16 @@ export function joinWeeks(events: readonly FundEvent[], weekOf: (event: FundEven
 }
 
 /**
- * What a member should have put in by the end of this week, what they did, and what they owe, in the fund's currency. What
- * they did is, in version 1, what they contributed less what was given back to them and what converting their USDT lost;
- * in version 2, what they contributed and their pending dollars net of the fee (memberDues).
+ * What a member still owes of this week's fee, and what they put in over it, paid ahead, in the fund's currency
+ * (memberDues). `ahead` is said whatever its size: whoever shows it decides from how much it's worth saying.
  */
-export type MemberDues = { member: Address; due: bigint; contributed: bigint; owed: bigint };
+export type MemberDues = { member: Address; owed: bigint; ahead: bigint };
 
 /**
- * Less than this part of a weekly fee left to pay (0,5 %: $ 50 of $ 10.000) is no debt yet: it goes with the next
- * week's, since the dues add up every week's fee. Paying what Aportar asked must never turn into a debt of a few pesos
- * minutes later, when a conversion lost more than its margin, nor ask for a payment of a few centavos of USDT that
- * the agent wouldn't even convert (conversion-loss design).
+ * Less than this part of a weekly fee left to pay (0,5 %: $ 50 of $ 10.000) is no debt: it isn't said, and since each
+ * week's fee falls due with the week, it isn't carried to the next one either (weekly-dues design). Paying what Aportar
+ * asked must never turn into a debt of a few pesos minutes later, when a conversion lost more than its margin, nor ask
+ * for a payment of a few centavos of USDT that the agent wouldn't even convert (conversion-loss design).
  */
 export const OWED_SAID_FROM_BPS = 50n;
 
@@ -43,39 +42,52 @@ function lessFee(fund: FundSnapshot, value: bigint): bigint {
 }
 
 /**
- * Each member's dues at `weeklyFee` per week, from the week they joined through the current one (spec, 8.1:
- * reminders). `weeklyFee` is the fund's fee, which lives off chain. Under OWED_SAID_FROM_BPS of the fee owed is nothing.
+ * What each member owes of this week's fee, and what they paid ahead (weekly-dues design; spec, 8.1: reminders). Each
+ * week's fee falls due with the week: what a member didn't pay of a week that ended isn't carried to the next one, and
+ * what they put in over it is, as paid ahead. `weeklyFee` is the fund's fee, which lives off chain; `joined`, the week
+ * each member joined (joinWeeks); `paid`, what each put in week by week (weeklyPaid), both by checksummed account.
  *
- * In version 1, what a member was given back of their contributions (`givenBack`) and what converting their USDT lost
- * (`conversionLoss`, negative when it gained), both by checksummed account, don't count as put in. Version 2 ignores
- * both: its contract takes a give-back off what the member contributed, and a conversion credits what it got. What its
- * members put in is what they contributed plus their pending dollars at their TWAP value, less the fee converting them
- * will set aside: whoever sent USDT a minute ago doesn't owe, even with the agent stopped.
+ * From the week a member joined, what they paid ahead and what they put in each week pay that week's fee, and what's left
+ * over goes on to the next week, never below zero: a week paid short, or one that went below zero (a give-back, a
+ * conversion that lost), leaves no debt behind. In the current week they owe what's left of its fee, never more than
+ * one fee, and nothing under OWED_SAID_FROM_BPS of it. What `paid` dates before the week a member joined counts in that
+ * week, and after the current week in the current one: an event's week comes from its block's estimated time
+ * (blockTime), and what went in must never be lost to it.
  */
 export function memberDues({
   fund,
   weeklyFee,
   joined,
-  givenBack = new Map(),
-  conversionLoss = new Map(),
+  paid,
 }: {
   fund: FundSnapshot;
   weeklyFee: bigint;
   joined: ReadonlyMap<Address, bigint>;
-  givenBack?: ReadonlyMap<Address, bigint>;
-  conversionLoss?: ReadonlyMap<Address, bigint>;
+  paid: ReadonlyMap<Address, ReadonlyMap<bigint, bigint>>;
 }): MemberDues[] {
-  return fund.members.map((member, i) => {
-    const weeks = fund.week - (joined.get(getAddress(member)) ?? 0n) + 1n;
-    const due = weeks > 0n ? weeklyFee * weeks : 0n;
-    const gross = fund.contributed[i] ?? 0n;
-    const net =
-      fund.version === 2
-        ? gross + lessFee(fund, fund.pendingValue[i] ?? 0n)
-        : gross - (givenBack.get(getAddress(member)) ?? 0n) - (conversionLoss.get(getAddress(member)) ?? 0n);
-    const contributed = net > 0n ? net : 0n;
-    const short = due > contributed ? due - contributed : 0n;
-    return { member, due, contributed, owed: short * 10_000n < weeklyFee * OWED_SAID_FROM_BPS ? 0n : short };
+  const current = fund.week;
+  return fund.members.map((member) => {
+    const account = getAddress(member);
+    const since = joined.get(account) ?? 0n;
+    // A join week the clock put after the current one counts as the current one: what went in still has a week to count in.
+    const first = since < current ? since : current;
+    const inWeek = new Map<bigint, bigint>();
+    for (const [week, amount] of paid.get(account) ?? []) {
+      const counted = week < first ? first : week > current ? current : week;
+      inWeek.set(counted, (inWeek.get(counted) ?? 0n) + amount);
+    }
+    let credit = 0n;
+    for (let week = first; week < current; week++) {
+      const left = credit + (inWeek.get(week) ?? 0n) - weeklyFee;
+      credit = left > 0n ? left : 0n;
+    }
+    const covered = credit + (inWeek.get(current) ?? 0n);
+    const short = covered >= weeklyFee ? 0n : covered <= 0n ? weeklyFee : weeklyFee - covered;
+    return {
+      member,
+      owed: short * 10_000n < weeklyFee * OWED_SAID_FROM_BPS ? 0n : short,
+      ahead: covered > weeklyFee ? covered - weeklyFee : 0n,
+    };
   });
 }
 
@@ -88,31 +100,6 @@ export function paidProposal(events: readonly FundEvent[], payment: FundEvent): 
     (other) => other.eventName === "ProposalExecuted" && other.transactionHash === payment.transactionHash && other.logIndex > payment.logIndex,
   );
   return execution?.eventName === "ProposalExecuted" ? execution.args.id : undefined;
-}
-
-/**
- * What each member was given back of their contributions (spec, 7.3): the Payments of the proposals in `giveBacks`
- * (by id) that `events` executed. The contract can't lower what a member contributed, so the dues take it off. It
- * moves with a member who is replaced and goes with one who is removed, as the contract does with contributions.
- */
-export function givenBack(events: readonly FundEvent[], giveBacks: ReadonlySet<bigint>): Map<Address, bigint> {
-  const back = new Map<Address, bigint>();
-  for (const event of events) {
-    if (event.eventName === "Payment") {
-      const id = paidProposal(events, event);
-      if (id === undefined || !giveBacks.has(id)) continue;
-      const member = getAddress(event.args.member);
-      back.set(member, (back.get(member) ?? 0n) + event.args.amount);
-    } else if (event.eventName === "MemberReplaced") {
-      const old = getAddress(event.args.oldMember);
-      const amount = back.get(old);
-      back.delete(old);
-      if (amount !== undefined) back.set(getAddress(event.args.newMember), amount);
-    } else if (event.eventName === "MemberRemoved") {
-      back.delete(getAddress(event.args.member));
-    }
-  }
-  return back;
 }
 
 /** Where an event is in the chain, `${transactionHash}:${logIndex}`: what tells one event from every other. */
@@ -431,12 +418,13 @@ export type WeekSummaryFacts = {
 
 /**
  * The photo of the week `fund` was read in, at its last block (spec, 9.4). `events` go from the fund's creation up to
- * that block: the dues need every MemberAdded (joinWeeks, with the screen's `weekOf`), and a payment's note is in its
- * proposal, which may be older than the week. Only the events from `first` on are the week's. The summary doesn't list
- * conversions. In version 1 they only count in the dues, through what they got under or over what their USDT was
- * credited (conversionLoss), and `giveBacks` are the proposals (by id) whose payment gave a contribution back. In
- * version 2 a dollar contribution counts in the week it arrived, at what its conversion credited or, still pending, at
- * its TWAP value net of the fee (dollarContributions); and a contribution given back is one of the week's payments.
+ * that block: the dues need every MemberAdded and everything each member put in, week by week (joinWeeks and weeklyPaid,
+ * with the screen's `weekOf`), and a payment's note is in its proposal, which may be older than the week. Only the
+ * events from `first` on are the week's. The summary doesn't list conversions. In version 1 they only count in the dues,
+ * through what they got under or over what their USDT was credited (conversionLoss), and `giveBacks` are the proposals
+ * (by id) whose payment gave a contribution back. In version 2 a dollar contribution counts in the week it arrived, at
+ * what its conversion credited or, still pending, at its TWAP value net of the fee (dollarContributions); and a
+ * contribution given back is one of the week's payments.
  */
 export function weekSummary({
   fund,
@@ -459,8 +447,7 @@ export function weekSummary({
     fund,
     weeklyFee,
     joined: joinWeeks(events, weekOf),
-    // Version 2 needs neither: its contract already counts both in what each member contributed.
-    ...(fund.version === 1 ? { givenBack: givenBack(events, giveBacks), conversionLoss: conversionLoss(events).byMember } : {}),
+    paid: weeklyPaid({ fund, events, weekOf, giveBacks }),
   }).map(({ member, owed }) => ({
     member,
     owed,

@@ -13,7 +13,7 @@ import { buildFundView } from "../src/lib/fund-view";
 import { type Messages, messagesFor } from "../src/lib/i18n/messages";
 import type { FundScreen } from "../src/lib/read-fund";
 import { addLiveFund, addUser, testDb } from "./support/db";
-import { ANA, BETO, BLOCK, FUND, WARS, snapshot } from "./support/fixtures";
+import { ANA, BETO, BLOCK, CARO, FUND, WARS, snapshot, weeks } from "./support/fixtures";
 import { en, es } from "./support/messages";
 
 // The route as the server runs it: the session, the database, the fund's screen and the model stand in.
@@ -118,15 +118,20 @@ const chat = (messages: unknown[], address: string = FUND, init: RequestInit = {
 /** The request of a browser whose page is in English: its cookie says so (the chat answers in the request's language). */
 const english: RequestInit = { headers: { "content-type": "application/json", cookie: "lang=en" } };
 
-/** The fund's screen as the page of `m` shows it, without accents in what members wrote. */
+/**
+ * The fund's screen as the page of `m` shows it, without accents in what members wrote. Each member paid every week's
+ * fee, the 30.000 the snapshot says each contributed by week 2.
+ */
 function screenIn(m: Messages): FundScreen {
+  const fee = 10_000n * WARS;
   const view = buildFundView({
     snapshot: snapshot(),
     name: m === es ? "Fútbol de los jueves" : "Thursday football",
     agreedExpense: m === es ? "la cancha" : "the pitch",
     balance: 90_000n * WARS,
-    weeklyFee: 10_000n * WARS,
+    weeklyFee: fee,
     joined: new Map(),
+    paid: weeks([ANA, BETO, CARO].flatMap((member) => [0n, 1n, 2n].map((week): [typeof ANA, bigint, bigint] => [member, week, fee]))),
     names: new Map([[ANA, "Ana"]]),
     viewer: ANA,
     m,

@@ -55,6 +55,17 @@ export function snapshot(change: Partial<FundSnapshot> = {}): FundSnapshot {
   };
 }
 
+/** What each member put in, week by week, as weeklyPaid gives it: [member, week, amount] each, added up by member and week. */
+export function weeks(entries: readonly [Address, bigint, bigint][]): Map<Address, Map<bigint, bigint>> {
+  const paid = new Map<Address, Map<bigint, bigint>>();
+  for (const [member, week, amount] of entries) {
+    const byWeek = paid.get(member) ?? new Map<bigint, bigint>();
+    byWeek.set(week, (byWeek.get(week) ?? 0n) + amount);
+    paid.set(member, byWeek);
+  }
+  return paid;
+}
+
 /** One of the fund's events at `block`, in transaction number `tx`. */
 export function event<N extends FundEvent["eventName"]>(
   eventName: N,
