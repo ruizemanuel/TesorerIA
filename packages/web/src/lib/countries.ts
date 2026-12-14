@@ -3,8 +3,8 @@ import { type Address, isAddressEqual } from "viem";
 import { type Locale, type OwnLanguage, type Side, sideOf } from "./i18n/locales";
 
 /** The countries the web has a table for. Which ones it offers is another matter: see offeredCountries. */
-export type CountryCode = "AR" | "MX" | "BR";
-export const COUNTRY_CODES: readonly CountryCode[] = ["AR", "MX", "BR"];
+export type CountryCode = "AR" | "MX" | "BR" | "CO";
+export const COUNTRY_CODES: readonly CountryCode[] = ["AR", "MX", "BR", "CO"];
 export const DEFAULT_COUNTRY: CountryCode = "AR";
 
 export function isCountryCode(value: unknown): value is CountryCode {
@@ -149,6 +149,28 @@ export const COUNTRIES: Record<CountryCode, Country> = {
     ripioApp: false,
     defaults: { weeklyFee: 30n * UNIT, weeklyCap: 180n * UNIT },
     examples: { expense: 135n * UNIT },
+  },
+  CO: {
+    code: "CO",
+    currency: tabled("0x8a1D45e102e886510e891d2Ec656a708991e2D76"),
+    language: "es",
+    dictionary: "neutral",
+    timeZone: "America/Bogota",
+    intl: { own: "es-CO", en: "en-US" },
+    twoDigitHour: { own: false, en: false },
+    htmlLang: { own: "es-CO", en: "en" },
+    ogLocale: { own: "es_CO", en: "en_US" },
+    money: {
+      own: { mark: "$", space: true, thousands: ".", decimal: ",", percentSpace: false },
+      en: { mark: "COP", space: true, thousands: ",", decimal: ".", percentSpace: false },
+    },
+    words: {
+      own: { code: "COP", token: "wCOP", bankAccount: "cuenta bancaria o llave Bre-B", timeName: "hora de Colombia" },
+      en: { code: "COP", token: "wCOP", bankAccount: "bank account or Bre-B key", timeName: "Colombia time" },
+    },
+    ripioApp: false,
+    defaults: { weeklyFee: 20_000n * UNIT, weeklyCap: 120_000n * UNIT },
+    examples: { expense: 90_000n * UNIT },
   },
 };
 

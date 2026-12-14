@@ -9,7 +9,7 @@ import type { Locale } from "../i18n/locales";
 const LANGUAGE_NAMES: Record<Locale, string> = { es: "Spanish", pt: "Portuguese", en: "English" };
 
 /** Each country's money in English, as the model reads it of the tool and of the hint for a card it got wrong. */
-export const CURRENCY_NAMES: Record<CountryCode, string> = { AR: "pesos", MX: "pesos", BR: "reais" };
+export const CURRENCY_NAMES: Record<CountryCode, string> = { AR: "pesos", MX: "pesos", BR: "reais", CO: "pesos" };
 
 /**
  * How an amount may be written in `country`, said to the model: each language's way, without cents and with them

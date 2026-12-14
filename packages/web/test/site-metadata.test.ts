@@ -33,6 +33,11 @@ describe("siteMetadata", () => {
     expect(meta.openGraph).toMatchObject({ locale: "es_MX", images: [{ url: "/og/neutral.png", width: 1200, height: 630 }] });
   });
 
+  it("gives a page of Colombia its locale and the neutral image", () => {
+    expect(siteMetadata(messagesFor("es", "CO"), ORIGIN).openGraph).toMatchObject({ locale: "es_CO", images: [{ url: "/og/neutral.png" }] });
+    expect(siteMetadata(messagesFor("en", "CO"), ORIGIN).openGraph).toEqual(siteMetadata(en, ORIGIN).openGraph);
+  });
+
   it("says the neutral image in the neutral alt text", () => {
     const meta = siteMetadata(messagesFor("es", "MX"), ORIGIN);
     expect(meta.openGraph).toMatchObject({ images: [{ alt: "TesorerIA: el dinero del grupo, sin tesorero." }] });

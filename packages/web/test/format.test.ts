@@ -25,6 +25,8 @@ const MX_ES: Speech = { locale: "es", country: COUNTRIES.MX };
 const MX_EN: Speech = { locale: "en", country: COUNTRIES.MX };
 const BR_PT: Speech = { locale: "pt", country: COUNTRIES.BR };
 const BR_EN: Speech = { locale: "en", country: COUNTRIES.BR };
+const CO_ES: Speech = { locale: "es", country: COUNTRIES.CO };
+const CO_EN: Speech = { locale: "en", country: COUNTRIES.CO };
 const U = 10n ** 18n;
 
 /** No text reads as two different amounts in a country's two languages, so the chat may try both (parseMoneyInChat). */
@@ -332,5 +334,35 @@ describe("in Brazil", () => {
 
   it("reads no chat amount as two different amounts within one country", () => {
     expectNoAmountReadTwice(BR_PT, BR_EN);
+  });
+});
+
+describe("in Colombia", () => {
+  it("writes Colombian pesos like Colombia, with the cents only when there are some", () => {
+    expect(formatMoney(20_000n * U, CO_ES)).toBe(`$${NBSP}20.000`);
+    expect(formatMoney((19_800_53n * U) / 100n, CO_ES)).toBe(`$${NBSP}19.800,53`);
+    expect(formatMoney((16_050_37n * U) / 100n, CO_EN)).toBe(`COP${NBSP}16,050.37`);
+    expect(formatForeignMoney((16_050_37n * U) / 100n, COUNTRIES.AR, CO_ES)).toBe(`ARS${NBSP}16.050,37`);
+  });
+
+  it("reads Colombian amounts with Colombia's separators and refuses the ambiguous ones", () => {
+    expect(parseMoney("20.000", CO_ES)).toBe(20_000n * U);
+    expect(parseMoney("$ 20.000", CO_ES)).toBe(20_000n * U);
+    expect(parseMoney("10.000,50", CO_ES)).toBe((10_000_50n * U) / 100n);
+    expect(parseMoney("COP 10,000", CO_EN)).toBe(10_000n * U);
+    expect(parseMoney("1,000.50", CO_ES)).toBeNull();
+  });
+
+  it("tells the time and the fee as Colombia does", () => {
+    const now = new Date("2026-11-19T12:00:00Z");
+    expect(formatWhen(new Date("2026-11-19T04:30:00Z"), now, CO_ES)).toBe("Ayer, 23:30"); // UTC−5
+    expect(formatWhen(new Date("2026-11-16T15:00:00Z"), now, CO_ES)).toBe("Lunes, 10:00");
+    expect(formatWhen(new Date("2026-11-16T15:00:00Z"), now, CO_EN)).toBe("Monday, 10:00");
+    expect(formatDay(new Date("2026-10-12T15:00:00Z"), CO_ES)).toBe("12/10");
+    expect(formatPercent(25, CO_ES)).toBe("0,25%");
+  });
+
+  it("reads no chat amount as two different amounts within one country", () => {
+    expectNoAmountReadTwice(CO_ES, CO_EN);
   });
 });

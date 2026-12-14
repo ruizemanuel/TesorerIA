@@ -18,7 +18,7 @@ export type Messages = Dictionary & { country: Country };
 export const DICTIONARIES: Record<Country["dictionary"], Dictionary> = { rioplatense: es, neutral, portuguese: pt };
 
 /** Each country's English: `en`, but in Brazil, whose English says reais where `en` says pesos (enReais). */
-export const ENGLISH_OF: Record<CountryCode, Dictionary> = { AR: en, MX: en, BR: enReais };
+export const ENGLISH_OF: Record<CountryCode, Dictionary> = { AR: en, MX: en, BR: enReais, CO: en };
 
 /**
  * Every dictionary a page may speak: the Rioplatense, the neutral, the Portuguese and the two Englishes. The browser

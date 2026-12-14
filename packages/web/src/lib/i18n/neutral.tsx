@@ -7,10 +7,10 @@ const SOMEONE = "alguien";
 const sentenceStart = (who: string) => (who === SOMEONE ? "Alguien" : who);
 
 /**
- * Everything the web says in the neutral Spanish of Latin America, the one a fund of Mexico speaks (Country.dictionary),
- * written sentence by sentence from the Rioplatense one: tú instead of vos, "dinero" instead of "plata", and none of
- * Argentina's words. What changes by country (the bank account, the token, the clock) comes in as a value, from
- * COUNTRIES. Ripio's buttons keep the names the ramp and its app show ("Vender con Ripio", "Depositar").
+ * Everything the web says in the neutral Spanish of Latin America, the one the funds of Mexico and Colombia speak
+ * (Country.dictionary), written sentence by sentence from the Rioplatense one: tú instead of vos, "dinero" instead of
+ * "plata", and none of Argentina's words. What changes by country (the bank account, the token, the clock) comes in as a
+ * value, from COUNTRIES. Ripio's buttons keep the names the ramp and its app show ("Vender con Ripio", "Depositar").
  */
 export const neutral: Dictionary = {
   locale: "es",
@@ -176,7 +176,7 @@ export const neutral: Dictionary = {
     title: "Arma el fondo del grupo",
     lead: "Después te damos un enlace para compartir por WhatsApp. Cuando se unan al menos 3, lo creas. Los votos necesarios se eligen en ese momento.",
     country: "¿De dónde es el grupo?",
-    countryName: { AR: "Argentina", MX: "México", BR: "Brasil" },
+    countryName: { AR: "Argentina", MX: "México", BR: "Brasil", CO: "Colombia" },
     fundName: "Nombre del fondo",
     weeklyFee: "Cuota de cada uno por semana",
     agreedExpense: "Gasto acordado",
@@ -449,7 +449,9 @@ export const neutral: Dictionary = {
     accountHolds: (held: string) => `En tu cuenta tienes ${held}.`,
     capReached: (cap: string) => `El fondo llegó a su tope de ${cap}: ya no cabe más.`,
     roomLeft: (room: string, cap: string) => `Al fondo le caben hasta ${room} más, porque tiene un tope de ${cap}.`,
-    // USDT only exists in a fund with a dollar; written as Mexico writes it, the one neutral country so far.
+    // USDT only exists in a fund with a dollar, and no country of this dictionary has one yet (Mexico's and Colombia's
+    // currencies have none). Written as Mexico writes it, with a point: Colombia writes it with a comma, so a Colombian
+    // fund with a dollar would need this sentence by country.
     usdtFormat: "Escríbelo como 6 o 6.25.",
     covers: (pesos: string) => `Cubre los ${pesos}, al precio actual.`,
     worth: (pesos: string) => `Son unos ${pesos} al precio actual.`,

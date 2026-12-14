@@ -342,3 +342,31 @@ describe("no Argentina or Mexico in a page of Brazil (spec, 4)", () => {
     expect(ELSEWHERE.test(en.fund.cashOut)).toBe(true);
   });
 });
+
+describe("no other country in a page of Colombia, and no Colombia in a page of Mexico (spec, 4)", () => {
+  const ELSEWHERE =
+    /wARS|\bARS\b|CBU|CVU|\balias\b|Argentin|wMXN|\bMXN\b|CLABE|Ciudad de México|Mexico City|wBRL|\bBRL\b|\bPix\b|Brasília|app de Ripio|Ripio app|\bla app\b|\bthe app\b/i;
+  const COLOMBIA = /Bre-B|wCOP|\bCOP\b|Colombia/i;
+
+  /**
+   * What each country-bound sentence is said with in a page of `country`: its words, no Ripio app and no dollar. The
+   * names of the countries that "¿De dónde es el grupo?" lists are left out: any page lists them all.
+   */
+  const inPage = (country: Country) => (dictionary: Dictionary) =>
+    inPageOf(country, dictionary).filter(([path]) => !ONLY_WITH_THE_APP_OR_A_DOLLAR.has(path) && !path.startsWith("create.countryName."));
+  const inColombia = inPage(COUNTRIES.CO);
+  const inMexico = inPage(COUNTRIES.MX);
+
+  it("names none of them in Colombia, in neutral Spanish or in English", () => {
+    for (const dictionary of [neutral, en]) expect(inColombia(dictionary).filter(([, sentence]) => ELSEWHERE.test(sentence))).toEqual([]);
+  });
+
+  it("names nothing of Colombia in Mexico, in neutral Spanish or in English", () => {
+    for (const dictionary of [neutral, en]) expect(inMexico(dictionary).filter(([, sentence]) => COLOMBIA.test(sentence))).toEqual([]);
+  });
+
+  it("would find them where they are", () => {
+    expect(COLOMBIA.test(neutral.cashOut.sellIntro(COUNTRIES.CO.words.own.bankAccount))).toBe(true);
+    expect(ELSEWHERE.test(neutral.cashOut.sellIntro(COUNTRIES.MX.words.own.bankAccount))).toBe(true);
+  });
+});

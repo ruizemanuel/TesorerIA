@@ -2,7 +2,7 @@ import { type ReactNode, createElement, isValidElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { moneyText } from "../src/lib/contribute";
-import { COUNTRIES, COUNTRY_CODES } from "../src/lib/countries";
+import { COUNTRIES, COUNTRY_CODES, wordsOf } from "../src/lib/countries";
 import { NBSP, WARS_UNIT, amountExamples, formatAmount, formatPercent, parseMoney } from "../src/lib/format";
 import { en } from "../src/lib/i18n/en";
 import { enReais } from "../src/lib/i18n/en-reais";
@@ -16,6 +16,8 @@ import { pt } from "../src/lib/i18n/pt";
 const [AR_ES, AR_EN] = [messagesFor("es", "AR"), messagesFor("en", "AR")];
 /** The same with Mexico: the neutral Spanish, and English with Mexico's words. */
 const [MX_ES, MX_EN] = [messagesFor("es", "MX"), messagesFor("en", "MX")];
+/** And with Colombia: the same neutral Spanish, with Colombia's words and its way of writing amounts. */
+const [CO_ES, CO_EN] = [messagesFor("es", "CO"), messagesFor("en", "CO")];
 /** Each country's words, in its own language and in English. */
 const [AR, MX] = [COUNTRIES.AR.words, COUNTRIES.MX.words];
 
@@ -64,6 +66,22 @@ describe("the dictionaries", () => {
   it("names Brazil in every dictionary, for the picker of /crear", () => {
     expect([es, neutral, pt].map((m) => m.create.countryName.BR)).toEqual(["Brasil", "Brasil", "Brasil"]);
     expect([en, enReais].map((m) => m.create.countryName.BR)).toEqual(["Brazil", "Brazil"]);
+  });
+
+  it("names Colombia in every dictionary, for the picker of /crear", () => {
+    expect([es, neutral, pt].map((m) => m.create.countryName.CO)).toEqual(["Colombia", "Colombia", "Colombia"]);
+    expect([en, enReais].map((m) => m.create.countryName.CO)).toEqual(["Colombia", "Colombia"]);
+  });
+
+  it("speaks neutral Spanish in Colombia, with Colombia's words", () => {
+    const m = messagesFor("es", "CO");
+    expect(m.meta.description).toBe("El dinero del grupo, sin tesorero.");
+    expect(wordsOf(m).bankAccount).toBe("cuenta bancaria o llave Bre-B");
+    expect(m).toEqual({ ...neutral, country: COUNTRIES.CO });
+    expect(messagesFor("en", "CO")).toEqual({ ...en, country: COUNTRIES.CO });
+    expect(messagesFor("en", "CO").fund.cashOut).toBe(en.fund.cashOut);
+    expect(messagesFor("pt", "CO").locale).toBe("en");
+    expect(messagesFor("pt", "CO")).toBe(messagesFor("en", "CO"));
   });
 
   it("answers in English, never another country's language, for a language the country doesn't speak", () => {
@@ -240,6 +258,22 @@ describe("the dictionaries", () => {
     expect(neutral.checks.feeUnreadable(...amountExamples(mxFee, MX_ES))).toBe("No entendimos la cuota. Escríbela como 100 o 100.50.");
     expect(en.checks.capUnreadable(...amountExamples(mxCap, MX_EN))).toBe("We couldn't read the weekly cap. Write it like 600 or 600.50.");
     expect(amountExamples(10_000n * WARS_UNIT, MX_ES)).toEqual(["10,000", "10,000.50"]); // its thousands, with a comma
+  });
+
+  it("asks Colombia for a bank account or a Bre-B key and names wCOP", () => {
+    const co = COUNTRIES.CO.words;
+    expect(neutral.cashOut.sellIntro(co.own.bankAccount)).toContain("cuenta bancaria o llave Bre-B");
+    expect(neutral.cashOut.sellIntro(co.own.bankAccount)).not.toMatch(/CBU|CVU|alias|CLABE/);
+    expect(neutral.contribute.rampOnly(co.own.token)).toBe("Compra wCOP con Ripio y llegan directo a tu cuenta del fondo.");
+    expect(en.cashOut.sellIntro(co.en.bankAccount)).toContain("bank account or Bre-B key");
+    expect(neutral.chat.brief.now("jueves, 19 de noviembre de 2026, 10:00", "6", co.own.timeName)).toContain(", hora de Colombia.");
+    expect(en.chat.brief.now("Thursday", "6", co.en.timeName)).toBe("It's Thursday, Colombia time. The fund is in week 6.");
+    // Colombia writes the examples as Argentina does, in Spanish, and as every English does, at its own scale: $20.000 and $120.000.
+    const { weeklyFee, weeklyCap } = COUNTRIES.CO.defaults;
+    expect(amountExamples(weeklyFee, CO_ES)).toEqual(["20.000", "20.000,50"]);
+    expect(amountExamples(weeklyCap, CO_EN)).toEqual(["120,000", "120,000.50"]);
+    expect([moneyText(weeklyFee, CO_ES), moneyText(weeklyCap, CO_ES)]).toEqual(["20.000", "120.000"]);
+    expect(neutral.errors.amountFormat(...amountExamples(weeklyFee, CO_ES))).toBe("Escríbelo como 20.000 o 20.000,50.");
   });
 
   it("say the page's description in each language", () => {

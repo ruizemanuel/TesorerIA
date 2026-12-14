@@ -122,6 +122,12 @@ describe("readChatRequest: what the browser sends is checked (spec, 8.2)", () =>
     const mexican = { kind: "other", amount: "5,000", note: "Pelotas" };
     expect(await readChatRequest([user("Pagué"), card(mexican), user("¿Y ahora?")], mx)).toMatchObject({ ok: true });
     expect(await readChatRequest([user("Pagué"), card({ ...mexican, amount: "5.000" }), user("?")], mx)).toEqual({ ok: false, error: mx.chat.badRequest });
+    // Colombia reads a card's amount in either of its languages' way, as Argentina does.
+    const co = messagesFor("es", "CO");
+    const colombian = { kind: "other", amount: "5.000", note: "Pelotas" };
+    expect(await readChatRequest([user("Pagué"), card(colombian), user("¿Y ahora?")], co)).toMatchObject({ ok: true });
+    expect(await readChatRequest([user("Pagué"), card({ ...colombian, amount: "5,000.50" }), user("?")], co)).toMatchObject({ ok: true });
+    expect(await readChatRequest([user("Pagué"), card({ ...colombian, amount: "mucho" }), user("?")], co)).toEqual({ ok: false, error: co.chat.badRequest });
   });
 });
 
@@ -280,6 +286,16 @@ describe("proposeExpenseInput: what the model may put on a card", () => {
       expect(brazilian.safeParse({ kind: "other", amount, note: "" }).success, amount).toBe(false);
     }
   });
+
+  it("reads a Colombian fund's amounts in either language's way, with $ or COP, and refuses what it can't read", () => {
+    const colombian = proposeExpenseInput(COUNTRIES.CO);
+    for (const amount of ["45.000", "45.000,50", "45,000", "45,000.50", "$ 90.000", "COP 8,000", "8000,5", "8000.5"]) {
+      expect(colombian.safeParse({ kind: "other", amount, note: "" }).success, amount).toBe(true);
+    }
+    for (const amount of ["mucho", "forty", "0", "-5", "10,5,5", "1.000,555", "2.000.000.000.000", "2,000,000,000,000"]) {
+      expect(colombian.safeParse({ kind: "other", amount, note: "" }).success, amount).toBe(false);
+    }
+  });
 });
 
 describe("chatTools: the one tool, as the model reads it in each country (spec, 12)", () => {
@@ -315,7 +331,15 @@ describe("chatTools: the one tool, as the model reads it in each country (spec, 
     }
   });
 
+  it("says pesos to a Colombian fund's model, and names the formats of its Spanish and its English", () => {
+    expect(chatTools(COUNTRIES.CO).proposeExpense.description).toBe(chatTools(COUNTRIES.AR).proposeExpense.description);
+    expect(amountOf(COUNTRIES.CO).description).toBe(amountOf(COUNTRIES.AR).description);
+    expect(refusal(COUNTRIES.CO)).toBe("Write the amount in pesos, like 45.000 or 45.000,50 in Spanish, 45,000 or 45,000.50 in English");
+  });
+
   it("is the same object every time for a country, so what the model reads of it never changes", () => {
+    expect(chatTools(COUNTRIES.CO)).toBe(chatTools(COUNTRIES.CO));
+    expect(chatTools(COUNTRIES.CO)).not.toBe(chatTools(COUNTRIES.AR));
     expect(chatTools(COUNTRIES.MX)).toBe(chatTools(COUNTRIES.MX));
     expect(chatTools(COUNTRIES.AR)).not.toBe(chatTools(COUNTRIES.MX));
     expect(chatTools(COUNTRIES.BR)).toBe(chatTools(COUNTRIES.BR));
@@ -501,6 +525,31 @@ describe("chatInstructions: one fixed variant per language and country (spec, 9.
     expect(chatInstructions("en", COUNTRIES.MX)).not.toContain("ARS");
   });
 
+  it("speaks neutral Spanish with Colombian amounts to a Colombian fund", () => {
+    const text = chatInstructions("es", COUNTRIES.CO);
+    expect(text).toContain("neutral Latin American Spanish");
+    expect(text).toContain(`$${NBSP}10.000`);
+    expect(text).toContain("Eso no lo veo desde aquí.");
+    expect(text).not.toMatch(/voseo|Rioplatense|CLABE|wMXN/);
+    expect(chatInstructions("en", COUNTRIES.CO)).toContain(`COP${NBSP}10,000`);
+  });
+
+  it("is a Mexican fund's neutral instructions with only the amounts written as a Colombian screen writes them", () => {
+    // "$45,000" and "$16,050.37" become "$ 45.000" and "$ 16.050,37", with the space that doesn't break; every word stays.
+    const colombian = (amount: string) => `$${NBSP}${amount.replace(/[.,]/g, (separator) => (separator === "," ? "." : ","))}`;
+    expect(chatInstructions("es", COUNTRIES.CO)).toBe(
+      chatInstructions("es", COUNTRIES.MX).replace(/\$(\d{1,3}(?:,\d{3})*(?:\.\d+)?)/g, (_, amount: string) => colombian(amount)),
+    );
+    expect(chatInstructions("es", COUNTRIES.CO)).not.toBe(chatInstructions("es", COUNTRIES.MX));
+  });
+
+  it("is the English instructions with a Colombian fund's amounts, as its English screen writes them", () => {
+    expect(chatInstructions("en", COUNTRIES.CO)).toBe(
+      ENGLISH_INSTRUCTIONS_OF_OCTOBER_29.replace(/ARS ([\d,.]+)/g, (_, amount: string) => `COP${NBSP}${amount}`),
+    );
+    expect(chatInstructions("en", COUNTRIES.CO)).not.toContain("ARS");
+  });
+
   it("speaks Brazilian Portuguese with Brazilian amounts to a Brazilian fund", () => {
     const text = chatInstructions("pt", COUNTRIES.BR);
     expect(text).toContain("Brazilian Portuguese");
@@ -544,15 +593,16 @@ describe("chatInstructions: one fixed variant per language and country (spec, 9.
     expect(chatInstructions("pt", COUNTRIES.AR)).toBe(chatInstructions("en", COUNTRIES.AR));
   });
 
-  it("says none of the Rioplatense's own words to a Mexican fund", () => {
+  it("says none of the Rioplatense's own words to a Mexican or a Colombian fund", () => {
     const voseo = /(?<!\p{L})(acá|querés|tocá|votala|decime|fijate|podés|tenés)(?!\p{L})/iu;
     expect(chatInstructions("es", COUNTRIES.AR)).toMatch(voseo);
     expect(chatInstructions("es", COUNTRIES.MX)).not.toMatch(voseo);
+    expect(chatInstructions("es", COUNTRIES.CO)).not.toMatch(voseo);
   });
 
   it("sends the same instructions whatever the fund's brief says, so each variant's prompt cache holds", () => {
     const model = "anthropic/claude-sonnet-5.5";
-    for (const country of [COUNTRIES.AR, COUNTRIES.MX, COUNTRIES.BR]) {
+    for (const country of [COUNTRIES.AR, COUNTRIES.MX, COUNTRIES.BR, COUNTRIES.CO]) {
       for (const locale of languagesOf(country)) {
         const one = chatCall({ model, brief: `<${BRIEF_TAG}>\nthe first fund\n</${BRIEF_TAG}>`, locale, country });
         const other = chatCall({ model, brief: `<${BRIEF_TAG}>\nanother fund, another week\n</${BRIEF_TAG}>`, locale, country });
@@ -560,12 +610,14 @@ describe("chatInstructions: one fixed variant per language and country (spec, 9.
         expect(one.instructions[0]).toMatchObject({ content: chatInstructions(locale, country) });
       }
     }
-    const variants = [COUNTRIES.AR, COUNTRIES.MX, COUNTRIES.BR].flatMap((country) => languagesOf(country).map((locale) => chatInstructions(locale, country)));
-    expect(new Set(variants).size).toBe(6);
+    const variants = [COUNTRIES.AR, COUNTRIES.MX, COUNTRIES.BR, COUNTRIES.CO].flatMap((country) =>
+      languagesOf(country).map((locale) => chatInstructions(locale, country)),
+    );
+    expect(new Set(variants).size).toBe(8);
   });
 
   it("names the brief's tag and the tool in every variant", () => {
-    for (const country of [COUNTRIES.AR, COUNTRIES.MX, COUNTRIES.BR]) {
+    for (const country of [COUNTRIES.AR, COUNTRIES.MX, COUNTRIES.BR, COUNTRIES.CO]) {
       for (const locale of languagesOf(country)) {
         expect(chatInstructions(locale, country)).toContain(`<${BRIEF_TAG}> block`);
         expect(chatInstructions(locale, country)).toContain("proposeExpense");

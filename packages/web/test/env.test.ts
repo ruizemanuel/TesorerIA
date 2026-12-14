@@ -68,8 +68,9 @@ describe("parseEnv", () => {
     expect(parseEnv({ ...fork, EXTRA_COUNTRIES: "AR, MX" }).EXTRA_COUNTRIES).toEqual(["AR", "MX"]);
     expect(parseEnv(base).EXTRA_COUNTRIES).toEqual([]);
     expect(parseEnv({ ...base, EXTRA_COUNTRIES: "" }).EXTRA_COUNTRIES).toEqual([]);
-    expect(problem({ ...fork, EXTRA_COUNTRIES: "CO" })).toContain("EXTRA_COUNTRIES");
-    expect(problem({ ...fork, EXTRA_COUNTRIES: "MX,CO" })).toContain("EXTRA_COUNTRIES");
+    // Peru has a currency in the agent's table, but no table of its own in the web.
+    expect(problem({ ...fork, EXTRA_COUNTRIES: "PE" })).toContain("EXTRA_COUNTRIES");
+    expect(problem({ ...fork, EXTRA_COUNTRIES: "MX,PE" })).toContain("EXTRA_COUNTRIES");
     expect(problem({ ...fork, EXTRA_COUNTRIES: "Brazil" })).not.toContain("Brazil");
   });
 
@@ -77,6 +78,12 @@ describe("parseEnv", () => {
     const fork = { ...base, CHAIN_MODE: "fork" };
     expect(parseEnv({ ...fork, EXTRA_COUNTRIES: "BR" }).EXTRA_COUNTRIES).toEqual(["BR"]);
     expect(parseEnv({ ...fork, EXTRA_COUNTRIES: "MX, BR" }).EXTRA_COUNTRIES).toEqual(["MX", "BR"]);
+  });
+
+  it("takes CO in EXTRA_COUNTRIES, Colombia having a table", () => {
+    const fork = { ...base, CHAIN_MODE: "fork" };
+    expect(parseEnv({ ...fork, EXTRA_COUNTRIES: "CO" }).EXTRA_COUNTRIES).toEqual(["CO"]);
+    expect(parseEnv({ ...fork, EXTRA_COUNTRIES: "MX, CO" }).EXTRA_COUNTRIES).toEqual(["MX", "CO"]);
   });
 
   it("refuses EXTRA_COUNTRIES on a Vercel deployment, where a country stays off until it's offered in the table", () => {

@@ -192,7 +192,7 @@ export const pt: Dictionary = {
     title: "Monte o fundo do grupo",
     lead: "Depois você recebe um link para compartilhar no WhatsApp. Quando pelo menos 3 pessoas entrarem, você cria o fundo e, nessa hora, escolhe quantos votos são necessários.",
     country: "De onde é o grupo?",
-    countryName: { AR: "Argentina", MX: "México", BR: "Brasil" },
+    countryName: { AR: "Argentina", MX: "México", BR: "Brasil", CO: "Colombia" },
     fundName: "Nome do fundo",
     weeklyFee: "Cota de cada um por semana",
     agreedExpense: "Despesa combinada",

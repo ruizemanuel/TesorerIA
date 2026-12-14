@@ -5,11 +5,11 @@
 //
 // A sentence with values is a function, so each one has realistic arguments in ARGS below, in its own parameter
 // order and type, written in each column's format (the same name, the same amount). The Rioplatense and the English
-// columns speak for Argentina, the neutral one for Mexico and the last two for Brazil, so a country's words (its bank
-// account, its token, its clock) come from the column's country. A function with a branch (plural, optional note) has
-// a case per branch. The script fails if a function has no entry, if an entry has the wrong number of arguments, or if
-// any cell comes out with "undefined", "NaN", "[object" or "function" in it, so a change to the dictionaries can't
-// leave the table silently wrong.
+// columns speak for Argentina, the neutral one for Mexico (it serves Colombia as well, which only the table of formats
+// shows) and the last two for Brazil, so a country's words (its bank account, its token, its clock) come from the
+// column's country. A function with a branch (plural, optional note) has a case per branch. The script fails if a
+// function has no entry, if an entry has the wrong number of arguments, or if any cell comes out with "undefined",
+// "NaN", "[object" or "function" in it, so a change to the dictionaries can't leave the table silently wrong.
 import { writeFileSync } from "node:fs";
 import { createElement, Fragment, isValidElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -332,6 +332,8 @@ const SPEECHES: Array<[name: string, speech: Speech]> = [
   ["México, inglés", messagesFor("en", "MX")],
   ["Brasil, portugués", messagesFor("pt", "BR")],
   ["Brasil, inglés", messagesFor("en", "BR")],
+  ["Colombia, castellano", messagesFor("es", "CO")],
+  ["Colombia, inglés", messagesFor("en", "CO")],
 ];
 const FORMATS: Array<[label: string, write: (speech: Speech) => string]> = [
   ["formatMoney, whole", (s) => formatMoney(10_000n * WARS_UNIT, s)],
@@ -355,7 +357,7 @@ const formats = FORMATS.map(([label, write]) =>
 const head = (first: string, names: string[]) => `<tr><th>${first}</th>${names.map((name) => `<th>${name}</th>`).join("")}</tr>`;
 const page = `<!doctype html><meta charset="utf-8"><title>TesorerIA: rioplatense | neutro | inglés | portugués | inglés (Brasil)</title>
 <style>body{font:15px system-ui;margin:24px}table{border-collapse:collapse;margin-bottom:32px}td{border:1px solid #ccc;padding:6px 8px;vertical-align:top;white-space:pre-wrap}td:first-child{color:#777;font:12px monospace}th{text-align:left;padding:6px 8px}</style>
-<p>Los nombres, los montos y los gastos son ejemplos (cada columna los escribe a su manera). La columna rioplatense y la inglesa hablan por un fondo de Argentina; la neutra, por uno de México, con sus palabras (la CLABE, wMXN, la hora de Ciudad de México) y sus montos; la portuguesa y la inglesa de Brasil, por uno de Brasil, con las suyas (la chave Pix, wBRL, el horario de Brasilia). En negrita, lo que resalta en pantalla. Las frases con variantes (plural, con o sin nota, con o sin la app de Ripio o un dólar) tienen una fila por variante.</p>
+<p>Los nombres, los montos y los gastos son ejemplos (cada columna los escribe a su manera). La columna rioplatense y la inglesa hablan por un fondo de Argentina; la neutra, por uno de México, con sus palabras (la CLABE, wMXN, la hora de Ciudad de México) y sus montos, y sirve igual para Colombia, con sus propias palabras (la cuenta bancaria o llave Bre-B, wCOP, la hora de Colombia); los formatos de Colombia están en la tabla de Formatos; la portuguesa y la inglesa de Brasil, por uno de Brasil, con las suyas (la chave Pix, wBRL, el horario de Brasilia). En negrita, lo que resalta en pantalla. Las frases con variantes (plural, con o sin nota, con o sin la app de Ripio o un dólar) tienen una fila por variante.</p>
 <h2>Formatos</h2>
 <table>${head("formato", SPEECHES.map(([name]) => name))}${formats.join("\n")}</table>
 <h2>Frases</h2>
