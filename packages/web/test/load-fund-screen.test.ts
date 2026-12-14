@@ -389,7 +389,7 @@ describe("loadFundScreen: the public view", () => {
 });
 
 describe("loadFundScreen: what converting USDT lost (conversion-loss design)", () => {
-  it("takes it off the dues of the member whose USDT it was", async () => {
+  it("takes it off what the member whose USDT it was has ahead, once the week's fee is paid", async () => {
     const address = await liveFund();
     const caroAccount = getAddress(caro.account);
     // All in week 2, the fund's current week: Caro put in 20.000 in wARS and 6 USDT credited at 10.000, which the agent
@@ -410,15 +410,16 @@ describe("loadFundScreen: what converting USDT lost (conversion-loss design)", (
 });
 
 describe("loadFundScreen: a contribution given back (spec, 7.3)", () => {
-  it("takes it off the dues and tells it as one, found by the transaction of the expense the agent proposed it for", async () => {
+  it("takes it off what the member put in that week, on their screen and the public one, and tells it as one, found by the transaction of the expense the agent proposed it for", async () => {
     const address = await liveFund();
     const [fund] = await db.select({ id: funds.id }).from(funds).where(eq(funds.address, address));
     const caroAccount = getAddress(caro.account);
     const tx = (n: number) => pad(toHex(n), { size: 32 });
-    // All in week 2, the fund's current week: Caro put in 35.000, 10.000 of them by mistake, and proposal 0 gave those
-    // back. Its fee is paid either way (weekly-dues design): whether the 10.000 count shows in what she has ahead.
+    // All in week 2, the fund's current week: Caro put in 15.000, 10.000 of them by mistake, and proposal 0 gave those
+    // back. As a give-back, she put in 5.000 that week and owes 5.000 of its fee (weekly-dues design); as a payment, the
+    // 15.000 all count: the fee is paid, with 5.000 ahead.
     setHistory([
-      event("Contribution", { member: caroAccount, token: WARS_TOKEN, amount: 35_000n * WARS, credited: 35_000n * WARS }, BLOCK - 500n),
+      event("Contribution", { member: caroAccount, token: WARS_TOKEN, amount: 15_000n * WARS, credited: 15_000n * WARS }, BLOCK - 500n),
       event("ProposalCreated", { id: 0n, action: 0, a: caroAccount, b: zeroAddress, amount: 10_000n * WARS, proposer: AGENT, note: "deposité en otro fondo" }, BLOCK - 400n, 77),
       event("Payment", { member: caroAccount, amount: 10_000n * WARS }, BLOCK - 300n, 78),
       { ...event("ProposalExecuted", { id: 0n }, BLOCK - 300n, 78), logIndex: 1 },
@@ -437,27 +438,27 @@ describe("loadFundScreen: a contribution given back (spec, 7.3)", () => {
       sentAction: "propose-payment" as const,
     });
     await db.insert(expenses).values(expense("other", tx(77)));
-    const caroOwes = async () => (await loadFundScreen(address, asViewer(caro)))!.view.rows[2]?.owed;
-    const caroAhead = async () => (await loadFundScreen(address, asViewer(caro)))!.view.me?.ahead;
-    expect(await caroOwes()).toBe(0n);
-    expect(await caroAhead()).toBe(25_000n * WARS); // an "other" expense: a payment, and the 35.000 all count
+    const caroDues = async () => {
+      const { view } = (await loadFundScreen(address, asViewer(caro)))!;
+      return { owed: view.rows[2]?.owed, ahead: view.me?.ahead };
+    };
+    expect(await caroDues()).toEqual({ owed: 0n, ahead: 5_000n * WARS }); // an "other" expense: a payment, and the 15.000 all count
 
     await db.update(expenses).set({ kind: "give-back" }).where(eq(expenses.fundId, fund!.id));
     const screen = (await loadFundScreen(address, asViewer(caro)))!;
-    expect(screen.view.rows[2]?.owed).toBe(0n);
-    expect(screen.view.me?.ahead).toBe(15_000n * WARS);
+    expect(screen.view.rows[2]?.owed).toBe(5_000n * WARS);
+    expect(screen.view.me?.ahead).toBe(0n);
     expect(texts(screen).filter((text) => text.includes("devol"))).toEqual([
       `El fondo le devolvió ${formatMoney(10_000n * WARS, es)} de su aporte a Caro: la propuesta se aprobó.`,
       `Propuse devolverle ${formatMoney(10_000n * WARS, es)} de su aporte a Caro (deposité en otro fondo). Lleva 1 de 2 votos.`,
     ]);
     // The public view counts it the same: the dues are the group's list.
     await db.update(funds).set({ publicView: true }).where(eq(funds.id, fund!.id));
-    expect((await loadFundScreen(address, null, { publicView: true }))!.view.rows[2]?.owed).toBe(0n);
+    expect((await loadFundScreen(address, null, { publicView: true }))!.view.rows[2]?.owed).toBe(5_000n * WARS);
 
     // A give-back expense the agent hasn't proposed yet, or one in another transaction, marks nothing.
     await db.update(expenses).set({ tx: tx(99) }).where(eq(expenses.fundId, fund!.id));
-    expect(await caroOwes()).toBe(0n);
-    expect(await caroAhead()).toBe(25_000n * WARS);
+    expect(await caroDues()).toEqual({ owed: 0n, ahead: 5_000n * WARS });
   });
 });
 
