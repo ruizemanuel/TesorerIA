@@ -8,7 +8,7 @@ import type { Db } from "../src/lib/db/client";
 import { decisions, expenses, funds, joinRequests, memberships, operations, weekSummaries } from "../src/lib/db/schema";
 import { NBSP, formatMoney, formatUsdt } from "../src/lib/format";
 import { getPageCountry } from "../src/lib/i18n/server";
-import { JOIN_REQUEST_REACH_DAYS } from "../src/lib/join-requests";
+import { JOIN_REQUEST_REACH_DAYS, admitMembers } from "../src/lib/join-requests";
 import { finishOperation, recordOperation } from "../src/lib/operations";
 import { HistoryGapError, loadFundScreen as loadScreen, loadPublicFundScreen } from "../src/lib/read-fund";
 import { storeFacts } from "../src/lib/week-summaries";
@@ -902,6 +902,25 @@ describe("loadFundScreen: someone who asked to join (spec, 9.4)", () => {
     expect(screen?.view.rows.map((row) => [row.name, row.isMe])).toContainEqual(["Lucas", true]);
     expect(await db.$count(memberships, and(eq(memberships.fundId, fundId), eq(memberships.userId, lucas.id)))).toBe(1);
     expect(await db.$count(joinRequests, eq(joinRequests.fundId, fundId))).toBe(0);
+  });
+
+  it("names someone another visit let in while this screen read the chain, not as a new account", async () => {
+    const lucas = await addUser(db, "Lucas");
+    const address = await liveFund({}, [ana, beto, caro, lucas]);
+    const fundId = await fundIdOf(address);
+    await db.insert(joinRequests).values({ fundId, userId: lucas.id });
+    setHistory([event("MemberAdded", { member: getAddress(lucas.account) }, BLOCK - 100n)]);
+    // Lucas's own visit admits him (joinStateOf, on his invitation) after Ana's screen read the fund's rows and before
+    // it admits anyone: his request is gone by then, so this screen admits no one itself.
+    const read = agent.readFund.getMockImplementation()!;
+    agent.readFund.mockImplementation(async (...args: unknown[]) => {
+      await admitMembers(db, fundId, [getAddress(lucas.account)]);
+      return read(...args);
+    });
+
+    const screen = await loadFundScreen(address, asViewer(ana));
+    expect(texts(screen!)).toEqual(["Se sumó Lucas al fondo."]);
+    expect(screen?.view.rows.map((row) => row.name)).toContain("Lucas");
   });
 
   it("still shows nothing to someone the chain hasn't taken yet, and to anyone without a request, before reading it", async () => {

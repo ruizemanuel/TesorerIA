@@ -113,7 +113,11 @@ export async function loadFundScreen(
   if (mine !== null) await waitForBlock(client, mine);
   const snapshot = await readFund(client, { address: getAddress(address), version: fund.version });
   // The chain says who is in: whoever it added since their request gets their row, and their request goes (spec, 9.4).
-  if ((await admitMembers(db, fund.id, snapshot.members)).length > 0) {
+  await admitMembers(db, fund.id, snapshot.members);
+  // The rows above were read before the chain. Anyone it lists that they lack may have got theirs since: here, or from
+  // another visit that admitted them first, whose request is gone by now. Only then are the rows read again.
+  const known = new Set(people.map((person) => getAddress(person.account)));
+  if (snapshot.members.some((member) => !known.has(getAddress(member)))) {
     people = await peopleOf(db, fund.id);
     viewerIsMember = viewer !== null && people.some((p) => p.userId === viewer.id);
   }
