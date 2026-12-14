@@ -105,10 +105,6 @@ describe("what Aportar offers", () => {
     expect(defaultWarsAmount({ held: 0n, owed: pesos(10_000), weeklyFee: pesos(10_000), room: null })).toBe(0n);
   });
 
-  it("owes more than a fee: offers what is owed, so the arrears are paid", () => {
-    expect(weeklyContribution({ owed: pesos(30_000), weeklyFee: pesos(10_000), room: null })).toBe(pesos(30_000));
-  });
-
   it("proposes the fee less what was paid ahead the week before", () => {
     // Week 2: Ana put in a fee and a half in week 1, so half of week 2's is paid (weekly-dues design).
     const fee = pesos(10_000);

@@ -74,7 +74,7 @@ export function ContributePanel({
   /** What the contract counts toward `balanceCap` (FundView). */
   counted: bigint;
   balanceCap: bigint;
-  /** What this member still owes through this week. */
+  /** What this member has left to pay of this week's fee (weekly-dues design). */
   owed: bigint;
   weeklyFee: bigint;
   /** A contribution of this member's already went out and has no receipt yet: the button is not offered again. */
