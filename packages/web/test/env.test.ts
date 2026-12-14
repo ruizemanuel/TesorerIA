@@ -39,7 +39,6 @@ describe("parseEnv", () => {
       AGENT_PRIVATE_KEY: "",
       AGENT_SEND: "",
       HEARTBEAT_SECRET: "",
-      BLOCKSCOUT_API_KEY: "",
       PUBLIC_FUND: "",
     };
     expect(parseEnv(blank)).toMatchObject({ CHAIN_MODE: "mainnet", CELO_RPC_URL: "https://forno.celo.org", AGENT_SEND: "off" });
@@ -164,5 +163,9 @@ describe("parseEnv", () => {
   it("takes the scripted model only on the fork: it must never answer on mainnet", () => {
     expect(problem({ ...base, CHAT_MODEL: "mock" })).toMatch(/CHAT_MODEL/);
     expect(parseEnv({ ...base, CHAIN_MODE: "fork", CHAT_MODEL: "mock" }).CHAT_MODEL).toBe("mock");
+  });
+
+  it("doesn't know BLOCKSCOUT_API_KEY any more", () => {
+    expect(parseEnv({ ...base, BLOCKSCOUT_API_KEY: "proapi_x" })).not.toHaveProperty("BLOCKSCOUT_API_KEY");
   });
 });

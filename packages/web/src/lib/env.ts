@@ -25,7 +25,6 @@ const schema = z
     /** The agent's kill switch: the deployed agent sends nothing until this is "on" (Task 11). */
     AGENT_SEND: blank(z.enum(["on", "off"]).default("off")),
     HEARTBEAT_SECRET: blank(z.string().min(32).optional()),
-    BLOCKSCOUT_API_KEY: blank(z.string().min(1).optional()),
     /** The fund the portada shows, if its public view is on (spec, 9.2). */
     PUBLIC_FUND: blank(
       z
