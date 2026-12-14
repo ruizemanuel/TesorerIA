@@ -266,6 +266,8 @@ export type StoredWeekSummary = {
   endsAt: string;
   balance: string;
   dues: { member: string; owed: string }[];
+  /** `duesOfTheWeek` is missing from the photos kept before 14/12/2026: their dues are each one's debt in total. */
+  duesOfTheWeek?: boolean;
   contributed: string;
   reimbursements: { member: string; amount: string }[];
   /** `givenBack` (spec, 7.3) is missing from the photos kept before 15/11/2026: they read as payments. */

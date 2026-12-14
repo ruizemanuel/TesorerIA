@@ -32,6 +32,7 @@ export function storeFacts(facts: WeekSummaryFacts): StoredWeekSummary {
     endsAt: facts.endsAt.toString(),
     balance: facts.balance.toString(),
     dues: facts.dues.map(({ member, owed }) => ({ member, owed: owed.toString() })),
+    duesOfTheWeek: facts.duesOfTheWeek,
     contributed: facts.contributed.toString(),
     reimbursements: facts.reimbursements.map(({ member, amount }) => ({ member, amount: amount.toString() })),
     payments: facts.payments.map(({ member, amount, note, givenBack }) => ({ member, amount: amount.toString(), note, givenBack })),
@@ -48,6 +49,7 @@ export function readFacts(stored: StoredWeekSummary): WeekSummaryFacts {
     endsAt: BigInt(stored.endsAt),
     balance: BigInt(stored.balance),
     dues: stored.dues.map(({ member, owed }) => ({ member: getAddress(member), owed: BigInt(owed) })),
+    duesOfTheWeek: stored.duesOfTheWeek ?? false,
     contributed: BigInt(stored.contributed),
     reimbursements: stored.reimbursements.map(({ member, amount }) => ({ member: getAddress(member), amount: BigInt(amount) })),
     payments: stored.payments.map(({ member, amount, note, givenBack }) => ({
@@ -181,10 +183,10 @@ async function writeLastWeek(db: Db, deps: WeekSummaryDeps, fund: SummaryFund): 
 
 /**
  * The week's summary as the text that goes to the group (spec, 9.4), in the language of `m`: the heading, the
- * balance, who owes when the week closed, what happened, and the link to the fund. `names` are the screen's (in the
- * public view, "Miembro N"); `link` is null where there's nobody to send it to. The reimbursements, the payments and
- * who joined say it with the movements' own sentences, and an account with no name reads as it does there: "alguien",
- * and "una cuenta nueva" for who joined.
+ * balance, who didn't pay the week's fee when it closed (or, in a summary kept before 14/12/2026, who owed in total),
+ * what happened, and the link to the fund. `names` are the screen's (in the public view, "Miembro N"); `link` is null
+ * where there's nobody to send it to. The reimbursements, the payments and who joined say it with the movements' own
+ * sentences, and an account with no name reads as it does there: "alguien", and "una cuenta nueva" for who joined.
  */
 export function weekSummaryText(
   facts: WeekSummaryFacts,
@@ -197,10 +199,12 @@ export function weekSummaryText(
   const pesos = (units: bigint) => formatMoney(units, m);
   const day = (seconds: bigint) => formatDay(new Date(Number(seconds) * 1000), m);
   const owing = facts.dues.filter((d) => d.owed > 0n);
+  // A summary kept before the weekly dues (14/12/2026) lists each one's debt in total; a new one, who left the week's fee unpaid.
+  const paidLine = facts.duesOfTheWeek ? s.paid : s.paidInTotal;
   const dues =
     owing.length === 0
       ? [s.allPaid]
-      : [s.paid(facts.dues.length - owing.length, facts.dues.length), ...owing.map((d) => `· ${s.owes(who(d.member), pesos(d.owed))}`)];
+      : [paidLine(facts.dues.length - owing.length, facts.dues.length), ...owing.map((d) => `· ${s.owes(who(d.member), pesos(d.owed))}`)];
   const happened = [
     ...(facts.contributed > 0n ? [s.contributed(pesos(facts.contributed))] : []),
     ...facts.reimbursements.map((r) => t.reimbursed(pesos(r.amount), who(r.member), agreedExpense)),

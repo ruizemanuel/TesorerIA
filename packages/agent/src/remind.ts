@@ -405,6 +405,11 @@ export type WeekSummaryFacts = {
   /** Every member at `block`, in the contract's order, with what they owed when the week closed (memberDues). */
   dues: { member: Address; owed: bigint }[];
   /**
+   * True when `dues` is what each one didn't pay of this week's fee. It's false in the photos kept before 14/12/2026
+   * (the weekly dues), where `dues` is each one's whole debt, accumulated week after week: they stay as they were.
+   */
+  duesOfTheWeek: boolean;
+  /**
    * What the week's contributions put in, added up: each one's Contribution.credited, and in version 2 what each dollar
    * contribution counts on top (dollarContributions).
    */
@@ -495,6 +500,7 @@ export function weekSummary({
     endsAt: fund.startTime + (fund.week + 1n) * WEEK,
     balance,
     dues,
+    duesOfTheWeek: true,
     contributed,
     reimbursements,
     payments,

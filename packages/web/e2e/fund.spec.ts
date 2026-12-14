@@ -459,8 +459,9 @@ test("three friends create a fund, contribute, get the agreed expense back, vote
   expect(written).toMatch(/^TesorerIA · Fútbol de los jueves\nResumen de la semana 1 \(del \d{1,2}\/\d{1,2} al \d{1,2}\/\d{1,2}\)\n/);
   expect(written).toMatch(/\nEn el fondo hay \$\s[\d.]+(,\d{2})?\.\n/);
   // Ana, Beto and Caro paid week 1 (the contract's week 0): Ana and Caro $ 10.000 each after the fee, Beto 10 USDT.
-  // Caro was given $ 1.000 of hers back (step 9), so she owes it. Dani joined in it and didn't pay.
-  expect(written).toMatch(/\nPagaron la cuota 2 de 4\. Deben, en total:\n· Caro, \$\s1\.000\n· Dani, \$\s10\.000\n/);
+  // Caro was given $ 1.000 of hers back (step 9), so she didn't pay that much of week 1's fee. Dani joined in it and
+  // didn't pay any of it.
+  expect(written).toMatch(/\nPagaron la cuota 2 de 4\. Les faltó pagar:\n· Caro, \$\s1\.000\n· Dani, \$\s10\.000\n/);
   expect(written).toMatch(/\n· Se aprobó devolverle \$\s1\.000 de su aporte a Caro\.\n/);
   expect(written).toContain("\n· Se sumó Dani al fondo.\n");
   expect(written).toMatch(/\n· Aportaron \$\s[\d.]+(,\d{2})? entre todos\.\n/);

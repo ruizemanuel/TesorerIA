@@ -520,6 +520,7 @@ describe("weekSummary: the photo of a week that closed (spec, 9.4)", () => {
         { member: BETO, owed: 0n },
         { member: CARLA, owed: 0n },
       ],
+      duesOfTheWeek: true,
       contributed: 20_050n * WARS_UNIT,
       reimbursements: [{ member: ANA, amount: 45_000n * WARS_UNIT }],
       payments: [

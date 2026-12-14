@@ -31,6 +31,7 @@ function facts(week: bigint): WeekSummaryFacts {
       { member: BETO, amount: 10_000n * WARS, note: "deposité en otro fondo", givenBack: true },
     ],
     joined: [CARO],
+    duesOfTheWeek: true,
   };
 }
 
@@ -200,6 +201,13 @@ describe("storeFacts and readFacts", () => {
     const json = storeFacts(facts(2n));
     const old = { ...json, payments: json.payments.map(({ member, amount, note }) => ({ member, amount, note })) };
     expect(readFacts(old).payments.map((p) => p.givenBack)).toEqual([false, false]);
+  });
+
+  it("reads a photo kept before the weekly dues (14/12/2026) as dues in total, and keeps a new one's as the week's", () => {
+    const json = storeFacts(facts(2n));
+    const { duesOfTheWeek: _, ...old } = json;
+    expect(readFacts(old).duesOfTheWeek).toBe(false);
+    expect(readFacts(JSON.parse(JSON.stringify(json))).duesOfTheWeek).toBe(true);
   });
 });
 

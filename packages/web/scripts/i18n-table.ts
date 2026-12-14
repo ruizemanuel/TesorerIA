@@ -123,6 +123,7 @@ const ARGS: Record<string, (k: Kit) => Case[]> = {
   ],
   "summary.balance": ({ pesos }) => [call(pesos(80_000))],
   "summary.paid": () => [call(6, 8)],
+  "summary.paidInTotal": () => [call(6, 8)],
   "summary.owes": ({ m, pesos }) => [call(OTHER, pesos(10_000)), when("an account with no name", m.timeline.someone, pesos(10_000))],
   "summary.contributed": ({ pesos }) => [call(pesos(60_000))],
   "summary.approvedPayment": ({ m, pesos, note }) => [call(m.timeline.proposal.pay(pesos(8_000), THIRD, note))],

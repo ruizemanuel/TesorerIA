@@ -30,6 +30,7 @@ describe("whatsAppLink: the text, whole, in WhatsApp's link (Review Focus 2)", (
         { member: ana, owed: 0n },
         { member: beto, owed: 10_000n * WARS },
       ],
+      duesOfTheWeek: true,
       contributed: 10_000n * WARS,
       reimbursements: [],
       payments: [{ member: ana, amount: 5_000n * WARS, note: "pizza #2 + birra 50%\ny la otra?", givenBack: false }],

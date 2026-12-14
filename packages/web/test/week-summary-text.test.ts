@@ -30,6 +30,7 @@ function facts(change: Partial<WeekSummaryFacts> = {}): WeekSummaryFacts {
       member,
       owed: member === JUAN ? 10_000n * WARS : member === PEDRO ? 20_000n * WARS : 0n,
     })),
+    duesOfTheWeek: true,
     contributed: 60_000n * WARS,
     reimbursements: [{ member: EMA, amount: 60_000n * WARS }],
     payments: [{ member: ALE, amount: 8_000n * WARS, note: "las pelotas", givenBack: false }],
@@ -51,7 +52,7 @@ Resumen de la semana 1 (del 11/10 al 18/10)
 
 En el fondo hay $ 80.000.
 
-Pagaron la cuota 6 de 8. Deben, en total:
+Pagaron la cuota 6 de 8. Les faltó pagar:
 · Juan, $ 10.000
 · Pedro, $ 20.000
 
@@ -71,7 +72,7 @@ Week 1 summary (Oct 11 to Oct 18)
 
 The fund holds ARS 80,000.
 
-6 of 8 paid their dues. Still owing, in total:
+6 of 8 paid their dues. Left unpaid:
 · Juan, ARS 10,000
 · Pedro, ARS 20,000
 
@@ -106,7 +107,7 @@ Resumen de la semana 1 (del 11/10 al 19/10)
 
 En el fondo hay $ 120.000.
 
-Pagaron la cuota 6 de 8. Deben, en total:
+Pagaron la cuota 6 de 8. Les faltó pagar:
 · Juan, $ 20.000
 · Pedro, $ 40.000
 
@@ -145,7 +146,7 @@ Resumo da semana 1 (de 11/10 a 18/10)
 
 O fundo tem R$${NBSP}1.200.
 
-6 de 8 pagaram a cota. Ainda devem, no total:
+6 de 8 pagaram a cota. Faltou pagar:
 · Juan: R$${NBSP}30
 · Pedro: R$${NBSP}60
 
@@ -186,8 +187,21 @@ Para pagar a cota: ${LINK}`,
   it("says everyone paid instead of the list when nobody owes", () => {
     const allPaid = facts({ dues: facts().dues.map((d) => ({ ...d, owed: 0n })) });
     expect(text(allPaid)).toContain("\n\nTodos pagaron la cuota.\n\nLo que pasó:\n");
-    expect(text(allPaid)).not.toContain("Deben, en total:");
+    expect(text(allPaid)).not.toContain("Les faltó pagar:");
     expect(text(allPaid, en)).toContain("\n\nEveryone paid their dues.\n\nWhat happened:\n");
+  });
+
+  it("keeps a summary written before the weekly dues (14/12/2026) in its own words: what each one owed in total", () => {
+    // Those summaries kept the accumulated debt, not what each one left unpaid of the week's fee: they stay as they were.
+    const old = facts({ duesOfTheWeek: false });
+    expect(text(old)).toContain($("Pagaron la cuota 6 de 8. Deben, en total:\n· Juan, $ 10.000\n· Pedro, $ 20.000\n"));
+    expect(text(old)).not.toContain("Les faltó pagar:");
+    expect(text(old, en)).toContain($("6 of 8 paid their dues. Still owing, in total:\n· Juan, ARS 10,000\n"));
+    expect(text(old, messagesFor("es", "CO"))).toContain("Pagaron la cuota 6 de 8. Deben, en total:\n");
+    expect(text(old, messagesFor("pt", "BR"))).toContain("6 de 8 pagaram a cota. Ainda devem, no total:\n");
+    // Nobody owing reads the same in both.
+    const allPaid = { duesOfTheWeek: false, dues: old.dues.map((d) => ({ ...d, owed: 0n })) };
+    expect(text(facts(allPaid))).toBe(text(facts({ ...allPaid, duesOfTheWeek: true })));
   });
 
   it("says nothing happened in a quiet week, and still lists who owes", () => {

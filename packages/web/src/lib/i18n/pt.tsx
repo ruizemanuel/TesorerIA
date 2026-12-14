@@ -227,7 +227,8 @@ export const pt: Dictionary = {
   summary: {
     heading: (week: number, from: string, to: string) => `Resumo da semana ${week} (de ${from} a ${to})`,
     balance: (amount: string) => `O fundo tem ${amount}.`,
-    paid: (paid: number, members: number) => `${paid} de ${members} pagaram a cota. Ainda devem, no total:`,
+    paid: (paid: number, members: number) => `${paid} de ${members} pagaram a cota. Faltou pagar:`,
+    paidInTotal: (paid: number, members: number) => `${paid} de ${members} pagaram a cota. Ainda devem, no total:`,
     owes: (who: string, amount: string) => `${sentenceStart(who)}: ${amount}`,
     allPaid: "Todos pagaram a cota.",
     happened: "O que aconteceu:",
