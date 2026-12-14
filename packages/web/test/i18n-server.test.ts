@@ -9,9 +9,14 @@ const request = vi.hoisted(() => ({
   env: {} as Record<string, string>,
   /** Mexico turned off in the agent's table, for a country with a table that isn't offered. */
   mexicoOff: false,
+  /** Colombia turned off in the agent's table, the same way. */
+  colombiaOff: false,
 }));
 vi.mock("@tesoreria/agent", async (importOriginal) =>
-  (await import("./support/offered")).withOfferedSwitch(await importOriginal(), () => (request.mexicoOff ? { wMXN: false } : {})),
+  (await import("./support/offered")).withOfferedSwitch(await importOriginal(), () => ({
+    ...(request.mexicoOff ? { wMXN: false } : {}),
+    ...(request.colombiaOff ? { wCOP: false } : {}),
+  })),
 );
 vi.mock("next/headers", () => ({
   cookies: async () => ({ get: (name: string) => (name === "lang" && request.cookie !== undefined ? { name, value: request.cookie } : undefined) }),
@@ -44,6 +49,7 @@ beforeEach(() => {
   mockHeaders({});
   mockEnv({});
   request.mexicoOff = false;
+  request.colombiaOff = false;
 });
 
 describe("getLocale", () => {
@@ -111,6 +117,15 @@ describe("the country of a page outside any fund (spec, 6)", () => {
     expect(await getPageCountry()).toBe("AR");
   });
 
+  it("takes a Colombian IP's country only while Colombia is offered, and gives Argentina once it's turned off", async () => {
+    mockHeaders({ "x-vercel-ip-country": "CO" });
+    expect(await getPageCountry()).toBe("CO");
+    expect(await getMessages()).toBe(messagesFor("es", "CO"));
+    request.colombiaOff = true;
+    expect(await getPageCountry()).toBe("AR");
+    expect(await getMessages()).toBe(messagesFor("es", "AR"));
+  });
+
   it("speaks the IP's country when the page names none, and the one it names when it does", async () => {
     mockHeaders({ "x-vercel-ip-country": "MX" });
     expect(await getMessages()).toBe(messagesFor("es", "MX"));
@@ -134,6 +149,15 @@ describe("the country of an API request (spec, 6)", () => {
     expect(requestCountryOf(apiRequest({ "x-vercel-ip-country": "BR" }))).toBe("BR");
     request.mexicoOff = true;
     expect(requestCountryOf(apiRequest({ "x-vercel-ip-country": "MX" }))).toBe("AR");
+  });
+
+  it("takes a Colombian IP's country only while Colombia is offered, but a Colombian page's even once it's turned off", () => {
+    expect(requestCountryOf(apiRequest({ "x-vercel-ip-country": "CO" }))).toBe("CO");
+    request.colombiaOff = true;
+    expect(requestCountryOf(apiRequest({ "x-vercel-ip-country": "CO" }))).toBe("AR");
+    // A Colombian fund's pages say Colombia, offered or not: the fund keeps its country.
+    expect(requestCountryOf(apiRequest({ "x-page-country": "CO", "x-vercel-ip-country": "AR" }))).toBe("CO");
+    expect(messagesOf(apiRequest({ "x-page-country": "CO" }))).toBe(messagesFor("es", "CO"));
   });
 
   it("takes the country of the page that asked before the IP's, even one no longer offered", () => {

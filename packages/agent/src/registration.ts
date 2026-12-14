@@ -41,8 +41,8 @@ function orList(items: string[]): string {
 
 /** The ERC-8004 registration file (registration-v1): who the agent is, what it does and its limits. */
 export function agentRegistration() {
-  // The web creates funds in the currencies it offers: wARS with USDT, and wBRL and wMXN without a dollar. The summary
-  // names them by hand, and the limits come from the table, for each currency offered.
+  // The web creates funds in the currencies it offers: wARS with USDT, and wBRL, wMXN and wCOP without a dollar. The
+  // summary names them by hand, and the limits come from the table, for each currency offered.
   const offered = CURRENCIES.filter((currency) => currency.offered);
   const limits = offered
     .map(
@@ -54,8 +54,8 @@ export function agentRegistration() {
     type: "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
     name: "TesorerIA",
     description:
-      "TesorerIA runs a group's shared fund on Celo, in Argentine pesos (wARS), Brazilian reais (wBRL) or Mexican " +
-      "pesos (wMXN). Members " +
+      "TesorerIA runs a group's shared fund on Celo, in Argentine pesos (wARS), Brazilian reais (wBRL), Colombian " +
+      "pesos (wCOP) or Mexican pesos (wMXN). Members " +
       "contribute the fund's currency, and in a fund in wARS also USDT, which the agent converts to wARS on Uniswap. " +
       "The agent pays members back for the expense the group agreed on, up to a weekly cap, and turns every other " +
       "payment into a proposal the members vote on. " +

@@ -3,16 +3,18 @@ import { getAddress } from "viem";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { COUNTRIES, countryOfCurrency, languagesOf, offeredCountries, requestCountry, speaks, wordsOf } from "../src/lib/countries";
 
-const offered = vi.hoisted(() => ({ mexicoOff: false, brazilOff: false }));
+const offered = vi.hoisted(() => ({ mexicoOff: false, brazilOff: false, colombiaOff: false }));
 vi.mock("@tesoreria/agent", async (importOriginal) =>
   (await import("./support/offered")).withOfferedSwitch(await importOriginal(), () => ({
     ...(offered.mexicoOff ? { wMXN: false } : {}),
     ...(offered.brazilOff ? { wBRL: false } : {}),
+    ...(offered.colombiaOff ? { wCOP: false } : {}),
   })),
 );
 beforeEach(() => {
   offered.mexicoOff = false;
   offered.brazilOff = false;
+  offered.colombiaOff = false;
 });
 
 describe("countries", () => {
@@ -24,7 +26,7 @@ describe("countries", () => {
 
   it("finds Brazil by wBRL, offers it, and keeps its defaults under wBRL's caps", () => {
     expect(countryOfCurrency(getAddress("0xD76f5Faf6888e24D9F04Bf92a0c8B921FE4390e0"))?.code).toBe("BR");
-    expect(offeredCountries([])).toEqual(["AR", "MX", "BR"]);
+    expect(offeredCountries([])).toEqual(["AR", "MX", "BR", "CO"]);
     expect(COUNTRIES.BR.defaults.weeklyCap <= COUNTRIES.BR.currency.limits.reimbursement).toBe(true);
     expect(languagesOf(COUNTRIES.BR)).toEqual(["pt", "en"]);
     expect(COUNTRIES.BR.dictionary).toBe("portuguese");
@@ -34,28 +36,32 @@ describe("countries", () => {
     expect(COUNTRIES.BR.timeZone).toBe("America/Sao_Paulo");
   });
 
-  it("finds Colombia by wCOP, offers it only when asked, and keeps its defaults under wCOP's caps", () => {
+  it("finds Colombia by wCOP, offers it, and keeps its defaults under wCOP's caps", () => {
     expect(countryOfCurrency(getAddress("0x8a1D45e102e886510e891d2Ec656a708991e2D76"))?.code).toBe("CO");
-    expect(offeredCountries([])).toEqual(["AR", "MX", "BR"]);
-    expect(offeredCountries(["CO"])).toEqual(["AR", "MX", "BR", "CO"]);
+    expect(offeredCountries([])).toEqual(["AR", "MX", "BR", "CO"]);
     expect(COUNTRIES.CO.defaults.weeklyCap <= COUNTRIES.CO.currency.limits.reimbursement).toBe(true);
     expect(languagesOf(COUNTRIES.CO)).toEqual(["es", "en"]);
-    expect(requestCountry("CO", offeredCountries([]))).toBe("AR"); // a visitor from Colombia sees Argentina's page while it's off
-    expect(requestCountry("co", offeredCountries(["CO"]))).toBe("CO");
+    expect(requestCountry("CO", offeredCountries([]))).toBe("CO"); // a visitor from Colombia sees Colombia's page
+    expect(requestCountry("co", offeredCountries([]))).toBe("CO");
+    offered.colombiaOff = true;
+    expect(offeredCountries([])).toEqual(["AR", "MX", "BR"]);
+    expect(requestCountry("CO", offeredCountries([]))).toBe("AR"); // and Argentina's once it's turned off
   });
 
-  it("offers Argentina, Mexico and Brazil, whose currencies the agent's table offers", () => {
-    expect(offeredCountries([])).toEqual(["AR", "MX", "BR"]);
+  it("offers Argentina, Mexico, Brazil and Colombia, whose currencies the agent's table offers", () => {
+    expect(offeredCountries([])).toEqual(["AR", "MX", "BR", "CO"]);
     // An extra country the table already offers is still offered once.
-    expect(offeredCountries(["MX", "BR"])).toEqual(["AR", "MX", "BR"]);
+    expect(offeredCountries(["MX", "BR", "CO"])).toEqual(["AR", "MX", "BR", "CO"]);
   });
 
   it("adds the extra ones to the countries whose currency is offered", () => {
     offered.mexicoOff = true;
     offered.brazilOff = true;
+    offered.colombiaOff = true;
     expect(offeredCountries([])).toEqual(["AR"]);
     expect(offeredCountries(["MX"])).toEqual(["AR", "MX"]);
     expect(offeredCountries(["BR"])).toEqual(["AR", "BR"]);
+    expect(offeredCountries(["CO"])).toEqual(["AR", "CO"]);
   });
 
   it("takes the IP's country only when it's offered", () => {

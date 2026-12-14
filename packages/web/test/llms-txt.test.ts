@@ -118,12 +118,14 @@ describe("/llms.txt: the site for an agent that reads it (llmstxt.org)", () => {
     expect(text).toContain("the last 86,400 blocks");
   });
 
-  it("says the agent's limits in wBRL and wMXN too, the other currencies the web creates funds in", async () => {
+  it("says the agent's limits in wBRL, wMXN and wCOP too, the other currencies the web creates funds in", async () => {
     const text = await GET().text();
     expect(text).toContain("350 wBRL per reimbursement");
     expect(text).toContain("500 wBRL a day");
     expect(text).toContain("1,100 wMXN per reimbursement");
     expect(text).toContain("1,650 wMXN a day");
+    expect(text).toContain("200,000 wCOP per reimbursement");
+    expect(text).toContain("300,000 wCOP a day");
   });
 
   it("names wBRL, Ripio's Brazilian real, by its address, and says its funds take no dollar", async () => {
@@ -154,9 +156,23 @@ describe("/llms.txt: the site for an agent that reads it (llmstxt.org)", () => {
     expect(text).toContain("any Celo wallet that holds wMXN");
   });
 
-  it("says in its summary that a fund is in Argentine pesos, Brazilian reais or Mexican pesos", async () => {
+  it("names wCOP, Ripio's Colombian peso, by its address, and says its funds take no dollar", async () => {
+    const tokens = section(await GET().text(), "## Tokens and market");
+    expect(tokens).toContain("[wCOP](https://celo.blockscout.com/address/0x8a1D45e102e886510e891d2Ec656a708991e2D76): Ripio's Colombian peso, 18 decimals");
+    expect(tokens).toContain("Its funds take only wCOP: with no Uniswap v3 pool of wCOP and USDT on Celo, they have no dollar");
+  });
+
+  it("says where wCOP comes from and where it goes: Ripio's ramp, paid by PSE or Bre-B and sold to a bank account or Bre-B key", async () => {
+    const text = section(await GET().text(), "### Where the money comes from");
+    expect(text).toContain("In Colombia");
+    expect(text).toContain("paying by PSE or Bre-B");
+    expect(text).toContain("their own bank account or Bre-B key");
+    expect(text).toContain("any Celo wallet that holds wCOP");
+  });
+
+  it("says in its summary that a fund is in Argentine pesos, Brazilian reais, Colombian pesos or Mexican pesos", async () => {
     const summary = (await GET().text()).split("\n")[2]!;
-    expect(summary).toContain("in Argentine pesos (wARS), Brazilian reais (wBRL) or Mexican pesos (wMXN)");
+    expect(summary).toContain("in Argentine pesos (wARS), Brazilian reais (wBRL), Colombian pesos (wCOP) or Mexican pesos (wMXN)");
   });
 
   it("says the agent's own limits live in its code, so the chain can't check them", async () => {
@@ -318,7 +334,7 @@ describe("/llms.txt: the site for an agent that reads it (llmstxt.org)", () => {
     const v2 = section(await GET().text(), "## Version 2");
     expect(v2).toContain("any wFIAT");
     expect(v2).toContain("`currency()`");
-    expect(v2).toContain("the web creates them in wARS with USDT, and in wBRL and wMXN without a dollar");
+    expect(v2).toContain("the web creates them in wARS with USDT, and in wBRL, wMXN and wCOP without a dollar");
   });
 
   it("keeps version 1's rules as they were, marked as version 1's", async () => {
@@ -339,7 +355,7 @@ describe("/llms.txt: the site for an agent that reads it (llmstxt.org)", () => {
       expect(text).toContain(`\`https://tesoreria.finance${path}`);
     }
     const site = section(text, "## On this site");
-    expect(site).toContain("Spanish in Argentina and Mexico, Brazilian Portuguese in Brazil");
+    expect(site).toContain("Spanish in Argentina, Mexico and Colombia, Brazilian Portuguese in Brazil");
     expect(site).toContain("every other page the visitor's, by their IP, if this site offers that country, else Argentina's");
     expect(site).toContain("`lang` cookie (`es`, `pt` or `en`) that the ES · EN or PT · EN switch sets");
     expect(site).toContain("Accept-Language");

@@ -38,7 +38,8 @@ export const WARS: Address = "0x0DC4F92879B7670e5f4e4e6e3c801D229129D90D";
 export const WMXN: Address = "0x337E7456B420bD3481e7FA61fA9850343d610d34";
 // Brazil's currency, from the agent's CURRENCIES. brazil.spec checks it is the one a Brazilian fund the web creates holds.
 export const WBRL: Address = "0xD76f5Faf6888e24D9F04Bf92a0c8B921FE4390e0";
-// Colombia's currency, from the agent's CURRENCIES. The fork fund of chat-check (scripts/fork-fund.ts) holds it.
+// Colombia's currency, from the agent's CURRENCIES. colombia.spec checks it is the one a Colombian fund the web creates
+// holds, and the fork fund of chat-check (scripts/fork-fund.ts) holds it too.
 export const WCOP: Address = "0x8a1D45e102e886510e891d2Ec656a708991e2D76";
 
 /**

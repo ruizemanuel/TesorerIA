@@ -20,13 +20,15 @@ const state = vi.hoisted(() => ({
   env: {} as Record<string, string>,
   mexicoOff: false,
   brazilOff: false,
+  colombiaOff: false,
 }));
 vi.mock("../src/lib/current-user", () => ({ currentUser: async () => state.user }));
-// The agent's table, with Mexico or Brazil turned off while state says so: the country a test refuses.
+// The agent's table, with Mexico, Brazil or Colombia turned off while state says so: the country a test refuses.
 vi.mock("@tesoreria/agent", async (importOriginal) =>
   (await import("./support/offered")).withOfferedSwitch(await importOriginal(), () => ({
     ...(state.mexicoOff ? { wMXN: false } : {}),
     ...(state.brazilOff ? { wBRL: false } : {}),
+    ...(state.colombiaOff ? { wCOP: false } : {}),
   })),
 );
 // The server's settings as it reads them from its variables, read again each time so a test can turn a country on
@@ -90,10 +92,11 @@ beforeAll(async () => {
 });
 beforeEach(() => {
   state.user = people[0]!;
-  // Mexico and Brazil on, as the agent's table has them: a draft asks for one (country), and a request from there
-  // (x-vercel-ip-country) sees it.
+  // Mexico, Brazil and Colombia on, as the agent's table has them: a draft asks for one (country), and a request from
+  // there (x-vercel-ip-country) sees it.
   state.mexicoOff = false;
   state.brazilOff = false;
+  state.colombiaOff = false;
   mockEnv({});
 });
 
@@ -169,11 +172,12 @@ describe("POST /api/drafts", () => {
     expect(await draftById(db, id)).toMatchObject({ currency: BRL, balanceCap: 1_500n * WARS, weeklyFee: 30n * WARS, weeklyCap: 1_500n * WARS });
   });
 
-  it("refuses Colombia while it isn't offered, and creates its draft when a local run adds it", async () => {
+  it("refuses Colombia while it's turned off, and creates its draft when it's offered", async () => {
     const answer = async (response: Response) => ({ status: response.status, ...((await response.json()) as { error?: string; id?: string }) });
     const colombian = { country: "CO", weeklyFee: "20.000", weeklyCap: "120.000", name: "F", agreedExpense: "c" };
-    // Nothing here turns Colombia on (the agent's table has it off, and no local run adds it): a country not offered. Asked
-    // from a page of Argentina or from one of Colombia (x-page-country) the refusal is the sentence both Spanishes share.
+    // Turned off in the agent's table, it's a country with a table that isn't offered. Asked from a page of Argentina or
+    // from one of Colombia (x-page-country) the refusal is the sentence both Spanishes share.
+    state.colombiaOff = true;
     expect(await answer(await createDraftRoute(json(colombian)))).toEqual({ status: 400, error: "Todavía no se pueden crear fondos de ese país." });
     const fromColombianPage = new Request("http://localhost:3000/api", {
       method: "POST",
@@ -181,8 +185,8 @@ describe("POST /api/drafts", () => {
       body: JSON.stringify(colombian),
     });
     expect(await answer(await createDraftRoute(fromColombianPage))).toEqual({ status: 400, error: "Todavía no se pueden crear fondos de ese país." });
-    // A local run adds it, and the draft is read the Colombian way: "900.000" is nine hundred thousand.
-    mockEnv({ EXTRA_COUNTRIES: "CO" });
+    // Offered, as the agent's table has it, the draft is read the Colombian way: "900.000" is nine hundred thousand.
+    state.colombiaOff = false;
     const response = await createDraftRoute(json({ ...colombian, weeklyCap: "900.000" }));
     expect(response.status).toBe(200);
     const { id } = (await response.json()) as { id: string };
@@ -387,12 +391,11 @@ describe("in the draft's country, and outside one in the IP's (spec, 6)", () => 
   });
 
   it("answers a Colombian draft's invitation and deploy in neutral Spanish or English, never in Portuguese or with the voseo, offered or not", async () => {
-    mockEnv({ EXTRA_COUNTRIES: "CO" });
     const created = await createDraftRoute(json({ country: "CO", weeklyFee: "20.000", weeklyCap: "120.000", name: "Fútbol", agreedExpense: "la cancha" }));
     const { id } = (await created.json()) as { id: string };
     const { inviteCode } = (await draftById(db, id))!;
-    // With no local run adding Colombia, the draft goes on all the same: it joins and deploys as the row says, in wCOP.
-    mockEnv({});
+    // With Colombia turned off, the draft goes on all the same: it joins and deploys as the row says, in wCOP.
+    state.colombiaOff = true;
     for (const person of people.slice(1)) {
       state.user = person;
       expect((await join(json({}), params({ code: inviteCode }))).status).toBe(200);

@@ -89,10 +89,10 @@ export function llmsTxt(origin: string, publicFund: Address | null): string {
   const functionsV2 = fundV2Functions();
   // The agent's own limits this page gives are those of each currency the web creates funds in, from the table.
   const offered = CURRENCIES.filter((currency) => currency.offered);
-  const [brl, mxn] = [COUNTRIES.BR.currency, COUNTRIES.MX.currency];
+  const [brl, mxn, cop] = [COUNTRIES.BR.currency, COUNTRIES.MX.currency, COUNTRIES.CO.currency];
   return `# TesorerIA
 
-> A group's shared fund on Celo, in Argentine pesos (wARS), Brazilian reais (wBRL) or Mexican pesos (wMXN), run by an agent within limits that a contract enforces. Members contribute the fund's currency, and in a fund in wARS also USDT, which the agent converts to wARS. The agent pays members back for the expense the group agreed on, up to a weekly cap, and turns every other payment into a proposal the members vote on.
+> A group's shared fund on Celo, in Argentine pesos (wARS), Brazilian reais (wBRL), Colombian pesos (wCOP) or Mexican pesos (wMXN), run by an agent within limits that a contract enforces. Members contribute the fund's currency, and in a fund in wARS also USDT, which the agent converts to wARS. The agent pays members back for the expense the group agreed on, up to a weekly cap, and turns every other payment into a proposal the members vote on.
 
 Every fund is its own contract, deployed by a factory: the FundFactory (version 1) or the FundFactoryV2 (version 2), which is where new funds come from. The agent can only pay members, never above the weekly cap, and, in a FundFactoryV2 fund, send the fee that fund sets aside (each one sets its own; the web creates them at ${FEE_BPS / 100} %) to TesorerIA's account, which anyone can do; and it can't change the rules. Everything else takes the votes the fund requires: any other payment, adding, removing or replacing a member, changing the weekly cap, the votes or the agent, and closing the fund. A member who leaves is voted out and takes their share of the fund, in proportion to what they contributed; closing the fund splits it the same way among the members.
 
@@ -120,6 +120,7 @@ ${
 - [The wARS/USDT pool](${address(POOL)}): Uniswap v3, fee tier ${POOL_FEE} (${POOL_FEE / 10_000} %), where the agent converts USDT to wARS
 - [wBRL](${address(brl.token)}): Ripio's Brazilian real, ${brl.decimals} decimals. Its funds take only wBRL: the Uniswap v3 pool of wBRL and USDT on Celo holds too little to convert at a fair price, so they have no dollar
 - [wMXN](${address(mxn.token)}): Ripio's Mexican peso, ${mxn.decimals} decimals. Its funds take only wMXN: with no Uniswap v3 pool of wMXN and USDT on Celo, they have no dollar
+- [wCOP](${address(cop.token)}): Ripio's Colombian peso, ${cop.decimals} decimals. Its funds take only wCOP: with no Uniswap v3 pool of wCOP and USDT on Celo, they have no dollar
 
 ### Where the money comes from
 
@@ -128,6 +129,8 @@ Each member has an account on this site: a Safe smart account on Celo, which the
 In Mexico, they buy wMXN with Ripio's ramp, from the fund's screen, paying by SPEI to a CLABE Ripio gives them, or bring it from any Celo wallet that holds wMXN. What the agent pays them back, they sell with the same ramp, and Ripio sends the pesos to their own CLABE. Ripio verifies who they are before either.
 
 In Brazil, they buy wBRL with Ripio's ramp, from the fund's screen, paying by Pix, or bring it from any Celo wallet that holds wBRL. What the agent pays them back, they sell with the same ramp, and Ripio sends the reais to their own Pix key. Ripio verifies who they are before either.
+
+In Colombia, they buy wCOP with Ripio's ramp, from the fund's screen, paying by PSE or Bre-B, or bring it from any Celo wallet that holds wCOP. What the agent pays them back, they sell with the same ramp, and Ripio sends the pesos to their own bank account or Bre-B key. Ripio verifies who they are before either.
 
 ### USDT contributions in version 1
 
@@ -182,7 +185,7 @@ ${functions.reads.join("\n")}
 
 A version 2 fund (\`FundV2\`, deployed by the [FundFactoryV2](${address(FUND_FACTORY_V2)})) is what new funds are: the web creates them. What is not said here works as in the sections above, except that version 2 has no \`contributeWars\`, \`contributeUsdt\`, \`balanceInWars\` or \`quoteUsdtInWars\` (it has \`contribute\`, \`contributeDollar\`, \`balanceInCurrency\` and \`quoteDollar\` instead), and its \`convert\` is not version 1's \`convert(uint256,uint256)\`.
 
-- **Any currency.** A fund's currency is a parameter of \`createFund\`: any wFIAT, with or without a dollar and the Uniswap v3 pool of the two. Read them with \`currency()\`, \`dollar()\` and \`pool()\`. A fund without a dollar takes only its currency. Version 2 funds can use any wFIAT, and the web creates them in wARS with USDT, and in wBRL and wMXN without a dollar.
+- **Any currency.** A fund's currency is a parameter of \`createFund\`: any wFIAT, with or without a dollar and the Uniswap v3 pool of the two. Read them with \`currency()\`, \`dollar()\` and \`pool()\`. A fund without a dollar takes only its currency. Version 2 funds can use any wFIAT, and the web creates them in wARS with USDT, and in wBRL, wMXN and wCOP without a dollar.
 - **USDT is pending until it is converted.** A USDT contribution is not credited when it arrives: it stays pending, in \`pendingDollar(address)\` (the sum is \`totalPendingDollar()\`), until the agent converts it. Then each member is credited at what the conversion really got, net of the fee: that's \`credited\` in \`Conversion\`, which comes once per member. \`Contribution\` carries \`credited\` = 0 for USDT. A member voted out gets their pending USDT back, and a replacement account takes it over.
 - **Conversion.** \`convert\` is the agent's: it swaps several members' dollars in one swap, with the same floor as version 1 (its minimum can't be more than ${MAX_DEVIATION_PERCENT} % below the TWAP quote of the whole amount), and gives each member the share \`received * amount / total\`, rounded down (that's \`currencyOut\` in their \`Conversion\`: their part of the swap, not the whole swap), takes the fee off it and credits the rest (\`credited\`). A swap that doesn't take all the dollars reverts.
 - **The fee.** New funds keep ${FEE_BPS / 100} % for gas: each fund has a \`feeBps\`, fixed when it's created (the contract allows up to ${MAX_FEE_PERCENT} %; the web sets ${FEE_BPS / 100} %), and sets that share aside, in its currency, from every contribution and every converted share. What is set aside is \`feeOwed\`; \`contributed\` counts what is left; \`availableCurrency()\` is what the fund can pay or split, its balance of the currency minus \`feeOwed\`. And anyone can call \`payFee\` to send \`feeOwed\` to the [fee recipient](${address(FEE_RECIPIENT)}), with the fund open or closed.
@@ -215,7 +218,7 @@ ${errorsV2.join("\n")}
 
 ## On this site
 
-Pages answer in their country's language or in English: Spanish in Argentina and Mexico, Brazilian Portuguese in Brazil. A fund's pages speak its country, and every other page the visitor's, by their IP, if this site offers that country, else Argentina's. The \`lang\` cookie (\`es\`, \`pt\` or \`en\`) that the ES · EN or PT · EN switch sets picks between the two, or else the Accept-Language header. A fund's pages, where \`<fund>\` is its address:
+Pages answer in their country's language or in English: Spanish in Argentina, Mexico and Colombia, Brazilian Portuguese in Brazil. A fund's pages speak its country, and every other page the visitor's, by their IP, if this site offers that country, else Argentina's. The \`lang\` cookie (\`es\`, \`pt\` or \`en\`) that the ES · EN or PT · EN switch sets picks between the two, or else the Accept-Language header. A fund's pages, where \`<fund>\` is its address:
 
 - \`${origin}/f/<fund>/publico\`: its public page, read-only, if its group turned it on
 - \`${origin}/f/<fund>/publico/movimientos\`: all its movements
