@@ -324,7 +324,8 @@ export function weeklyPaid({
     paid.set(member, weeks);
   };
   const dollars = dollarContributions(events, fund);
-  const { byConversion } = conversionLoss(events);
+  // Version 2 has no conversion loss to charge: its conversions credit what they got.
+  const byConversion = fund.version === 1 ? conversionLoss(events).byConversion : new Map<string, ConversionDifference>();
   for (const event of events) {
     switch (event.eventName) {
       case "Contribution":
@@ -332,8 +333,9 @@ export function weeklyPaid({
         break;
       case "Payment": {
         // Only version 1 pays a give-back as a Payment: version 2 has its own event.
+        if (fund.version !== 1) break;
         const id = paidProposal(events, event);
-        if (fund.version === 1 && id !== undefined && giveBacks.has(id)) add(getAddress(event.args.member), weekOf(event), -event.args.amount);
+        if (id !== undefined && giveBacks.has(id)) add(getAddress(event.args.member), weekOf(event), -event.args.amount);
         break;
       }
       case "ContributionGivenBack":

@@ -263,6 +263,7 @@ export const es = {
   summary: {
     heading: (week: number, from: string, to: string) => `Resumen de la semana ${week} (del ${from} al ${to})`,
     balance: (amount: string) => `En el fondo hay ${amount}.`,
+    /** Who left this week's fee unpaid, and how much of it (weekly-dues design). */
     paid: (paid: number, members: number) => `Pagaron la cuota ${paid} de ${members}. Les faltó pagar:`,
     /** What each one owes is the total of every week so far, less what they put in: it reads the summaries kept before 14/12/2026. */
     paidInTotal: (paid: number, members: number) => `Pagaron la cuota ${paid} de ${members}. Deben, en total:`,

@@ -68,12 +68,12 @@ const item = (n: number, change: Partial<TimelineItem> = {}): TimelineItem => ({
 });
 
 /**
- * The Spanish brief as it was on October 14, for the fixture below: a literal copy, so moving its sentences into the
- * dictionary (spec, 9.3) can't change a word of what the group's model reads, but for the line of who didn't pay the
- * week, which says what is left to pay of the week's fee (weekly-dues design). Amounts carry a no-break space, which
- * is written here as a plain one and swapped in where the test uses it.
+ * The Spanish brief as it is since December 14 (weekly dues), for the fixture below: the text of October 14 with the
+ * line of who didn't pay the week saying what is left to pay of the week's fee, which went live after it. A literal
+ * copy, so moving its sentences into the dictionary (spec, 9.3) can't change a word of what the group's model reads.
+ * Amounts carry a no-break space, which is written here as a plain one and swapped in where the test uses it.
  */
-const SPANISH_BRIEF_OF_OCTOBER_14 = `<estado_del_fondo>
+const SPANISH_BRIEF_OF_DECEMBER_14 = `<estado_del_fondo>
 Ahora es sábado, 10 de octubre de 2026, 12:00, hora de Argentina. El fondo va por su semana 3.
 Fondo: Fútbol de los jueves. Saldo: $ 80.000.
 Reglas: cada uno pone $ 10.000 por semana. El agente devuelve hasta $ 60.000 por semana por la cancha, el gasto acordado: esta semana devolvió $ 45.000 y quedan $ 15.000. Todo lo demás necesita 2 de 3 votos. Nadie puede cambiar esto solo, ni el agente.
@@ -92,7 +92,7 @@ Movimientos, del más nuevo al más viejo:
 - En camino. Beto: Tu aporte de $ 10.000 está en camino.
 - Miércoles, 12:00. Beto: Beto aportó $ 2.500,50.
 </estado_del_fondo>`;
-const SPANISH_EMPTY_BRIEF_OF_OCTOBER_14 = `<estado_del_fondo>
+const SPANISH_EMPTY_BRIEF_OF_DECEMBER_14 = `<estado_del_fondo>
 Ahora es sábado, 10 de octubre de 2026, 12:00, hora de Argentina. El fondo va por su semana 3.
 Fondo: Fútbol de los jueves. Saldo: $ 80.000.
 Reglas: cada uno pone $ 10.000 por semana. El agente devuelve hasta $ 60.000 por semana por la cancha, el gasto acordado: esta semana devolvió $ 45.000 y quedan $ 15.000. Todo lo demás necesita 2 de 3 votos. Nadie puede cambiar esto solo, ni el agente.
@@ -107,7 +107,7 @@ Movimientos: todavía no hay.
 </estado_del_fondo>`;
 
 describe("fundBrief: what the model reads of the fund (spec, 8.2)", () => {
-  it("writes the Spanish brief exactly as it always did", () => {
+  it("writes the Spanish brief exactly, word for word", () => {
     const withNoBreakSpace = (text: string) => text.replaceAll("$ ", `$${NBSP}`);
     const vote = item(1, {
       actor: { kind: "agent" },
@@ -118,8 +118,8 @@ describe("fundBrief: what the model reads of the fund (spec, 8.2)", () => {
     const group = item(3, { actor: { kind: "group" }, text: "El grupo aprobó la propuesta." });
     const waiting = item(4, { text: `Tu aporte de ${formatMoney(10_000n * WARS, es)} está en camino.`, pending: true });
     const old = item(60 * 24 * 3, { text: `Beto aportó ${formatMoney(2_500_500_000_000_000_000_000n, es)}.` });
-    expect(fundBrief(screen([vote, paid, group, waiting, old]), "Ana", NOW, es)).toBe(withNoBreakSpace(SPANISH_BRIEF_OF_OCTOBER_14));
-    expect(fundBrief(screen(), "Ana", NOW, es)).toBe(withNoBreakSpace(SPANISH_EMPTY_BRIEF_OF_OCTOBER_14));
+    expect(fundBrief(screen([vote, paid, group, waiting, old]), "Ana", NOW, es)).toBe(withNoBreakSpace(SPANISH_BRIEF_OF_DECEMBER_14));
+    expect(fundBrief(screen(), "Ana", NOW, es)).toBe(withNoBreakSpace(SPANISH_EMPTY_BRIEF_OF_DECEMBER_14));
   });
 
   it("has the fund, its rules, the week's list with you in it, and your numbers", () => {
