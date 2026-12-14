@@ -2,7 +2,7 @@
 // nothing here may import the workspace packages (their TypeScript imports have no extensions), and the addresses are
 // repeated from @tesoreria/agent. A unit test (test/e2e-addresses.test.ts) checks they are the same. Playwright comes
 // in for its types only.
-import type { BrowserContext, Locator, Page } from "@playwright/test";
+import type { BrowserContext, Locator, Page, Response } from "@playwright/test";
 import {
   type Address,
   type Hash,
@@ -197,6 +197,43 @@ export async function asAccount(account: Address, to: Address, data: Hex): Promi
     return hash;
   } finally {
     await test.stopImpersonatingAccount({ address: account });
+  }
+}
+
+/**
+ * What credits `net` of a fund's currency whole after the fund's 0.25% fee, to the unit: what Aportar sends for a week
+ * (contribute.ts' withFee), and shows rounded up to the centavo.
+ */
+export const withFee = (net: bigint) => (net * 10_000n + 9_975n - 1n) / 9_975n;
+
+/**
+ * Waits for the run of the agent that `page` asks for after a member's operation to end, so that the next step finds
+ * the agent free. The route answers 202 once it ran (or found the agent busy), and 429 when its once-a-minute limit
+ * refuses it: then the page asks once more when the minute ends (askAgentToRun), and that run is waited for too, or it
+ * could take the agent from under the next step. Call it before the operation; it resolves with the route's first answer.
+ */
+export function agentRunEnds(page: Page): Promise<number> {
+  const isRun = (response: Response) => response.url().endsWith("/api/agent/run");
+  const first = page.waitForResponse(isRun, { timeout: 30_000 });
+  return (async () => {
+    const status = (await first).status();
+    if (status === 429) await page.waitForResponse(isRun, { timeout: 90_000 });
+    return status;
+  })();
+}
+
+/**
+ * Calls the heartbeat with the fork's secret until it runs: it answers 202 while a run after an operation holds the
+ * agent, and 200 once it ran. It polls by hand and not with Playwright's `expect`, which this file doesn't load (see its
+ * first lines).
+ */
+export async function heartbeat(page: Page): Promise<void> {
+  const deadline = Date.now() + 60_000;
+  for (;;) {
+    const beat = await page.request.post("/api/agent/heartbeat", { headers: { authorization: `Bearer ${HEARTBEAT_SECRET}` } });
+    if (beat.status() === 200) return;
+    if (Date.now() > deadline) throw new Error(`The heartbeat still answered ${beat.status()} 60 s later`);
+    await new Promise((resolve) => setTimeout(resolve, 1_000));
   }
 }
 

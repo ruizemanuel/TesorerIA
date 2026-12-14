@@ -1,54 +1,27 @@
-import { type Page, type Response, expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { getAddress, zeroAddress } from "viem";
 import { generatePrivateKey, privateKeyToAddress } from "viem/accounts";
 import {
-  HEARTBEAT_SECRET,
   WMXN,
   accountOf,
+  agentRunEnds,
   fundV2,
   give,
+  heartbeat,
   latestBlock,
   onScreen,
   open,
   operationTimes,
   phone,
   setTokenBalance,
+  withFee,
   wmxnOf,
 } from "./support";
 
 /** One wMXN, in its 18-decimal units. */
 const U = 10n ** 18n;
 
-/**
- * What credits `net` wMXN whole after the fund's 0.25% fee, to the unit: what Aportar sends for a week (contribute.ts'
- * withFee), and shows rounded up to the centavo. As fund.spec's.
- */
-const withFee = (net: bigint) => (net * 10_000n + 9_975n - 1n) / 9_975n;
-
 const MEXICO_CITY = "America/Mexico_City";
-
-/**
- * Waits for the run of the agent that `page` asks for after a member's operation to end, so that the next step finds
- * the agent free: as fund.spec's. 202 once it ran (or found the agent busy), 429 when its once-a-minute limit refused
- * it, and then the page asks once more when the minute ends, and that run is waited for too.
- */
-function agentRunEnds(page: Page): Promise<number> {
-  const isRun = (response: Response) => response.url().endsWith("/api/agent/run");
-  const first = page.waitForResponse(isRun, { timeout: 30_000 });
-  return (async () => {
-    const status = (await first).status();
-    if (status === 429) await page.waitForResponse(isRun, { timeout: 90_000 });
-    return status;
-  })();
-}
-
-/** Calls the heartbeat, as fund.spec does, until it runs: it answers 202 while a run after an operation holds the agent. */
-async function heartbeat(page: Page): Promise<void> {
-  await expect(async () => {
-    const beat = await page.request.post("/api/agent/heartbeat", { headers: { authorization: `Bearer ${HEARTBEAT_SECRET}` } });
-    expect(beat.status()).toBe(200);
-  }).toPass({ timeout: 60_000 });
-}
 
 /** `date` on Mexico City's clock: its day, as a number to count days by and as Spanish and English write it, and its time. */
 function onMexicoCityClock(date: Date) {
