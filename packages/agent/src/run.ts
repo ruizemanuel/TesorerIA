@@ -31,11 +31,11 @@ export type ChainView = {
 
 /**
  * Why an expense waits, when the web has its own words for it: the agent's proposals of the week, shared among the
- * members, have none left for this one, and it's proposed when the next week starts (spec, 8.1).
+ * members, have none left for this one, and it's proposed when the next week starts.
  */
 export type WaitCode = "proposal-quota";
 
-/** A timeline entry: what the agent did, or didn't, and why (spec, 8.6). */
+/** A timeline entry: what the agent did, or didn't, and why. */
 export type Decision = {
   fund?: Address;
   kind: AgentAction["kind"] | "skip" | "wait" | "reject" | "blocked";
@@ -151,7 +151,7 @@ async function history(ctx: AgentContext, fund: FundSnapshot) {
 }
 
 /**
- * The periodic run (spec, 8.3): converts the USDT waiting in each open fund this agent runs and serves (a v2 fund
+ * The periodic run: converts the USDT waiting in each open fund this agent runs and serves (a v2 fund
  * that doesn't match the table is left alone, with no entry). In version 2 that's the USDT members have pending, in
  * one transaction for all of them; what was sent straight to the fund is nobody's and stays. A fund that fails to
  * load becomes a "blocked" entry and the others go on.
@@ -219,7 +219,7 @@ export async function runHeartbeat(ctx: AgentContext): Promise<Decision[]> {
 }
 
 /**
- * What the web app calls after a member enters an expense (spec, 8.1 and 8.3). `claimed` are the transactions it
+ * What the web app calls after a member enters an expense. `claimed` are the transactions it
  * recorded for the fund's other expenses: a proposal made in one of them is never this expense's (decideExpense).
  */
 export async function handleExpense(ctx: AgentContext, address: Address, expense: Expense, claimed: readonly Hash[] = []): Promise<Decision> {

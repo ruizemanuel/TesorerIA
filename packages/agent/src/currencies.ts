@@ -46,7 +46,7 @@ const FAST_MAX_AGE = 600n;
 const MXN_MAX_AGE = 7_200n;
 
 /**
- * The six wFIAT Ripio issues on Celo, all with 18 decimals. Limits come from the spec (section 6): the dollar
+ * The six wFIAT Ripio issues on Celo, all with 18 decimals. Limits are the dollar
  * equivalents of wARS's, at Chainlink's prices of 16/11/2026, rounded. wARS's are the agent's today.
  */
 export const CURRENCIES: readonly Currency[] = [

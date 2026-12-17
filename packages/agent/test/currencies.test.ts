@@ -54,7 +54,7 @@ describe("CURRENCIES", () => {
     });
   });
 
-  it("sizes the others from the spec's table", () => {
+  it("sizes the others as the dollar equivalents of wARS's limits, rounded", () => {
     const whole = (reimbursement: bigint, dailyReimbursed: bigint, balanceCap: bigint) => ({
       reimbursement: reimbursement * UNIT,
       dailyReimbursed: dailyReimbursed * UNIT,

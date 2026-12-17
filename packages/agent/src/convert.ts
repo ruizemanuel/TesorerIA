@@ -4,7 +4,7 @@ import type { FundSnapshot } from "./fund";
 import { type DailyActivity, conversionLimits } from "./limits";
 import type { ConversionQuote, References } from "./market";
 
-/** Under 5 USDT, the agent leaves the USDT where it is (spec, 8.1). */
+/** Under 5 USDT, the agent leaves the USDT where it is. */
 export const MIN_CONVERSION_USDT = 5_000_000n;
 /** The pool must hold at least this many times the currency a conversion takes. */
 export const POOL_DEPTH_MULTIPLE = 10n;
@@ -17,14 +17,14 @@ export const MAX_REFERENCE_DEVIATION_BPS = 200n;
 export const DOLLAR_REFERENCE_MAX_AGE = 26n * 3_600n;
 /** How far ahead of the agent's clock a Chainlink update may be dated, in seconds. */
 export const MAX_CLOCK_SKEW = 300n;
-/** `minCurrencyOut` sits this far under the quote, not at the contract's 2% floor (spec, 8.1). */
+/** `minCurrencyOut` sits this far under the quote, not at the contract's 2% floor. */
 export const SLIPPAGE_BPS = 50n;
 /** `convert` reverts if `minCurrencyOut` is under 98% of the fund's TWAP quote. */
 const CONTRACT_FLOOR_BPS = 9_800n;
 const BPS = 10_000n;
 
 /**
- * Why the agent left a fund's USDT unconverted this time (spec, 8.1). The web says it in its own words (F8) and never
+ * Why the agent left a fund's USDT unconverted this time. The web says it in its own words (F8) and never
  * reads `reason`, which is for the log.
  */
 export type SkipCode = "daily-limit" | "price-reference" | "pool-depth" | "price-gap" | "price-floor";
@@ -84,7 +84,7 @@ function agedText(age: bigint, maxAge: bigint): string {
 }
 
 /**
- * Whether to convert at this quote (spec, 8.1): Chainlink is fresh, the pool is deep enough, and its price is
+ * Whether to convert at this quote: Chainlink is fresh, the pool is deep enough, and its price is
  * close to Chainlink's. If so, `minCurrencyOut` is the quote less SLIPPAGE_BPS, and never under the contract's floor.
  * `currency` is the fund's: its table entry says which way its feed is quoted, how old it may be, and each token's
  * decimals.

@@ -28,9 +28,9 @@ export type MemberDues = { member: Address; owed: bigint; ahead: bigint };
 
 /**
  * Less than this part of a weekly fee left to pay (0,5 %: $ 50 of $ 10.000) is no debt: it isn't said, and since each
- * week's fee falls due with the week, it isn't carried to the next one either (weekly-dues design). Paying what Aportar
+ * week's fee falls due with the week, it isn't carried to the next one either. Paying what Aportar
  * asked must never turn into a debt of a few pesos minutes later, when a conversion lost more than its margin, nor ask
- * for a payment of a few centavos of USDT that the agent wouldn't even convert (conversion-loss design).
+ * for a payment of a few centavos of USDT that the agent wouldn't even convert.
  */
 export const OWED_SAID_FROM_BPS = 50n;
 
@@ -42,7 +42,7 @@ function lessFee(fund: FundSnapshot, value: bigint): bigint {
 }
 
 /**
- * What each member owes of this week's fee, and what they paid ahead (weekly-dues design; spec, 8.1: reminders). Each
+ * What each member owes of this week's fee, and what they paid ahead. Each
  * week's fee falls due with the week: what a member didn't pay of a week that ended isn't carried to the next one, and
  * what they put in over it is, as paid ahead. `weeklyFee` is the fund's fee, which lives off chain; `joined`, the week
  * each member joined (joinWeeks); `paid`, what each put in week by week (weeklyPaid), both by checksummed account.
@@ -126,7 +126,7 @@ export type ConversionLoss = {
 };
 
 /**
- * What converting each member's USDT got against what it was credited at (conversion-loss design). The contract credits
+ * What converting each member's USDT got against what it was credited at. The contract credits
  * a USDT contribution at the pool's TWAP, and `convert` gets a little less (or more): the dues count what it got, so the
  * member whose USDT it was covers the difference and the fund holds what it says was put in.
  *
@@ -294,7 +294,7 @@ export function dollarContributions(events: readonly FundEvent[], fund: FundSnap
 }
 
 /**
- * What each member put in, week by week (weekly-dues design): by checksummed account and by the contract's week (`weekOf`
+ * What each member put in, week by week: by checksummed account and by the contract's week (`weekOf`
  * gives the week an event happened in), the change in what they put in, in the fund's currency. A week can come out
  * negative, when more went out of it than came in. It is what memberDues spreads over the weeks, rule by rule:
  * - a Contribution counts what it credited and, in version 2, what its dollars count on top (dollarContributions: what
@@ -369,7 +369,7 @@ export type CloseShare = { member: Address; contributed: bigint; currency: bigin
 /**
  * What each member would get if a version 1 fund closed now, split like `Fund._split` does: in proportion to what
  * each contributed, or equally if no one did. `spread` is the gap between the largest and smallest
- * contribution, which the agent points out when someone proposes to close (spec, 7.3). This is version 1's rule:
+ * contribution, which the agent points out when someone proposes to close. This is version 1's rule:
  * FundV2 gives each member their own pending dollars back first, and splits only the rest.
  */
 export function closeShares(fund: FundSnapshot): { shares: CloseShare[]; spread: bigint } {
@@ -391,7 +391,7 @@ export function closeShares(fund: FundSnapshot): { shares: CloseShare[]; spread:
 }
 
 /**
- * What the agent keeps of a week once it closed (spec, 9.4): read at the week's last block, so it stays the photo
+ * What the agent keeps of a week once it closed: read at the week's last block, so it stays the photo
  * of the close. Addresses and amounts only, never names or sentences: the web writes the text in the page's language.
  */
 export type WeekSummaryFacts = {
@@ -417,14 +417,14 @@ export type WeekSummaryFacts = {
    */
   contributed: bigint;
   reimbursements: { member: Address; amount: bigint }[];
-  /** Each payment the group approved, with its proposal's note, and whether it gave a contribution back (spec, 7.3). */
+  /** Each payment the group approved, with its proposal's note, and whether it gave a contribution back. */
   payments: { member: Address; amount: bigint; note: string; givenBack: boolean }[];
   /** Who joined in the week (MemberAdded). */
   joined: Address[];
 };
 
 /**
- * The photo of the week `fund` was read in, at its last block (spec, 9.4). `events` go from the fund's creation up to
+ * The photo of the week `fund` was read in, at its last block. `events` go from the fund's creation up to
  * that block: the dues need every MemberAdded and everything each member put in, week by week (joinWeeks and weeklyPaid,
  * with the screen's `weekOf`), and a payment's note is in its proposal, which may be older than the week. Only the
  * events from `first` on are the week's. The summary doesn't list conversions. In version 1 they only count in the dues,

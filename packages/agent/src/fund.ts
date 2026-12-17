@@ -65,7 +65,7 @@ type At = { allowFailure: false; blockNumber: bigint };
  * Reads a fund's state, every value at the same block: `blockNumber`, or else the latest one. viem keeps a block number for a few
  * seconds and doesn't refresh it when a receipt comes back at once, so the kept one could be older than a transaction this process
  * just saw land, and the snapshot and its history would miss it (a reimbursement with it: see decideExpense). An older block is
- * for the photo of a week that closed (spec, 9.4). `timestamp` is that block's time.
+ * for the photo of a week that closed. `timestamp` is that block's time.
  *
  * A version 1 fund is wARS with USDT and no fee; a version 2 fund says its own currency, dollar, pool and fee. A version 2 fund
  * with no dollar never asks for the dollar's balance, for `quoteDollar` (which reverts with `NoDollar`, even for 0) or for anything
@@ -251,7 +251,7 @@ export async function listFunds(client: CeloReader, factories: readonly Factory[
   return listed.flat();
 }
 
-/** The contract's WEEK: a fund's weeks are fixed windows of 7 days from its startTime (spec, 7.2). */
+/** The contract's WEEK: a fund's weeks are fixed windows of 7 days from its startTime. */
 export const WEEK = 604_800n;
 
 /** FundV2's MAX_PROPOSALS_PER_WEEK: what each proposer, the agent too, may propose in a fund's week. */
@@ -269,7 +269,7 @@ export function weekStartBlock(fund: FundSnapshot): bigint {
 }
 
 /**
- * How many of the agent's proposals this week a member may still ask for (spec, 8.1). In the app the agent proposes
+ * How many of the agent's proposals this week a member may still ask for. In the app the agent proposes
  * everyone's expenses and give-backs, so its MAX_PROPOSALS_PER_WEEK are in practice the whole fund's, and the contract's
  * count is only the agent's. Every member keeps at least one: `left` is what the agent has left this week (`free`), less
  * one for each of the other members who hasn't had any yet. A member who hasn't had any keeps one all the same while
@@ -303,7 +303,7 @@ export function proposalQuota(
 type BlockTimes = Pick<PublicClient, "getBlock" | "getBlockNumber">;
 
 /**
- * The first and last block of the fund's week `week` (spec, 9.4): the last is the last one with a time below
+ * The first and last block of the fund's week `week`: the last is the last one with a time below
  * startTime + (week + 1) × WEEK. `from` is a block at or before the week's first one: the fund's creation. On Celo
  * there is one block a second, so a guess from the latest block is right and two reads confirm each end; when they
  * don't (the e2e's fork moves its clock ahead), it searches by bisection. Throws if the week hasn't closed yet.

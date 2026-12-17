@@ -16,7 +16,7 @@ export type Expense = {
   amount: bigint;
   /**
    * "agreed" is the expense the fund pays back without a vote, up to the weekly cap. "give-back" is part of what the
-   * member contributed, given back to them (spec, 7.3): always voted on, like "other".
+   * member contributed, given back to them: always voted on, like "other".
    */
   kind: "agreed" | "other" | "give-back";
   /** The expense's id in the web app, as 32 bytes: it goes on chain with the reimbursement. */
@@ -126,7 +126,7 @@ function giveBackAboveContributed(fund: FundSnapshot, member: Address, amount: b
 }
 
 /**
- * What to do with an expense (spec, 8.1): pay the agreed expense back if it fits in what's left of the week's
+ * What to do with an expense: pay the agreed expense back if it fits in what's left of the week's
  * cap and the agent's limits; anything else becomes a payment proposal for the members to vote on, unless the
  * agent already proposed it. In a version 2 fund a give-back is a `GiveBack` proposal, and a proposal waits for next
  * week when the member has no part left of the agent's weekly proposals (`proposalQuota`).

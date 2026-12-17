@@ -56,7 +56,7 @@ describe("joinWeeks", () => {
   });
 });
 
-describe("memberDues: the fee falls due with the week (weekly-dues design)", () => {
+describe("memberDues: the fee falls due with the week", () => {
   /** What one member put in, week by week, as weeklyPaid gives it: [week, amount] each. */
   const weeks = (...entries: [bigint, bigint][]) => new Map(entries);
   const dues = (week: bigint, paid: ReadonlyMap<Address, ReadonlyMap<bigint, bigint>>, joined: ReadonlyMap<Address, bigint> = new Map()) =>
@@ -159,7 +159,7 @@ describe("dollarContributions: what each dollar contribution of a version 2 fund
   });
 });
 
-describe("conversionLoss (conversion-loss design)", () => {
+describe("conversionLoss", () => {
   const W = WARS_UNIT;
   const U = USDT_UNIT;
   const DIEGO = getAddress("0x000000000000000000000000000000000000d1e6");
@@ -338,7 +338,7 @@ const executed = (id: bigint, block: bigint, tx: number, logIndex: number): Fund
   ...at(block, tx, logIndex),
 });
 
-describe("weeklyPaid: what each member put in, week by week (weekly-dues design)", () => {
+describe("weeklyPaid: what each member put in, week by week", () => {
   const W = WARS_UNIT;
   const U = USDT_UNIT;
   /** Units of a thousandth of a wARS, for the fee's decimals. */
@@ -470,7 +470,7 @@ describe("weeklyPaid: what each member put in, week by week (weekly-dues design)
   });
 });
 
-describe("weekSummary: the photo of a week that closed (spec, 9.4)", () => {
+describe("weekSummary: the photo of a week that closed", () => {
   const proposal = (id: bigint, a: Address, amount: bigint, note: string, block: bigint, tx: number, action = 0): FundEvent => ({
     eventName: "ProposalCreated",
     args: { id, action, a, b: OUTSIDER, amount, proposer: ANA, note },
@@ -479,7 +479,7 @@ describe("weekSummary: the photo of a week that closed (spec, 9.4)", () => {
   const summary = (fund = fundSnapshot(), events: FundEvent[] = []) =>
     weekSummary({ fund, balance: 85_000n * WARS_UNIT, weeklyFee: FEE, events, first: FIRST, weekOf });
 
-  it("takes what converting a member's USDT lost off what they put in (conversion-loss design)", () => {
+  it("takes what converting a member's USDT lost off what they put in", () => {
     // Week 2: Ana and Beto put in the fee in wARS, and Carla in USDT credited at 10.000 that converting brought 9.940.
     const facts = summary(fundSnapshot(), [
       contribution(ANA, FEE, FIRST + 5n, 38),
@@ -531,7 +531,7 @@ describe("weekSummary: the photo of a week that closed (spec, 9.4)", () => {
     });
   });
 
-  it("takes what was given back off the dues, and tells the payments that gave a contribution back (spec, 7.3)", () => {
+  it("takes what was given back off the dues, and tells the payments that gave a contribution back", () => {
     // Everyone put in week 2's fee, and proposal 4 gave Carla 10.000 back that week, in the same batch as the pitch.
     const fund = fundSnapshot();
     const events = [

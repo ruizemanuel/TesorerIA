@@ -323,7 +323,7 @@ function chain(timeOf: (block: bigint) => bigint, latest: bigint) {
 /** Celo since it's an L2: one block a second. */
 const oneASecond = (block: bigint) => START + (block - CREATED);
 
-describe("weekBlockRange: where a fund's week starts and ends on the chain (spec, 9.4)", () => {
+describe("weekBlockRange: where a fund's week starts and ends on the chain", () => {
   it("finds a week's first and last block with one block a second, as on Celo, in five reads", async () => {
     const { client, read } = chain(oneASecond, CREATED + 2n * WEEK + 100n);
     expect(await weekBlockRange(client, { startTime: START, week: 1n, from: CREATED })).toEqual({
