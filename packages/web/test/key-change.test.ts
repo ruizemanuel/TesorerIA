@@ -27,13 +27,11 @@ const RP_ID = "tesoreria.finance";
 const ORIGIN = "https://tesoreria.finance";
 const NOW = 1_791_640_000_000;
 
-// /api/me and the key routes as the server runs them, with the session, the database, the settings and the chain standing in.
 const state = vi.hoisted(() => ({
   db: null as unknown,
   session: null as unknown,
   readSafeKey: null as unknown as (account: Address) => Promise<SafeKey>,
   pilot: undefined as Address | undefined,
-  /** The Celo client of each chain read, by name. */
   clients: [] as string[],
 }));
 vi.mock("../src/lib/db/client", async (importOriginal) => ({
@@ -70,10 +68,8 @@ type Person = { id: string; name: string; account: Address };
 
 const userHandle = () => toHex(crypto.getRandomValues(new Uint8Array(16)));
 
-/** A passkey of the new site, used from it. */
 const newPasskey = () => createFakePasskey({ rpId: RP_ID, origin: ORIGIN });
 
-/** Someone whose active passkey belongs to `rpId`: by default the old site, as everyone's did before the move. */
 async function member(rpId = LEGACY_RP_ID) {
   const passkey = createFakePasskey({ rpId, origin: ORIGIN });
   const row = await addUser(db, "Ema");
@@ -84,27 +80,20 @@ async function member(rpId = LEGACY_RP_ID) {
   return { user, passkey };
 }
 
-/** A session of `user`'s, as after they logged in. */
 function sessionOf(user: Person) {
   const session = fakeSession();
   session.userId = user.id;
   return session;
 }
 
-/** The chain, as `confirmKeyChange` and `startKeyChange` read it: the Safe holds this passkey's key. */
 const holding = (passkey: FakePasskey) => async (): Promise<SafeKey> => safeKeyOf(passkey.credential.publicKey);
 /** A Safe that isn't deployed yet reads as all zeros. */
 const undeployed = async (): Promise<SafeKey> => ({ x: 0n, y: 0n, verifiers: 0n });
-/** For a call that must not read the chain. */
 const unread = async (): Promise<SafeKey> => {
   throw new Error("read the chain");
 };
 
-/**
- * The page's first step: it makes `passkey` on the session's challenge and posts what the authenticator answered.
- * The chain is read only to replace a pending passkey; by default, reading it fails, as forno would. `site` is the
- * server's: by default tesoreria.finance, with no pilot.
- */
+/** The chain is read only to replace a pending passkey: by default, reading it fails, as forno would. */
 async function start(
   user: Person,
   {
@@ -129,14 +118,12 @@ async function start(
   return { result, session, passkey };
 }
 
-/** The passkey's row, as the database has it now. */
 const rowOf = async (passkey: FakePasskey) => (await db.select().from(credentials).where(eq(credentials.id, passkey.credential.id)))[0];
 
-/** The passkey's answer to a fresh challenge of the session's, for the site it was made for. */
 const signed = (passkey: FakePasskey, session: Session, rpId = RP_ID, now = NOW) =>
   signPasskeyChallenge({ challenge: issueChallenge(session, now), rpId, getFn: passkey.getFn });
 
-/** A key change of the person's, as the page records it once the bundler takes it: `success` stays null until its receipt. */
+/** `success` stays null until the operation's receipt. */
 async function sent(user: Person, success: boolean | null = null) {
   await db.insert(operations).values({ userOpHash: toHex(crypto.getRandomValues(new Uint8Array(32))), userId: user.id, kind: "key-change", success });
 }
@@ -156,9 +143,7 @@ describe("keyChangeOf", () => {
     const friend = await member();
     const settings = { rpId: RP_ID, pilot: pilot.user.account };
     expect((await keyChangeOf(db, pilot.user, sessionOf(pilot.user), settings)).due).toBe(true);
-    // A friend who logs in during the pilot sees no request, and signs with their old-site passkey.
     expect((await keyChangeOf(db, friend.user, sessionOf(friend.user), settings)).due).toBe(false);
-    // Without the variable, everyone with an old-site passkey is asked.
     expect((await keyChangeOf(db, friend.user, sessionOf(friend.user), { rpId: RP_ID })).due).toBe(true);
   });
 });
@@ -247,7 +232,6 @@ describe("keyChangeKeyFor", () => {
     const session = sessionOf(user);
     session.keyChange = oldSite.credential.id;
     expect(await keyChangeKeyFor(db, user, session)).toBeNull();
-    // The same row for the new site is the key change's.
     await db.update(credentials).set({ rpId: RP_ID }).where(eq(credentials.id, oldSite.credential.id));
     expect(await keyChangeKeyFor(db, user, session)).toBe(oldSite.credential.publicKey);
   });
@@ -289,7 +273,7 @@ describe("a key change on its way", () => {
   it("doesn't replace a pending passkey when the chain can't be read", async () => {
     const { user, passkey: old } = await member();
     const first = await start(user);
-    const second = await start(user); // the default reader fails
+    const second = await start(user); // The default reader fails.
     expect(second.result).toEqual({ ok: false, status: 503, error: es.errors.generic });
     expect(await rowOf(first.passkey)).toMatchObject({ state: "pending" });
     expect(await rowOf(old)).toMatchObject({ state: "active" });
@@ -334,7 +318,7 @@ describe("a key change on its way", () => {
     expect(await rowOf(second.passkey)).toBeUndefined();
     expect(second.session.keyChange).toBeUndefined();
     expect(second.session.challenge).toBeUndefined();
-    // Free again, and with no swap recorded, the pending passkey is replaced as before.
+    // Free again, and with no swap recorded, the pending passkey is replaced.
     await releaseLock(db, keyChangeLock(user.id), "/api/bundler sending the swap");
     const third = await start(user, { readKey: holding(old) });
     expect(third.result).toEqual({ ok: true, publicKey: third.passkey.credential.publicKey });
@@ -343,16 +327,16 @@ describe("a key change on its way", () => {
 
   it("holds no lock once it's done, whatever it answered", async () => {
     const { user } = await member();
-    await start(user); // started
-    await start(user); // refused: the chain can't be read
+    await start(user); // Started.
+    await start(user); // Refused: the chain can't be read.
     expect(await acquireLock(db, keyChangeLock(user.id), "the next one", 60_000)).toBe(true);
   });
 
   it("replaces a pending passkey when no key change is on its way", async () => {
     const { user, passkey: old } = await member();
     const first = await start(user);
-    await sent(user, false); // one that failed changed nothing
-    await sent((await member()).user); // and someone else's is theirs
+    await sent(user, false); // One that failed changed nothing.
+    await sent((await member()).user); // And someone else's is theirs.
     // Another phone, without the pending passkey: it can't prove it, so it makes a new one. The
     // chain shows the Safe still holds the old key.
     const second = await start(user, { readKey: holding(old) });
@@ -386,9 +370,9 @@ describe("proveKeyChange", () => {
     const later = sessionOf(user);
     // Each answers the session's own challenge: what's wrong with it is only who signed it.
     const proofs = [
-      () => signed(old, later, LEGACY_RP_ID), // the active one: it can't stand for the new one
-      async () => ({ ...(await signed(newPasskey(), later)), credentialId: passkey.credential.id }), // a stranger under the pending one's id
-      () => signed(someoneElses, later), // another person's pending passkey
+      () => signed(old, later, LEGACY_RP_ID), // The active one: it can't stand for the new one.
+      async () => ({ ...(await signed(newPasskey(), later)), credentialId: passkey.credential.id }), // A stranger under the pending one's id.
+      () => signed(someoneElses, later), // Another person's pending passkey.
     ];
     for (const proof of proofs) {
       const assertion = await proof();
@@ -419,7 +403,7 @@ describe("logIn", () => {
 describe("confirmKeyChange", () => {
   it("confirms only when the Safe's key is the pending one", async () => {
     const { user, passkey: old } = await member();
-    expect(await confirmKeyChange(db, user, unread)).toBe("none"); // nothing pending: the chain isn't read
+    expect(await confirmKeyChange(db, user, unread)).toBe("none"); // Nothing pending: the chain isn't read.
     const { passkey } = await start(user);
     expect(await confirmKeyChange(db, user, holding(old))).toBe("waiting");
     expect(await confirmKeyChange(db, user, undeployed)).toBe("waiting");
@@ -432,7 +416,6 @@ describe("confirmKeyChange", () => {
     expect(await rowOf(passkey)).toMatchObject({ state: "active" });
     expect(await confirmKeyChange(db, user, unread)).toBe("none");
     expect(await keyChangeOf(db, user, sessionOf(user), { rpId: RP_ID })).toEqual({ due: false, pending: null, ready: false, onItsWay: false });
-    // The old passkey no longer gets in.
     const session = fakeSession();
     expect(await logIn({ db, session, assertion: await signed(old, session, LEGACY_RP_ID), origin: ORIGIN, now: NOW, m: es })).toMatchObject({ ok: false, status: 401 });
   });
@@ -463,7 +446,7 @@ describe("confirmKeyChange", () => {
     const { user, passkey: old } = await member();
     const { passkey } = await start(user);
     const readKey = async () => {
-      await db.delete(credentials).where(eq(credentials.id, passkey.credential.id)); // a concurrent delete
+      await db.delete(credentials).where(eq(credentials.id, passkey.credential.id)); // A concurrent delete.
       return safeKeyOf(passkey.credential.publicKey);
     };
     expect(await confirmKeyChange(db, user, readKey)).toBe("none");
@@ -497,7 +480,7 @@ describe("GET /api/me", () => {
       credential: { id: old.credential.id, publicKey: old.credential.publicKey, rpId: LEGACY_RP_ID },
       keyChange: { due: true, pending, ready: false, onItsWay: true },
     });
-    // The chain has the new key now: /api/me confirms it before it answers, and answers with the new passkey.
+    // The chain has the new key: /api/me confirms it before it answers, and answers with the new passkey.
     state.readSafeKey = chainHolding(passkey);
     expect(await me()).toEqual({
       name: "Ema",
@@ -526,7 +509,7 @@ describe("GET /api/me", () => {
   });
 
   it("answers an error, not a passkey it doesn't have, to a member with no active passkey", async () => {
-    // What a key change cut halfway by the old race could leave: the old passkey retired, and no new one active.
+    // What a key change cut halfway could leave: the old passkey retired, and no new one active.
     const { user, passkey: old } = await member();
     await db.update(credentials).set({ state: "retired" }).where(eq(credentials.id, old.credential.id));
     state.session = sessionOf(user);

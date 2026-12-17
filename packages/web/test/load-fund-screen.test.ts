@@ -16,11 +16,8 @@ import { addLiveFund, addUser, randomAccount, testDb } from "./support/db";
 import { AGENT, BLOCK, CLOCK, USDT_UNIT, WARS, event, snapshot } from "./support/fixtures";
 import { en, es } from "./support/messages";
 
-// Who may see which fund is decided before and around the chain reads, so the chain and the
-// database stand in: the database is a real (in-memory) one, the chain answers what each test sets.
 const state = vi.hoisted(() => ({ db: null as unknown }));
 const agent = vi.hoisted(() => ({ readFund: vi.fn(), readFundEvents: vi.fn() }));
-/** Blockscout's reader and the node's, told apart by readFundEvents. */
 const readers = vi.hoisted(() => ({ blockscout: async () => [], node: async () => [] }));
 vi.mock("../src/lib/db/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../src/lib/db/client")>()),
@@ -35,7 +32,6 @@ vi.mock("../src/lib/chain", () => ({
       if (functionName === "balanceInWars") return 87_500n * 10n ** 18n;
       // FundV2's whole balance: a version 2 fund has no balanceInWars.
       if (functionName === "balanceInCurrency") return 92_500n * 10n ** 18n;
-      // A proposal the chain still has open, with one vote and nobody else's.
       if (functionName === "getProposal") return { executed: false, deadline: CLOCK.timestamp + 86_400n };
       if (functionName === "voteCount") return 1n;
       if (functionName === "hasVoted") return false;
@@ -52,7 +48,6 @@ vi.mock("@tesoreria/agent", async (importOriginal) => ({
 const waitForBlock = vi.hoisted(() => vi.fn(async () => true));
 vi.mock("../src/lib/read-your-writes", () => ({ waitForBlock }));
 
-// The viewer's request: their IP's country.
 const visitor = vi.hoisted(() => ({ ipCountry: null as string | null }));
 vi.mock("next/headers", () => ({
   cookies: async () => ({ get: () => undefined }),
@@ -61,7 +56,6 @@ vi.mock("next/headers", () => ({
 // The summary's link to the fund is the site's own origin.
 vi.mock("../src/lib/env", () => ({ env: () => ({ ORIGIN: "https://tesoreriaia.vercel.app", EXTRA_COUNTRIES: [] }) }));
 
-/** The screens these tests read are in Spanish, unless a test says otherwise. */
 const loadFundScreen = (address: Address, viewer: CurrentUser | null, options: Partial<Parameters<typeof loadScreen>[2]> = {}) =>
   loadScreen(address, viewer, { locale: "es", ...options });
 
@@ -74,7 +68,6 @@ let beto: Person;
 let caro: Person;
 let outsider: Person;
 
-/** A live fund of Ana, Beto and Caro, as the chain lists them, with `change` applied to its row. */
 async function liveFund(change: Partial<typeof funds.$inferInsert> = {}, onChain: Person[] = [ana, beto, caro]) {
   const address = randomAccount();
   const fund = await addLiveFund(db, { creatorId: ana.id, address, members: [ana.id, beto.id, caro.id] });
@@ -83,17 +76,13 @@ async function liveFund(change: Partial<typeof funds.$inferInsert> = {}, onChain
   return address;
 }
 
-/** The history the chain answers with, from Blockscout and from the node alike (setHistory). */
 let history: FundEvent[] = [];
 function setHistory(events: FundEvent[]) {
   history = events;
   agent.readFundEvents.mockResolvedValue(events);
 }
 
-/**
- * The chain's fund: snapshot(change), with what each member contributed and how many proposals it has as the history
- * the test set says, so it adds up (checkHistory) unless the test makes it not.
- */
+/** `contributed` and `proposalCount` follow the history the test set, so it adds up unless the test makes it not. */
 function chainFund(change: Partial<FundSnapshot>) {
   agent.readFund.mockImplementation(async () => {
     const fund = snapshot(change);
@@ -190,7 +179,7 @@ describe("loadFundScreen: who sees a fund", () => {
   });
 
   it("shows a contribution Blockscout's history misses, read from the node, once the history adds up with it", async () => {
-    // 3/11: Blockscout's logs by address were a day behind while its block number was current.
+    // Blockscout's logs by address can be a day behind while its block number is current.
     const address = await liveFund();
     setHistory([paidByBeto()]);
     agent.readFundEvents.mockImplementation(async (reader: unknown, _fund: Address, fromBlock: bigint, toBlock: bigint) =>
@@ -209,7 +198,6 @@ describe("loadFundScreen: the public view", () => {
     expect(screen).toMatchObject({ publicView: true });
     expect(screen.view.rows.map((row) => row.name)).toEqual(["Miembro 1", "Miembro 2", "Miembro 3"]);
     expect(texts(screen)).toEqual([`Miembro 3 aportó ${formatMoney(10_000n * WARS, es)}.`]);
-    // Nothing in what the screen carries has a real name.
     const everything = JSON.stringify(screen, (_, value) => (typeof value === "bigint" ? value.toString() : value));
     for (const name of ["Ana", "Beto", "Caro"]) expect(everything).not.toContain(name);
   });
@@ -237,7 +225,6 @@ describe("loadFundScreen: the public view", () => {
     expect(texts(spanish)).toEqual([`Miembro 2 aportó ${formatMoney(10_000n * WARS, es)}.`]);
     expect(texts(english)).toEqual([`Member 2 contributed ${formatMoney(10_000n * WARS, en)}.`]);
 
-    // Each language is its own entry: asking again gives each its own screen back, without reading the chain again.
     expect(await loadPublicFundScreen(address, "es")).toBe(spanish);
     expect(await loadPublicFundScreen(address, "en")).toBe(english);
     expect(await loadPublicFundScreen(address.toLowerCase() as Address, "en")).toBe(english);
@@ -262,7 +249,6 @@ describe("loadFundScreen: the public view", () => {
   it("shows the names once the group says so, and still no one in particular is 'you'", async () => {
     const address = await liveFund({ publicView: true, publicNames: true });
     setHistory([paidByBeto()]);
-    // Even handed a member, a public screen is no one's own.
     const screen = (await loadFundScreen(address, asViewer(ana), { publicView: true }))!;
     expect(screen.view.rows.map((row) => [row.name, row.isMe])).toEqual([
       ["Ana", false],
@@ -289,12 +275,10 @@ describe("loadFundScreen: the public view", () => {
     });
     await recordOperation(db, ana.id, { userOpHash: `0x${"a1".repeat(32)}`, kind: "contribute", fund: address, amount: 10_000n * WARS, token: "currency" });
 
-    // The members do see them...
     const own = (await loadFundScreen(address, asViewer(ana)))!;
     expect(texts(own).some((text) => text.includes("que cargó Ana (pelota)"))).toBe(true);
     expect(own.timeline.filter((item) => item.pending).map((item) => item.text)).toEqual([`Tu aporte de ${formatMoney(10_000n * WARS, es)} está en camino.`]);
 
-    // ...and the public view, even asked by that same member, sees neither.
     for (const viewer of [null, asViewer(ana)]) {
       const screen = (await loadFundScreen(address, viewer, { publicView: true }))!;
       expect(screen.timeline).toEqual([]);
@@ -310,7 +294,6 @@ describe("loadFundScreen: the public view", () => {
   });
 
   it("still reads a contribution on its way that was kept before the rename, as the dollar or the currency", async () => {
-    // Rows from before the deploy say "usdt" and "wars" in their token column.
     const address = await liveFund();
     const row = { userId: ana.id, kind: "contribute" as const, fund: address };
     await db.insert(operations).values({ ...row, userOpHash: `0x${"e1".repeat(32)}`, amount: 10n * USDT_UNIT, token: "usdt" });
@@ -377,7 +360,7 @@ describe("loadFundScreen: the public view", () => {
       expect(await onItsWay(address, beto)).toBe(false);
       const screen = (await loadFundScreen(address, asViewer(caro)))!;
       expect(screen.contributionOnItsWay).toBe(false);
-      expect(texts(screen)).toEqual([]); // not in the fund's timeline
+      expect(texts(screen)).toEqual([]); // Not in the fund's timeline.
     });
 
     it("is never reported on a public view", async () => {
@@ -442,7 +425,7 @@ describe("loadFundScreen: a contribution given back", () => {
       const { view } = (await loadFundScreen(address, asViewer(caro)))!;
       return { owed: view.rows[2]?.owed, ahead: view.me?.ahead };
     };
-    expect(await caroDues()).toEqual({ owed: 0n, ahead: 5_000n * WARS }); // an "other" expense: a payment, and the 15.000 all count
+    expect(await caroDues()).toEqual({ owed: 0n, ahead: 5_000n * WARS }); // An "other" expense: a payment, and the 15.000 all count.
 
     await db.update(expenses).set({ kind: "give-back" }).where(eq(expenses.fundId, fund!.id));
     const screen = (await loadFundScreen(address, asViewer(caro)))!;
@@ -477,12 +460,12 @@ describe("loadFundScreen: read-your-writes", () => {
     expect(waitForBlock.mock.invocationCallOrder[0]!).toBeLessThan(agent.readFund.mock.invocationCallOrder[0]!);
 
     waitForBlock.mockClear();
-    await loadFundScreen(address, asViewer(caro)); // nothing of hers landed: nothing to wait for
+    await loadFundScreen(address, asViewer(caro)); // Nothing of hers landed: nothing to wait for.
     expect(waitForBlock).not.toHaveBeenCalled();
   });
 });
 
-it("says once why the agent hasn't converted the USDT waiting, from its latest decision on the fund (F8)", async () => {
+it("says once why the agent hasn't converted the USDT waiting, from its latest decision on the fund", async () => {
   const address = await liveFund();
   chainFund({ address, members: [ana, beto, caro].map((p) => getAddress(p.account)), dollarBalance: 5n * USDT_UNIT });
   const decide = (kind: string, code: string | null, minutesAgo: number, status: string | null = null) =>
@@ -500,7 +483,7 @@ it("says once why the agent hasn't converted the USDT waiting, from its latest d
 
   await decide("skip", "price-reference", 0);
   chainFund({ address, members: [ana, beto, caro].map((p) => getAddress(p.account)), dollarBalance: 4n * USDT_UNIT });
-  expect(await holds()).toEqual([]); // under 5 USDT the agent leaves it, and has nothing to explain
+  expect(await holds()).toEqual([]); // Under 5 USDT the agent leaves it, and has nothing to explain.
 });
 
 it("gives no reason from a decision over half an hour old: it may be about other USDT, and the agent decides again soon", async () => {
@@ -510,7 +493,6 @@ it("gives no reason from a decision over half an hour old: it may be about other
     db.insert(decisions).values({ fund: address, kind: "blocked", reason: "Could not run the fund: RPC Request failed.", createdAt: new Date(Date.now() - minutesAgo * 60_000) });
   const holds = async () => texts((await loadFundScreen(address, asViewer(ana)))!).filter((text) => text.startsWith("Todavía no pasé a pesos"));
 
-  // 13/10: a heartbeat couldn't read the fund at 01:32, with nothing to convert; USDT that came the next afternoon isn't why.
   await blocked(13 * 60);
   expect(await holds()).toEqual([]);
   await blocked(31);
@@ -544,7 +526,6 @@ it("explains the USDT waiting only with the agent's conversion decisions on this
 });
 
 describe("loadFundScreen: a version 2 fund", () => {
-  /** A live version 2 fund of Ana, Beto and Caro, wARS with USDT, as the chain reads it with `change`. */
   async function liveFundV2(change: Partial<FundSnapshot> = {}) {
     const address = randomAccount();
     await addLiveFund(db, { creatorId: ana.id, address, members: [ana.id, beto.id, caro.id], version: 2 });
@@ -599,7 +580,6 @@ describe("loadFundScreen: a version 2 fund", () => {
     // 8 left this week: Caro keeps all but Ana's one; Beto, who had two, all but Ana's and Caro's. To the wei.
     expect(await seen(caro)).toEqual([7, credited]);
     expect(await seen(beto)).toEqual([6, 0n]);
-    // The public view is no one's.
     await db.update(funds).set({ publicView: true }).where(eq(funds.address, address));
     const shown = (await loadFundScreen(address, null, { publicView: true }))!;
     expect([shown.proposalsLeft, shown.giveBackMax]).toEqual([null, null]);
@@ -631,7 +611,6 @@ describe("loadFundScreen: a version 2 fund", () => {
 
 describe("loadFundScreen: the fund's country", () => {
   const MXN = COUNTRIES.MX.currency.token;
-  /** A live version 2 fund of Ana, Beto and Caro in `currency`, as the chain reads it with `change`. */
   async function liveFundIn(currency: Address, change: Partial<FundSnapshot> = {}) {
     const address = randomAccount();
     await addLiveFund(db, { creatorId: ana.id, address, members: [ana.id, beto.id, caro.id], version: 2, currency });
@@ -669,7 +648,7 @@ describe("loadFundScreen: the fund's country", () => {
         `Enviei R$${NBSP}10 da taxa de 0,25% para a TesorerIA, para cobrir o custo das operações do fundo.`,
         `Beto contribuiu com R$${NBSP}1.000.`,
       ]);
-      // A browser in Spanish on a page of Brazil gets English (getLocale: i18n-server.test.ts), with Brazil's money in it.
+      // A browser in Spanish on a page of Brazil gets English, with Brazil's money in it.
       const en = await loadFundScreen(address, asViewer(ana), { locale: "en" });
       expect(en!.country).toBe("BR");
       expect(en!.timeline.every((item) => !/\bpesos?\b/i.test(item.text))).toBe(true);
@@ -746,7 +725,6 @@ describe("loadFundScreen: the fund's country", () => {
       expect(english!.country).toBe("CO");
       expect(english!.timeline.some((item) => item.text.includes(`COP${NBSP}20,000`))).toBe(true);
       expect(english!.timeline.every((item) => !/\b(MXN|BRL|ARS)\b/.test(item.text))).toBe(true);
-      // A fund with no dollar has nothing of conversions to say.
       expect(english!.view.dollar).toBeNull();
     });
 
@@ -790,7 +768,6 @@ describe("loadFundScreen: the fund's country", () => {
   });
 
   it("keeps the football fund in Rioplatense for a viewer with a Mexican IP", async () => {
-    // Outside a fund, this viewer's pages are Mexico's: the IP says so, and Mexico is offered.
     visitor.ipCountry = "MX";
     expect(await getPageCountry()).toBe("MX");
     setHistory([event("FeePaid", { amount: 10_000n * WARS }, BLOCK - 100n)]);
@@ -813,7 +790,7 @@ describe("loadFundScreen: the fund's country", () => {
 });
 
 describe("loadFundScreen: the week summaries", () => {
-  /** Week 1 (the people's 2) of Ana, Beto and Caro, as the agent kept it: Beto owes a week. */
+  /** Week 1 is the people's week 2. */
   const facts = (): WeekSummaryFacts => ({
     week: 1n,
     block: BLOCK - 604_800n,
@@ -960,7 +937,7 @@ describe("loadFundScreen: someone who asked to join", () => {
     // Newest first: Nico's open request, then Lucas's, which expired 6 days ago; Mora's is past reach and gone.
     expect(texts(screen!)).toEqual(["Nico pidió sumarse al fondo.", "Venció el pedido de Lucas."]);
     expect(screen!.timeline.find((item) => item.text === "Venció el pedido de Lucas.")?.action).toBeUndefined();
-    // Gone from Movimientos only: the request is still there for the chain to admit whoever it took in (admitMembers).
+    // Gone from Movimientos only: the request is still there for the chain to admit whoever it took in.
     expect(await db.$count(joinRequests, eq(joinRequests.fundId, fundId))).toBe(3);
   });
 
@@ -987,7 +964,6 @@ describe("loadFundScreen: someone who asked to join", () => {
     // Dario is in the fund's rows but not on the chain's list: he left, and the database keeps his row.
     await db.insert(memberships).values({ fundId, userId: dario.id });
     for (const person of [beto2, dario2]) await db.insert(joinRequests).values({ fundId, userId: person.id });
-    /** The Proponer sumarlo action of the request that reads `text`. */
     const proposing = (screen: Awaited<ReturnType<typeof loadFundScreen>>, text: string) => {
       const action = screen!.timeline.find((entry) => entry.text === text)?.action;
       return action?.kind === "propose-member" ? action : undefined;

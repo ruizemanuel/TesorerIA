@@ -10,7 +10,6 @@ import { whatsAppLink } from "../src/lib/share";
 const inLocale = (locale: Locale, child: ReturnType<typeof createElement>) =>
   renderToStaticMarkup(createElement(LocaleProvider, { locale, country: "AR", children: child }));
 
-/** The WhatsApp link's `text`, as WhatsApp reads it, from the markup of a page. */
 function sent(markup: string): string | null {
   const href = /<a [^>]*href="([^"]+)"/.exec(markup)?.[1];
   return href === undefined ? null : new URL(href).searchParams.get("text");
@@ -55,7 +54,7 @@ describe("SummaryPanel: a week's summary and the two ways to send it", () => {
 
   it("has WhatsApp as its one primary button", () => {
     const markup = panel("es", true);
-    // The primary variant's classes (ui.tsx) carry "bg-primary px-4 text-white"; the secondary's, "bg-tint".
+    // The primary variant's classes carry "bg-primary px-4 text-white"; the secondary's, "bg-tint".
     expect(markup.match(/ bg-primary px-4 text-white/g)).toHaveLength(1);
     expect(/<a class="[^"]* bg-primary px-4 text-white/.test(markup)).toBe(true);
   });

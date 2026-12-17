@@ -4,7 +4,6 @@ import { celo } from "viem/chains";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Api } from "../src/lib/client/api";
 
-// The wallet package is covered by its own tests: here only what sendCalls decides around it.
 type Owner = { sign(parameters: { hash: Hex }): Promise<unknown> };
 type Sent = { onSent(userOpHash: Hash): Promise<void>; nonce?: bigint };
 type Account = { address: Address; getNonce?: (parameters?: { key?: bigint }) => Promise<bigint> };
@@ -25,7 +24,6 @@ vi.mock("viem/account-abstraction", async (importOriginal) => ({
 }));
 
 const api = vi.hoisted(() => ({ post: vi.fn(async (_path: string, _body?: unknown) => ({ ok: true })), get: vi.fn() }));
-// What the library asks our routes: passed to it as the page would (useApi).
 const API = api as unknown as Api;
 
 import { OnItsWayError, UserFacingError, userMessage } from "../src/lib/client/errors";
@@ -35,7 +33,6 @@ import { es } from "./support/messages";
 import { stubLocalStorage } from "./support/storage";
 
 const ACCOUNT = getAddress("0x2F8218c7cF6d822091EDe24Db9c46B0324c21A6F");
-// A member of the old site, who has not changed their key: the Safe holds this passkey, made for LEGACY_RP_ID.
 const me: Me = {
   name: "Ema",
   account: ACCOUNT,
@@ -52,10 +49,9 @@ const RECEIPT = { userOpHash: OP, transactionHash: TX, blockNumber: BLOCK, succe
 /** The account's EntryPoint nonce, as the Safe reads it. */
 const NONCE = vi.fn(async (_parameters?: { key?: bigint }) => 7n);
 
-/** The operations the page told the server about, in order. */
 const posted = () => api.post.mock.calls.map(([path, body]) => [path, body] as const);
 
-/** What viem throws when the bundler (through /api/bundler) answers a send with this JSON-RPC error: the real error, not one built by hand. */
+/** The real error viem throws when the bundler (through /api/bundler) answers a send with this JSON-RPC error, not one built by hand. */
 async function refusedByBundler(message: string): Promise<unknown> {
   vi.stubGlobal(
     "fetch",
@@ -153,7 +149,7 @@ describe("sendCalls", () => {
     const [path, body] = posted().at(-1)!;
     expect(path).toBe("/api/operations/done");
     expect(body).toEqual({ userOpHash: OP, transactionHash: TX, success: true });
-    expect(JSON.stringify(body)).not.toContain("blockNumber"); // what the server reads: the field is optional
+    expect(JSON.stringify(body)).not.toContain("blockNumber"); // What the server reads: the field is optional.
   });
 
   it("signs with the active passkey's site and the account's own address", async () => {
@@ -163,7 +159,6 @@ describe("sendCalls", () => {
     expect(passkey.account).toHaveBeenCalledWith({ credential: me.credential, rpId: LEGACY_RP_ID });
     expect(wallet.createMemberAccount).toHaveBeenCalledWith(expect.objectContaining({ address: ACCOUNT }));
 
-    // A member who already changed their key signs for the new site.
     const renewed: Me = { ...me, credential: { id: "new", publicKey: "0xabcd", rpId: "tesoreria.finance" } };
     await sendCalls(API, renewed, CALLS, INFO);
     expect(passkey.account).toHaveBeenLastCalledWith({ credential: renewed.credential, rpId: "tesoreria.finance" });
@@ -173,10 +168,9 @@ describe("sendCalls", () => {
     wallet.sendTaggedCalls.mockRejectedValue(await refusedByBundler("UserOperation reverted during simulation with reason: AA24 signature error"));
     const error = await sendCalls(API, me, CALLS, INFO).catch((caught) => caught);
     expect(userMessage(error, es)).toBe("Tu passkey no coincide con tu cuenta. Entrá de nuevo.");
-    expect(error).not.toBeInstanceOf(OnItsWayError); // it never left: signing again is the right thing
+    expect(error).not.toBeInstanceOf(OnItsWayError); // It never left: signing again is the right thing.
     expect(api.post).not.toHaveBeenCalled();
 
-    // Any other refusal keeps its generic sentence.
     wallet.sendTaggedCalls.mockRejectedValue(await refusedByBundler("UserOperation reverted during simulation with reason: AA21 didn't pay prefund"));
     expect(userMessage(await sendCalls(API, me, CALLS, INFO).catch((caught) => caught), es)).toBe(
       "No se pudo completar. Probá de nuevo en un rato.",
@@ -196,7 +190,7 @@ describe("sendCalls", () => {
     expect(error).toBeInstanceOf(UserFacingError);
     expect(error.key).toBe("notCompleted");
     expect(userMessage(error, es)).toBe("La operación no se pudo completar. No se movió plata.");
-    expect(error).not.toBeInstanceOf(OnItsWayError); // it landed and failed: trying again is the right thing
+    expect(error).not.toBeInstanceOf(OnItsWayError); // It landed and failed: trying again is the right thing.
     expect(posted().at(-1)).toEqual(["/api/operations/done", { userOpHash: OP, transactionHash: TX, blockNumber: "79925582", success: false }]);
   });
 
@@ -227,7 +221,7 @@ describe("sendCalls", () => {
     const error = await sendCalls(API, me, CALLS, INFO).catch((caught) => caught);
     expect(error).toBeInstanceOf(OnItsWayError);
     expect(userMessage(error, es)).toMatch(/en camino/);
-    expect(posted().every(([path]) => path === "/api/operations")).toBe(true); // idempotent: the server keeps one row
+    expect(posted().every(([path]) => path === "/api/operations")).toBe(true); // Idempotent: the server keeps one row.
   });
 
   it("records, once the receipt is in, an operation whose record failed while it waited", async () => {
@@ -266,7 +260,7 @@ describe("sendCalls", () => {
     expect(posted()[0]![1]).toMatchObject({ nonce: "5" });
   });
 
-  it("lets a contribution or a vote take its own nonce key, as before: two of them can be out at once", async () => {
+  it("lets a contribution or a vote take its own nonce key: two of them can be out at once", async () => {
     wallet.sendTaggedCalls.mockImplementation(async ({ onSent }) => {
       await onSent(OP);
       return RECEIPT;
@@ -276,7 +270,7 @@ describe("sendCalls", () => {
     expect(NONCE).not.toHaveBeenCalled();
     expect(wallet.sendTaggedCalls.mock.calls.map(([parameters]) => parameters.nonce)).toEqual([undefined, undefined]);
     const recorded = posted().filter(([path]) => path === "/api/operations");
-    expect(recorded.map(([, body]) => (body as { nonce?: unknown }).nonce)).toEqual([undefined, undefined]); // and JSON leaves it out
+    expect(recorded.map(([, body]) => (body as { nonce?: unknown }).nonce)).toEqual([undefined, undefined]); // And JSON leaves it out.
   });
 
   it("waits for /api/bundler longer than it waits for Pimlico (30 s), so a slow send is never taken for an unsent one", async () => {
@@ -288,7 +282,6 @@ describe("sendCalls", () => {
 });
 
 describe("settleOperation", () => {
-  /** /api/bundler answering eth_getUserOperationReceipt with `result`; the requests it got. */
   function bundler(result: unknown) {
     const requests: { url: string; method: string; params: unknown }[] = [];
     vi.stubGlobal(

@@ -5,7 +5,6 @@ import { LatestMovements, movementsPath } from "../src/components/latest-movemen
 import type { TimelineItem } from "../src/lib/timeline";
 import { es } from "./support/messages";
 
-// The vote and execute buttons refresh through the app router, which isn't mounted when a test renders on its own.
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh() {}, push() {}, replace() {} }),
   usePathname: () => "/",
@@ -14,7 +13,6 @@ vi.mock("next/navigation", () => ({
 
 const FUND = "0x00000000000000000000000000000000000f00d1";
 
-/** `count` contributions, newest first, as buildTimeline gives them. */
 function items(count: number): TimelineItem[] {
   return Array.from({ length: count }, (_, i) => ({
     id: `contribution:${i}`,

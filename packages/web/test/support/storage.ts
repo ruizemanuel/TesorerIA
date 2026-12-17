@@ -1,9 +1,9 @@
 import { vi } from "vitest";
 
-/** The key an earlier version remembered the last passkey site under. Nothing reads it any more. */
+/** The key an earlier version remembered the last passkey site under. */
 export const SITE_KEY = "tesoreria.passkey-site";
 
-/** `localStorage` as a map, or a storage that throws (a private window, blocked site data). Unstubbed by `vi.unstubAllGlobals()`. */
+/** A `broken` storage throws, as `localStorage` does in a private window or with blocked site data. */
 export function stubLocalStorage(initial: Record<string, string> = {}, broken = false) {
   const items = new Map(Object.entries(initial));
   const fail = () => {

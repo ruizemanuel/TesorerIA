@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BLOCK_LOOKS, BLOCK_LOOK_EVERY_MS, MAX_BLOCKS_AHEAD, waitForBlock } from "../src/lib/read-your-writes";
 
-/** A node whose head is each of `heads` in turn, and the last one from then on; `null` fails. */
 function node(...heads: (bigint | null)[]) {
   let looks = 0;
   return {

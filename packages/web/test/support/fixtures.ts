@@ -4,7 +4,6 @@ import type { BlockClock } from "../../src/lib/chain-time";
 import { USDT_UNIT, WARS_UNIT } from "../../src/lib/format";
 
 export { USDT_UNIT };
-/** One wARS, short for the amounts below. */
 export const WARS = WARS_UNIT;
 export const AGENT = getAddress("0x00000000000000000000000000000000000a6e17");
 export const FUND = getAddress("0x00000000000000000000000000000000000f00d1");
@@ -21,7 +20,6 @@ export const NOW = new Date(Number(CLOCK.timestamp) * 1000);
 /** Two weeks and a bit before CLOCK: the fund is in its week 2. */
 export const START = CLOCK.timestamp - 2n * 604_800n - 3_600n;
 
-/** A fund of three in week 2 that each put in 30,000 wARS, nothing spent: one thing changed per test. */
 export function snapshot(change: Partial<FundSnapshot> = {}): FundSnapshot {
   return {
     address: FUND,
@@ -66,7 +64,6 @@ export function weeks(entries: readonly [Address, bigint, bigint][]): Map<Addres
   return paid;
 }
 
-/** One of the fund's events at `block`, in transaction number `tx`. */
 export function event<N extends FundEvent["eventName"]>(
   eventName: N,
   args: Extract<FundEvent, { eventName: N }>["args"],

@@ -6,7 +6,7 @@ const PUBLIC_FUND = "0x9A74F670F3c59Ae4B8450fdD477b0461b89D2dfD";
 const FACTORY_V2 = "0x1337a61CF7fDeF412E04894FE705d4341878d4d3";
 const FEE_RECIPIENT = "0x5Dc9C76C6999C6C604b3D91C040D17b125ca4581";
 
-/** Fund's 20 errors and their selectors, from `cast sig` (Foundry), not from viem. */
+/** The selectors come from `cast sig` (Foundry), not from viem. */
 const ERRORS = [
   ["InvalidParams()", "0xa86b6512"],
   ["NotMember()", "0x291fc442"],
@@ -30,7 +30,7 @@ const ERRORS = [
   ["FundNotClosed()", "0x593cbbf1"],
 ] as const;
 
-/** The five errors FundV2 adds, from `cast sig` too. */
+/** From `cast sig` too. */
 const ERRORS_V2 = [
   ["NoDollar()", "0xad2b14af"],
   ["InsufficientPending()", "0xeed47552"],
@@ -39,7 +39,6 @@ const ERRORS_V2 = [
   ["NoteTooLong()", "0x155be563"],
 ] as const;
 
-/** A section of the page: from its heading to the next heading of the same or a higher level. */
 function section(text: string, heading: string): string {
   const level = heading.match(/^#+/)![0].length;
   const start = text.indexOf(`\n${heading}\n`);
@@ -74,12 +73,12 @@ describe("/llms.txt: the site for an agent that reads it (llmstxt.org)", () => {
     const text = await GET().text();
     expect(text).toContain("chain id 42220");
     for (const address of [
-      "0xdF3B0d9edCA58Aac7c9Db4F2931f3559daf82020", // FundFactory
-      "0x0DC4F92879B7670e5f4e4e6e3c801D229129D90D", // wARS
-      "0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e", // USDT
-      "0x5D8ef8B839be522b9E3d60a51EDB5837CD0b2391", // the wARS/USDT pool
-      "0x6BE3c1eB63A4edbc6C23c281F93F81B14eF3a671", // the agent's wallet
-      "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432", // the ERC-8004 identity registry
+      "0xdF3B0d9edCA58Aac7c9Db4F2931f3559daf82020", // FundFactory.
+      "0x0DC4F92879B7670e5f4e4e6e3c801D229129D90D", // wARS.
+      "0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e", // USDT.
+      "0x5D8ef8B839be522b9E3d60a51EDB5837CD0b2391", // The wARS/USDT pool.
+      "0x6BE3c1eB63A4edbc6C23c281F93F81B14eF3a671", // The agent's wallet.
+      "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432", // The ERC-8004 identity registry.
     ]) {
       expect(text).toContain(`https://celo.blockscout.com/address/${address}`);
     }
@@ -342,7 +341,7 @@ describe("/llms.txt: the site for an agent that reads it (llmstxt.org)", () => {
     expect(v2).toContain("`currencyOut` is that member's share of the swap");
   });
 
-  it("says a version 2 fund takes any wFIAT as its currency, and which one the web creates today", async () => {
+  it("says a version 2 fund takes any wFIAT as its currency, and which one the web creates", async () => {
     const v2 = section(await GET().text(), "## Version 2");
     expect(v2).toContain("any wFIAT");
     expect(v2).toContain("`currency()`");

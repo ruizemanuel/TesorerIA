@@ -6,7 +6,6 @@ import type { Messages } from "../src/lib/i18n/messages";
 import type { TimelineItem } from "../src/lib/timeline";
 import { en, es } from "./support/messages";
 
-// The vote and execute buttons refresh through the app router, which isn't mounted when a test renders on its own.
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh() {}, push() {}, replace() {} }),
   usePathname: () => "/",
@@ -15,7 +14,6 @@ vi.mock("next/navigation", () => ({
 
 const FUND = "0x00000000000000000000000000000000000f00d1";
 
-/** A proposal the viewer can vote, as buildTimeline gives it. */
 const toVote: TimelineItem = {
   id: "proposal:1",
   at: new Date(Date.UTC(2026, 9, 25)),

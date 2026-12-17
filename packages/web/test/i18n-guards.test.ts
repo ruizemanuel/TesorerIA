@@ -1,4 +1,3 @@
-// packages/web/test/i18n-guards.test.ts
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { isValidElement } from "react";
@@ -22,21 +21,15 @@ function files(dir: string): string[] {
   });
 }
 
-/** The code without its comments: `//` to the end of the line, and `/* … *\/` blocks. */
 function withoutComments(source: string): string {
   return source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/.*$/gm, "$1");
 }
 
-/** What a sentence of a dictionary says: a string as it is, React rendered, a list line by line. */
 function spoken(said: unknown): string[] {
   if (Array.isArray(said)) return said.flatMap(spoken);
   return isValidElement(said) ? [renderToStaticMarkup(said)] : [String(said)];
 }
 
-/**
- * Every sentence of a dictionary with the path it's at, its functions called on `argsFor(path)`: stand-in values
- * unless the path says otherwise.
- */
 function sentencesAt(dictionary: unknown, argsFor: (path: string) => unknown[] = () => STAND_INS, path = ""): Array<[path: string, sentence: string]> {
   if (typeof dictionary === "string") return [[path, dictionary]];
   if (typeof dictionary === "function") return spoken((dictionary as (...args: unknown[]) => unknown)(...argsFor(path))).map((s) => [path, s]);
@@ -46,22 +39,19 @@ function sentencesAt(dictionary: unknown, argsFor: (path: string) => unknown[] =
   }
   return [];
 }
-/** The values a sentence is said with: not "Y", which is Spanish's "and" and would read as Spanish in the Portuguese. */
+/** Not "Y": Spanish's "and" would read as Spanish in the Portuguese. */
 const STAND_INS = ["X", "Z", 2, 3];
 
-/** Every sentence of a dictionary, with its functions called on stand-in values. */
 const sentences = (dictionary: unknown): string[] => sentencesAt(dictionary).map(([, sentence]) => sentence);
 
-/** The words of the interface that are jargon. */
 const JARGON = /\b(gas|hash(es)?|wallets?|blockchains?|tokens?|smart accounts?)\b/i;
 const jargonIn = (said: string[]) => said.filter((sentence) => JARGON.test(sentence));
 
 describe("no Spanish outside the dictionaries", () => {
-  // Text members wrote isn't in the code; what's here is the Spanish that has a reason to stay in code.
   const ALLOWED = new Set([
-    "lib/chat/scripted-model.ts", // the e2e's stand-in model, which runs in Spanish
-    "lib/countries.ts", // each country's words in its own language (its clock's name, "hora de Ciudad de México", "horário de Brasília"): data of the table, not UI text
-    "lib/chat/instructions.ts", // the Spanish and Portuguese variants of the chat model's instructions: a prompt, not UI, pinned literally by chat-request.test.ts
+    "lib/chat/scripted-model.ts", // The e2e's stand-in model, which runs in Spanish.
+    "lib/countries.ts", // Each country's words in its own language: data of the table, not UI text.
+    "lib/chat/instructions.ts", // The Spanish and Portuguese variants of the chat model's instructions: a prompt, not UI.
   ]);
 
   it("finds no accented Spanish in the code", () => {
@@ -94,13 +84,8 @@ describe("no jargon in any language", () => {
 });
 
 describe("the neutral Spanish", () => {
-  /**
-   * The words of es.tsx that end in a stressed á, é or í (and an s) and aren't voseo, and those the neutral Spanish
-   * adds: tú's own forms (estás, podrás), the agent's first person in the past (pasé, devolví), and plain words (más,
-   * aquí). "acá" is left out on purpose: the neutral says "aquí".
-   */
+  /** "acá" is left out on purpose: the neutral says "aquí". */
   const ALLOWED = new Set([
-    // From es.tsx
     "ahí",
     "cambié",
     "cargué",
@@ -119,13 +104,11 @@ describe("the neutral Spanish", () => {
     "qué",
     "revisé",
     "sí",
-    // The neutral's own
     "aquí",
     "convertí",
     "envié",
     "podrás",
   ]);
-  /** The voseo of es.tsx that carries no stress mark: its imperatives with a pronoun, and vos and sos. */
   const VOSEO_CLITICS = new Set([
     "cargalos",
     "contame",
@@ -142,7 +125,6 @@ describe("the neutral Spanish", () => {
     "vos",
     "sos",
   ]);
-  /** Rioplatense words that the rest of Latin America says otherwise (plata is dinero, mail is correo). */
   const RIOPLATENSE = new Set(["plata", "acá", "che", "laburo", "guita", "boludo", "colectivo", "ojo", "mail", "reintegro", "reintegros", "andando"]);
 
   const words = (said: string[]) => said.flatMap((sentence) => sentence.toLowerCase().match(/\p{L}+/gu) ?? []);
@@ -171,10 +153,7 @@ describe("the neutral Spanish", () => {
 });
 
 describe("the Portuguese", () => {
-  /**
-   * Spanish words that Portuguese writes otherwise: their presence means a sentence wasn't translated. "semana" is left
-   * out: Portuguese writes it the same, and so are "confirma" and "toca", which Portuguese conjugates the same way.
-   */
+  /** "semana", "confirma" and "toca" are left out: Portuguese writes them the same. */
   const SPANISH_ONLY = new Set([
     "el",
     "los",
@@ -214,14 +193,11 @@ describe("the Portuguese", () => {
     "dirección",
     "cuenta",
   ]);
-  /** A sentence's words, a pronoun after a hyphen kept with its verb: "vê-los" and "pagá-las" are no Spanish "los" or "las". */
+  /** A pronoun after a hyphen stays with its verb: "vê-los" and "pagá-las" are no Spanish "los" or "las". */
   const words = (said: string[]) => said.flatMap((sentence) => sentence.toLowerCase().match(/[\p{L}-]+/gu) ?? []);
   const spanishIn = (said: string[]) => [...new Set(words(said).filter((word) => SPANISH_ONLY.has(word)))];
 
-  /**
-   * The values that take the other branch of the sentences that have two, the one a page of Brazil shows: no dollar,
-   * no Ripio app, one left, no name and no note.
-   */
+  /** The branch a page of Brazil shows: no dollar, no Ripio app, one left, no name and no note. */
   const OTHER_BRANCH: Record<string, unknown[]> = {
     "home.steps": [false],
     "cashOut.passed": ["X", false],
@@ -233,7 +209,6 @@ describe("the Portuguese", () => {
     "timeline.proposal.giveBack": ["X", "Z", ""],
     "timeline.expense.what": ["X", "Z", ""],
   };
-  /** Every sentence of a dictionary, on both branches of those that have two. */
   const bothBranches = (dictionary: Dictionary): string[] => [
     ...sentences(dictionary),
     ...sentencesAt(dictionary, (path) => OTHER_BRANCH[path] ?? STAND_INS).map(([, sentence]) => sentence),
@@ -273,16 +248,12 @@ describe("the Portuguese", () => {
   });
 });
 
-/**
- * The sentences that may name Ripio's app or wARS because a page shows them only where the country has Ripio's app
- * (`ripioApp`) or the fund has a dollar: a Mexican or a Brazilian fund never shows them.
- */
+/** A page shows them only where the country has Ripio's app (`ripioApp`) or the fund has a dollar: a Mexican or a Brazilian fund never does. */
 const ONLY_WITH_THE_APP_OR_A_DOLLAR = new Set([
-  "contribute.ripioWithdraw", // Aportar shows it only with `ripioApp`, else contribute.rampOnly
-  "cashOut.depositInstructions", // Pasar a pesos shows it only with `ripioApp`
+  "contribute.ripioWithdraw",
+  "cashOut.depositInstructions",
 ]);
 
-/** Every sentence of a dictionary with the path it's at, the country-bound ones said as a page of `country` says them. */
 function inPageOf(country: Country, dictionary: Dictionary): Array<[path: string, sentence: string]> {
   const words = wordsOf({ locale: dictionary.locale, country });
   const args: Record<string, unknown[]> = {
@@ -299,11 +270,10 @@ function inPageOf(country: Country, dictionary: Dictionary): Array<[path: string
 
 describe("no Argentina in a page of Mexico", () => {
   const MEXICO = COUNTRIES.MX;
-  /** The names of the countries "¿De dónde es el grupo?" links to: with more than one offered, any page lists Argentina's. */
+  /** With more than one country offered, any page lists Argentina's name. */
   const NAMES_THE_COUNTRIES = new Set(["create.countryName.AR"]);
   const ARGENTINA = /wARS|\bARS\b|CBU|CVU|\balias\b|Argentin|app de Ripio|Ripio app|\bla app\b|\bthe app\b/i;
 
-  /** What each country-bound sentence is said with in a page of Mexico: its words, no Ripio app and no dollar. */
   const inMexico = (dictionary: Dictionary) =>
     inPageOf(MEXICO, dictionary).filter(([path]) => !ONLY_WITH_THE_APP_OR_A_DOLLAR.has(path) && !NAMES_THE_COUNTRIES.has(path));
 
@@ -325,10 +295,7 @@ describe("no Argentina or Mexico in a page of Brazil", () => {
   const ELSEWHERE =
     /wARS|\bARS\b|CBU|CVU|\balias\b|Argentin|wMXN|\bMXN\b|CLABE|Ciudad de México|Mexico City|app de Ripio|app da Ripio|aplicativo da Ripio|Ripio app|\bthe app\b|\bpesos?\b/i;
 
-  /**
-   * What each country-bound sentence is said with in a page of Brazil: its words, no Ripio app and no dollar. The
-   * names of the countries that "De onde é o grupo?" lists are left out: any page lists them all.
-   */
+  /** The names of the countries are left out: any page lists them all. */
   const inBrazil = (dictionary: Dictionary) =>
     inPageOf(BRAZIL, dictionary).filter(([path]) => !ONLY_WITH_THE_APP_OR_A_DOLLAR.has(path) && !path.startsWith("create.countryName."));
 
@@ -348,10 +315,7 @@ describe("no other country in a page of Colombia, and no Colombia in a page of M
     /wARS|\bARS\b|CBU|CVU|\balias\b|Argentin|wMXN|\bMXN\b|CLABE|Ciudad de México|Mexico City|wBRL|\bBRL\b|\bPix\b|Brasília|app de Ripio|Ripio app|\bla app\b|\bthe app\b/i;
   const COLOMBIA = /Bre-B|wCOP|\bCOP\b|Colombia/i;
 
-  /**
-   * What each country-bound sentence is said with in a page of `country`: its words, no Ripio app and no dollar. The
-   * names of the countries that "¿De dónde es el grupo?" lists are left out: any page lists them all.
-   */
+  /** The names of the countries are left out: any page lists them all. */
   const inPage = (country: Country) => (dictionary: Dictionary) =>
     inPageOf(country, dictionary).filter(([path]) => !ONLY_WITH_THE_APP_OR_A_DOLLAR.has(path) && !path.startsWith("create.countryName."));
   const inColombia = inPage(COUNTRIES.CO);

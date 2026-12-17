@@ -23,11 +23,9 @@ export type RpcOperation = {
 const u128 = (quantity: Hex | undefined) => pad(quantity ?? "0x0", { size: 16 });
 
 /**
- * EntryPoint v0.7's `getUserOpHash` on Celo, written out from the contract rather than taken from viem: the
- * operation packed as `UserOperationLib.encode` packs it (initCode = factory ‖ factoryData; accountGasLimits =
- * verificationGasLimit ‖ callGasLimit; gasFees = maxPriorityFeePerGas ‖ maxFeePerGas; paymasterAndData = paymaster ‖
- * its two gas limits ‖ paymasterData), hashed, and hashed again with the EntryPoint and the chain id. The signature
- * isn't part of it. It is the hash a bundler answers eth_sendUserOperation with.
+ * EntryPoint v0.7's `getUserOpHash`, written out from the contract rather than taken from viem: initCode = factory ‖
+ * factoryData; accountGasLimits = verificationGasLimit ‖ callGasLimit; gasFees = maxPriorityFeePerGas ‖ maxFeePerGas;
+ * paymasterAndData = paymaster ‖ its two gas limits ‖ paymasterData. The signature isn't part of it.
  */
 export function entryPointHash(op: RpcOperation): Hash {
   const initCode = op.factory === undefined ? "0x" : concat([op.factory, op.factoryData ?? "0x"]);

@@ -13,14 +13,12 @@ import { type TimelineItem, buildTimeline } from "../src/lib/timeline";
 import { AGENT, ANA, BLOCK, FUND, WARS, event } from "./support/fixtures";
 import { es } from "./support/messages";
 
-// The button refreshes the page through the app router, which isn't mounted when a test renders on its own.
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh() {}, push() {}, replace() {} }),
   usePathname: () => "/",
   useSearchParams: () => new URLSearchParams(),
 }));
 
-/** The movements with one request to join, as buildTimeline gives it, rendered with these options. */
 function render({ readOnly = false, closed = false, canPropose = true }: { readOnly?: boolean; closed?: boolean; canPropose?: boolean } = {}) {
   return renderToStaticMarkup(
     createElement(TimelineList, {
@@ -67,7 +65,6 @@ describe("TimelineList: a request to join whose name is someone else's", () => {
   });
 });
 
-/** Two movements with a link each, the way buildTimeline gives a contribution and a closed week. */
 function withLinks() {
   const items: TimelineItem[] = [
     {
@@ -89,7 +86,6 @@ function withLinks() {
   return createElement(TimelineList, { items, fund: "0x00000000000000000000000000000000000f00d1", fundName: "Fondo", now: new Date(), m: es });
 }
 
-/** Each link of the markup, by its text: what it says it's about (aria-describedby) and its classes. */
 function links(html: string, text: string) {
   return [...html.matchAll(new RegExp(`<a ([^>]*)>${text}</a>`, "g"))].map(([, attributes]) => ({
     describedBy: /aria-describedby="([^"]*)"/.exec(attributes!)?.[1],
@@ -97,7 +93,6 @@ function links(html: string, text: string) {
   }));
 }
 
-/** The text of the paragraph with this id. */
 function textOf(html: string, id: string): string | undefined {
   const at = html.indexOf(` id="${id}"`);
   if (at === -1 || html.lastIndexOf("<p ", at) !== html.lastIndexOf("<", at)) return undefined;
@@ -139,10 +134,6 @@ describe("TimelineList: when a movement happened, on its fund's clock", () => {
   const clock = { block: BLOCK, timestamp: BigInt(now.getTime() / 1000) };
   const WMXN = COUNTRIES.MX.currency.token;
 
-  /**
-   * The movements of a version 2 fund in `currency`, with one contribution of Ana's two hours before `now`, as its
-   * page renders them in `locale`: in the dictionary of its currency's country (loadFundScreen's countryCodeOf).
-   */
   function rendered(currency: Address, locale: Locale): string {
     const m = messagesFor(locale, countryCodeOf(currency));
     const items = buildTimeline({

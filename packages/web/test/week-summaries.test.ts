@@ -11,7 +11,6 @@ import { AGENT, ANA, BETO, BLOCK, CARO, FUND, WARS } from "./support/fixtures";
 const OTHER_AGENT = getAddress("0x00000000000000000000000000000000000a6e18");
 const START = 1_791_764_388n;
 
-/** The photo the chain would give of `week`: one of each thing, so a stored copy can be compared whole. */
 function facts(week: bigint): WeekSummaryFacts {
   return {
     week,
@@ -38,7 +37,6 @@ function facts(week: bigint): WeekSummaryFacts {
 type Status = Awaited<ReturnType<WeekSummaryDeps["status"]>>;
 const inWeek = (week: bigint, change: Partial<Status> = {}): Status => ({ week, startTime: START, agent: AGENT, closed: false, ...change });
 
-/** A chain where each fund is as `statuses` says and each week's photo is facts(week); it keeps what it was asked. */
 function fakeChain(statuses: Map<Address, Status>, failing = new Set<Address>()) {
   const asked: { fund: Address; week: bigint }[] = [];
   const deps: WeekSummaryDeps = {
@@ -89,7 +87,7 @@ describe("writeWeekSummaries: the agent's photo of each week that closes", () =>
 
     statuses.set(address, inWeek(3n));
     await writeWeekSummaries(db, deps);
-    await writeWeekSummaries(db, deps); // the next heartbeat, still in week 3: the row is there, so nothing is read again
+    await writeWeekSummaries(db, deps); // The next heartbeat, still in week 3: the row is there, so nothing is read again.
     expect(await stored()).toEqual([{ fundId, week: 2, block: BLOCK + 2n, facts: facts(2n) }]);
     expect(asked).toEqual([{ fund: address, week: 2n }]);
   });
@@ -125,7 +123,7 @@ describe("writeWeekSummaries: the agent's photo of each week that closes", () =>
     const statuses = new Map([[address, inWeek(3n)]]);
     const { deps, asked } = fakeChain(statuses);
     await writeWeekSummaries(db, deps);
-    statuses.set(address, inWeek(5n)); // weeks 3 and 4 closed with no heartbeat in between
+    statuses.set(address, inWeek(5n));
     await writeWeekSummaries(db, deps);
     await writeWeekSummaries(db, deps);
     expect((await stored()).map((row) => row.week)).toEqual([2, 4]);
@@ -146,7 +144,7 @@ describe("writeWeekSummaries: the agent's photo of each week that closes", () =>
     const other = await addLiveFund(db, { creatorId: anaId, address: creating, members: [anaId] });
     await db.update(funds).set({ status: "deploying" }).where(eq(funds.id, other.id));
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
-    const { deps, asked } = fakeChain(new Map([[address, inWeek(1n)]])); // no status for `creating`: asking would log
+    const { deps, asked } = fakeChain(new Map([[address, inWeek(1n)]])); // No status for `creating`: asking would log.
     await writeWeekSummaries(db, deps);
     expect(asked).toEqual([{ fund: address, week: 0n }]);
     expect(logged).not.toHaveBeenCalled();
@@ -241,7 +239,7 @@ describe("chainWeekSummaryDeps: the photo of a week, from the chain", () => {
   const fund = { id: "fund", address: FUND, version: 1 as const, createdBlock: CREATED, weeklyFee: 10_000n * WARS, giveBackTxs: new Set<string>() };
 
   it("counts a contribution Blockscout's history misses, read from the node, so the photo adds up", async () => {
-    // 3/11: Blockscout's logs by address were a day behind while its block number was current.
+    // Blockscout's logs by address can be a day behind while its block number is current.
     const blockscout: LogReader = async () => [];
     const node: LogReader = async ({ fromBlock, toBlock }) =>
       paidByBeto.blockNumber >= fromBlock && paidByBeto.blockNumber <= toBlock ? [paidByBeto] : [];

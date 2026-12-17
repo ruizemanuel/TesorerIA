@@ -35,7 +35,6 @@ describe("addMemberCalls", () => {
 
 describe("castVote", () => {
   const names = (calls: Call[]) => decode(calls).map((c) => c.functionName);
-  /** A `send` that fails with each of `failures` in turn, then goes through; it keeps the calls it was given. */
   function sender(...failures: unknown[]) {
     const sent: Call[][] = [];
     const send = async (calls: Call[]) => {

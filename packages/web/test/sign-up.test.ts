@@ -7,7 +7,6 @@ import { en, es } from "./support/messages";
 const PERSON = { name: "Ema", email: "ema@example.com" };
 const FULL = new UserFacingError("El fondo ya tiene 10 personas, que es el máximo.");
 
-/** A form's submit, as the form runs it: the account flag is the form's state, kept between tries. */
 function form({ loggedIn = false, then = vi.fn(async () => "sent"), m = es as Messages } = {}) {
   let hasAccount = loggedIn;
   const createAccount = vi.fn(async (_: { name: string; email?: string }) => {});
@@ -43,7 +42,7 @@ describe("withAccount", () => {
     await expect(submit(PERSON)).rejects.toBe(FULL);
     expect(createAccount).toHaveBeenCalledTimes(1);
     expect(createAccount).toHaveBeenCalledWith(PERSON);
-    expect(hasAccount()).toBe(true); // the form hides the person's fields from here on
+    expect(hasAccount()).toBe(true); // The form hides the person's fields from here on.
 
     // The fields are gone, so they come back empty: they aren't checked, and no second passkey is made.
     expect(await submit({ name: "" })).toBe("sent");

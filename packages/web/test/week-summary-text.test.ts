@@ -18,7 +18,6 @@ const LINK = "https://tesoreriaia.vercel.app/f/0x9A74F670F3c59Ae4B8450fdD477b046
 /** The real fund's first week: from Sunday 11/10 at 21:19 to Sunday 18/10, Buenos Aires time. */
 const START = 1_791_764_388n;
 
-/** The approved example: 6 of 8 paid, Juan and Pedro owe, the pitch paid back and the balls approved. */
 function facts(change: Partial<WeekSummaryFacts> = {}): WeekSummaryFacts {
   return {
     week: 0n,
@@ -41,7 +40,6 @@ function facts(change: Partial<WeekSummaryFacts> = {}): WeekSummaryFacts {
 
 const text = (f: WeekSummaryFacts, m = es, link: string | null = LINK, names = NAMES) =>
   weekSummaryText(f, { fundName: "Fútbol de los jueves", agreedExpense: "la cancha", names, link }, m);
-/** The amounts keep their non-breaking space, as everywhere (formatMoney). */
 const $ = (written: string) => written.replaceAll("$ ", `$${NBSP}`).replaceAll("ARS ", `ARS${NBSP}`);
 
 describe("weekSummaryText: the summary that goes to the group", () => {
@@ -99,7 +97,7 @@ To contribute: ${LINK}`),
       payments: [{ member: ALE, amount: 16_000n * WARS, note: "las pelotas", givenBack: false }],
     });
     const written = text(colombian, co);
-    expect(written).toMatch(/\$\s\d{1,3}\.\d{3}/); // "$ 20.000": Colombia's mark and thousands
+    expect(written).toMatch(/\$\s\d{1,3}\.\d{3}/); // "$ 20.000": Colombia's mark and thousands.
     expect(written).not.toMatch(/\bARS\b|\bMXN\b|\bCOP\b|tenés|pagaste vos|Miembro/);
     expect(written).toBe(
       $(`TesorerIA · Fútbol de los jueves
@@ -127,7 +125,7 @@ Para aportar: ${LINK}`),
 
   it("writes a Brazilian week summary in Portuguese, with reais and Brasília's days", () => {
     const pt = messagesFor("pt", "BR");
-    // The amounts are Brazil's: R$ with its thousands dots, the mark and the number kept together (formatMoney).
+    // The amounts are Brazil's: R$ with its thousands dots, the mark and the number kept together.
     const brazilian = facts({
       balance: 1_200n * WARS,
       dues: facts().dues.map((d) => ({ ...d, owed: d.member === JUAN ? 30n * WARS : d.member === PEDRO ? 60n * WARS : 0n })),
@@ -192,14 +190,13 @@ Para pagar a cota: ${LINK}`,
   });
 
   it("keeps a summary written before the weekly dues (14/12/2026) in its own words: what each one owed in total", () => {
-    // Those summaries kept the accumulated debt, not what each one left unpaid of the week's fee: they stay as they were.
+    // Those summaries kept the accumulated debt, not what each one left unpaid of the week's fee.
     const old = facts({ duesOfTheWeek: false });
     expect(text(old)).toContain($("Pagaron la cuota 6 de 8. Deben, en total:\n· Juan, $ 10.000\n· Pedro, $ 20.000\n"));
     expect(text(old)).not.toContain("Les faltó pagar:");
     expect(text(old, en)).toContain($("6 of 8 paid their dues. Still owing, in total:\n· Juan, ARS 10,000\n"));
     expect(text(old, messagesFor("es", "CO"))).toContain("Pagaron la cuota 6 de 8. Deben, en total:\n");
     expect(text(old, messagesFor("pt", "BR"))).toContain("6 de 8 pagaram a cota. Ainda devem, no total:\n");
-    // Nobody owing reads the same in both.
     const allPaid = { duesOfTheWeek: false, dues: old.dues.map((d) => ({ ...d, owed: 0n })) };
     expect(text(facts(allPaid))).toBe(text(facts({ ...allPaid, duesOfTheWeek: true })));
   });
@@ -219,8 +216,7 @@ Para pagar a cota: ${LINK}`,
     expect(text(joined, en, LINK, names)).toContain("\n· Lucas joined the fund.\n");
   });
 
-  it("says 'una cuenta nueva' for a new member the fund has no name for, as the movements do (PF8)", () => {
-    // Movimientos writes a MemberAdded with no known name as "una cuenta nueva" (timeline.ts), not as "alguien".
+  it("says 'una cuenta nueva' for a new member the fund has no name for, as the movements do", () => {
     const joined = facts({ joined: [account(9)] });
     expect(text(joined)).toContain("\n· Se sumó una cuenta nueva al fondo.\n");
     expect(text(joined, en)).toContain("\n· A new account joined the fund.\n");

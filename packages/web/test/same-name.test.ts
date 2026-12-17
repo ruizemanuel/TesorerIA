@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { sameName } from "../src/lib/same-name";
 
 const NBSP = String.fromCharCode(0xa0);
-/** A combining acute accent, which goes after the letter it marks. */
 const ACUTE = String.fromCharCode(0x301);
 
 describe("sameName", () => {

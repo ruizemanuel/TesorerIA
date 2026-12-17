@@ -28,7 +28,7 @@ describe("checkHistory", () => {
   });
 
   it("stops on a history that misses a contribution", () => {
-    // 3/11: Blockscout's index of logs by address stopped a day behind, and two contributions weren't in the history.
+    // Blockscout's index of logs by address can fall a day behind, and contributions go missing from the history.
     expect(() => checkHistory(snapshot(), contributions.slice(1))).toThrow(HistoryGapError);
   });
 
@@ -47,14 +47,13 @@ describe("checkHistory", () => {
   });
 
   it("stops on a history that misses a conversion, by the fund's USDT", () => {
-    // Ana put her 30.000 in as 18 USDT; Beto and Caro in wARS.
     const usdtIn = event("Contribution", { member: ANA, token: USDT, amount: 18n * USDT_UNIT, credited: 30_000n * WARS }, BLOCK - 900_000n);
     const paid = [usdtIn, ...contributions.slice(1)];
     const converted = event("Conversion", { dollarIn: 18n * USDT_UNIT, currencyOut: 29_990n * WARS }, BLOCK - 800_000n);
     expect(() => checkHistory(snapshot({ dollarBalance: 0n }), paid)).toThrow(HistoryGapError);
-    expect(() => checkHistory(snapshot({ dollarBalance: 18n * USDT_UNIT }), paid)).not.toThrow(); // still waiting
+    expect(() => checkHistory(snapshot({ dollarBalance: 18n * USDT_UNIT }), paid)).not.toThrow(); // Still waiting.
     expect(() => checkHistory(snapshot({ dollarBalance: 0n }), [...paid, converted])).not.toThrow();
-    expect(() => checkHistory(snapshot({ dollarBalance: 5n * USDT_UNIT }), [...paid, converted])).not.toThrow(); // sent straight to the fund
+    expect(() => checkHistory(snapshot({ dollarBalance: 5n * USDT_UNIT }), [...paid, converted])).not.toThrow(); // Sent straight to the fund.
   });
 
   it("takes out the USDT that closing split and a member who left took", () => {
@@ -66,9 +65,9 @@ describe("checkHistory", () => {
   });
 
   describe("in version 2", () => {
-    /** Version 2's events: a dollar contribution waits, credited with nothing, until a conversion credits it. */
+    /** A dollar contribution waits, credited with nothing, until a conversion credits it. */
     const dollarIn = (member: Address, amount: bigint, block: bigint) => event("Contribution", { member, token: USDT, amount, credited: 0n }, block);
-    /** One member's part of a swap: what it gave before the fee (`currencyOut`), and what it credited them. */
+    /** `currencyOut` is what the swap gave before the fee; `credited`, what it left them. */
     const convertedFor = (member: Address, dollars: bigint, credited: bigint, block: bigint) =>
       event("Conversion", { member, dollarIn: dollars, currencyOut: (credited * 10_000n) / 9_975n, credited }, block);
     const givenBack = (member: Address, amount: bigint, block: bigint) => event("ContributionGivenBack", { member, amount }, block);
@@ -170,7 +169,6 @@ describe("checkHistory", () => {
 });
 
 describe("completeHistory", () => {
-  /** A node that answers any range of `all`, and keeps the ranges it was asked for. */
   function nodeOf(all: readonly FundEvent[]) {
     const asked: [bigint, bigint][] = [];
     const node = async (fromBlock: bigint, toBlock: bigint) => {

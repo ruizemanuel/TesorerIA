@@ -15,14 +15,12 @@ vi.mock("viem/account-abstraction", async (importOriginal) => ({
 }));
 
 const api = vi.hoisted(() => ({ post: vi.fn(async (_path: string, _body?: unknown): Promise<unknown> => ({ ok: true })) }));
-// What the library asks our routes: passed to it as the page would (useApi).
 const API = api as unknown as Api;
 
 import { RefusedError } from "../src/lib/client/errors";
 import { createAccount, logInWithPasskey } from "../src/lib/client/passkey";
 import { SITE_KEY, stubLocalStorage as storage } from "./support/storage";
 
-/** The attestation a phone answers with: opaque bytes here, the server reads them. */
 const ATTESTATION = new Uint8Array([0xa3, 0x63, 0x66, 0x6d, 0x74]);
 const CLIENT_DATA = '{"type":"webauthn.create"}';
 
@@ -46,7 +44,7 @@ describe("createAccount", () => {
 
     const [creation] = viem.createWebAuthnCredential.mock.calls[0]!;
     expect(creation).toMatchObject({ challenge: CHALLENGE, rp: { id: RP_ID, name: "TesorerIA" }, name: "TesorerIA (Ema)" });
-    expect(creation).not.toHaveProperty("attestation"); // "none", the default: the phone isn't asked to identify itself
+    expect(creation).not.toHaveProperty("attestation"); // "none", the default: the phone isn't asked to identify itself.
     const [path, body] = api.post.mock.calls.at(-1)!;
     expect(path).toBe("/api/auth/register");
     expect(body).toEqual({
@@ -57,7 +55,7 @@ describe("createAccount", () => {
       userHandle: bytesToHex(creation.user.id),
       clientDataJSON: CLIENT_DATA,
     });
-    expect(body).not.toHaveProperty("publicKey"); // the server reads the key from the attestation, never from the browser's word
+    expect(body).not.toHaveProperty("publicKey"); // The server reads the key from the attestation, never from the browser's word.
     expect(creation.user.id).toHaveLength(16);
   });
 });
@@ -73,7 +71,7 @@ describe("logInWithPasskey", () => {
     const items = storage({ [SITE_KEY]: "legacy" });
     await logInWithPasskey(API);
     expect(wallet.signPasskeyChallenge).toHaveBeenCalledWith({ challenge: CHALLENGE, rpId: RP_ID });
-    expect(items.get(SITE_KEY)).toBe("legacy"); // left as it was: nothing reads it
+    expect(items.get(SITE_KEY)).toBe("legacy"); // Left as it was: nothing reads it.
     expect(items.size).toBe(1);
   });
 

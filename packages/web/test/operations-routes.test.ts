@@ -6,7 +6,6 @@ import type { Db } from "../src/lib/db/client";
 import { funds, operations } from "../src/lib/db/schema";
 import { addLiveFund, addUser, testDb } from "./support/db";
 
-// The routes as the server runs them, with the session and the database standing in.
 const state = vi.hoisted(() => ({ user: null as CurrentUser | null, db: null as unknown }));
 vi.mock("../src/lib/current-user", () => ({ currentUser: async () => state.user }));
 vi.mock("../src/lib/db/client", async (importOriginal) => ({
@@ -43,7 +42,6 @@ beforeAll(async () => {
     .values({ name: "Draft", agreedExpense: "x", weeklyFee: 1n, weeklyCap: 1n, balanceCap: 1n, creatorId: ana.id, inviteCode: "draft-code" })
     .returning();
   draftId = draft!.id;
-  // Ana is in the live fund at FUND; Juan isn't.
   await addLiveFund(db, { creatorId: ana.id, address: FUND, members: [ana.id] });
   ({ POST: record } = await import("../src/app/api/operations/route"));
   ({ POST: finish } = await import("../src/app/api/operations/done/route"));
@@ -84,7 +82,6 @@ describe("POST /api/operations", () => {
   });
 
   it("stores an old tab's token under its new name", async () => {
-    // A tab opened before the deploy still sends "usdt" and "wars": the route takes them and keeps "dollar" and "currency".
     const other: Hash = pad("0x03", { size: 32 });
     expect((await record(post("/api/operations", { userOpHash: OP, kind: "contribute", fund: FUND, amount: "1", token: "usdt" }))).status).toBe(200);
     expect((await record(post("/api/operations", { userOpHash: other, kind: "contribute", fund: FUND, amount: "1", token: "wars" }))).status).toBe(200);
@@ -121,7 +118,6 @@ describe("POST /api/operations", () => {
     const response = await record(post("/api/operations", { userOpHash: OP, kind: "vote", fund: FUND }));
     expect(response.status).toBe(404);
     expect(await response.json()).toEqual({ error: "No encontramos ese fondo." });
-    // Nor in an address that is no live fund, for anyone.
     state.user = ana;
     const nowhere = getAddress("0x00000000000000000000000000000000000f00d2");
     expect((await record(post("/api/operations", { userOpHash: OP, kind: "contribute", fund: nowhere, amount: "1", token: "currency" }))).status).toBe(404);
@@ -132,7 +128,7 @@ describe("POST /api/operations", () => {
     expect((await record(post("/api/operations", { userOpHash: OP, kind: "create-fund", draftId }))).status).toBe(200);
     expect(await db.select().from(operations)).toMatchObject([{ userOpHash: OP, kind: "create-fund", draftId }]);
 
-    state.user = juan; // a member of the group, not its creator
+    state.user = juan;
     const other: Hash = pad("0x03", { size: 32 });
     expect((await record(post("/api/operations", { userOpHash: other, kind: "create-fund", draftId }))).status).toBe(403);
     expect(await db.select().from(operations)).toHaveLength(1);

@@ -8,7 +8,6 @@ import { NBSP, WARS_UNIT } from "../src/lib/format";
 import type { FundView } from "../src/lib/fund-view";
 import { en, es } from "./support/messages";
 
-/** A fund of three on Inicio: version 1 (no fee) unless `change` says otherwise. */
 function view(change: Partial<FundView> = {}): FundView {
   const rows = [1, 2, 3].map((position) => ({
     position,

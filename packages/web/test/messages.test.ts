@@ -12,25 +12,19 @@ import { ALL_DICTIONARIES, DICTIONARIES, type Dictionary, ENGLISH_OF, messagesFo
 import { neutral } from "../src/lib/i18n/neutral";
 import { pt } from "../src/lib/i18n/pt";
 
-/** The dictionaries with Argentina, which every format takes: what a page of an Argentine fund passes as `m`. */
 const [AR_ES, AR_EN] = [messagesFor("es", "AR"), messagesFor("en", "AR")];
-/** The same with Mexico: the neutral Spanish, and English with Mexico's words. */
 const [MX_ES, MX_EN] = [messagesFor("es", "MX"), messagesFor("en", "MX")];
-/** And with Colombia: the same neutral Spanish, with Colombia's words and its way of writing amounts. */
 const [CO_ES, CO_EN] = [messagesFor("es", "CO"), messagesFor("en", "CO")];
-/** Each country's words, in its own language and in English. */
 const [AR, MX] = [COUNTRIES.AR.words, COUNTRIES.MX.words];
 
-/** Every path to a leaf of a dictionary, so a missing or extra sentence shows by name. */
 function paths(value: unknown, prefix = ""): string[] {
   if (typeof value !== "object" || value === null) return [prefix];
   return Object.entries(value).flatMap(([key, inner]) => paths(inner, prefix === "" ? key : `${prefix}.${key}`));
 }
 
-/** React's markup as the page shows it: the apostrophe it escapes ("fund&#x27;s") as a plain one. */
+/** React escapes the apostrophe ("fund&#x27;s"); the page shows a plain one. */
 const rendered = (said: unknown) => (isValidElement(said) ? renderToStaticMarkup(said).replaceAll("&#x27;", "'") : said);
 
-/** What a dictionary says at a path: a sentence as it is, one with values said on stand-ins, React rendered. */
 function sayAt(dictionary: unknown, path: string): unknown {
   const value = path.split(".").reduce<unknown>((at, key) => (at as Record<string, unknown>)[key], dictionary);
   const said = typeof value === "function" ? (value as (...args: unknown[]) => unknown)("X", "Y", 2, 3) : value;
@@ -43,7 +37,6 @@ describe("the dictionaries", () => {
     expect(AR_EN).toEqual({ ...en, country: COUNTRIES.AR });
     // One object per language and country: a page asks for its `m` many times.
     expect(messagesFor("es", "AR")).toBe(AR_ES);
-    // Each country's own dictionary says the country's language, and its English one says English.
     for (const code of COUNTRY_CODES) {
       expect(DICTIONARIES[COUNTRIES[code].dictionary].locale).toBe(COUNTRIES[code].language);
       expect(ENGLISH_OF[code].locale).toBe("en");
@@ -70,7 +63,7 @@ describe("the dictionaries", () => {
 
   it("names Colombia in every dictionary, for the picker of /crear", () => {
     expect([es, neutral].map((m) => m.create.countryName.CO)).toEqual(["Colombia", "Colombia"]);
-    expect(pt.create.countryName.CO).toBe("Colômbia"); // Portuguese's own spelling
+    expect(pt.create.countryName.CO).toBe("Colômbia"); // Portuguese's own spelling.
     expect([en, enReais].map((m) => m.create.countryName.CO)).toEqual(["Colombia", "Colombia"]);
   });
 
@@ -123,7 +116,6 @@ describe("the dictionaries", () => {
     for (const path of paths(es)) {
       const at = (dictionary: unknown) => path.split(".").reduce<unknown>((value, key) => (value as Record<string, unknown>)[key], dictionary);
       expect(typeof at(neutral), path).toBe(typeof at(es));
-      // A sentence with values takes as many in both.
       if (typeof at(es) === "function") expect((at(neutral) as () => unknown).length, path).toBe((at(es) as () => unknown).length);
     }
   });
@@ -177,18 +169,16 @@ describe("the dictionaries", () => {
     expect(pt.contribute.feeNote("0,25%")).toBe(
       "Já inclui a taxa de 0,25%, que cobre o custo das operações do fundo: o resto conta como sua contribuição.",
     );
-    // Brazil's ramp alone (no Ripio app), and its words: wBRL, the Pix key, Brasília's clock.
     expect(pt.contribute.rampOnly("wBRL")).toBe(
       "Adicione reais por Pix com a Ripio (lá eles aparecem como wBRL): o valor chega direto na sua conta do fundo.",
     );
     expect(pt.chat.brief.now("quinta-feira, 19 de novembro de 2026, 10:00", "6", "horário de Brasília")).toBe(
       "Agora é quinta-feira, 19 de novembro de 2026, 10:00, horário de Brasília. O fundo está na semana 6.",
     );
-    // The same sentence before creating a fund and before joining one, as in the other languages.
     expect(pt.invitation.feeNote("0,25%")).toBe(pt.deploy.feeNote("0,25%"));
   });
 
-  it("keeps Brazil's English the English of today in everything but pesos", () => {
+  it("keeps Brazil's English the same as the English in everything but pesos", () => {
     const differs = paths(en).filter((path) => JSON.stringify(sayAt(en, path)) !== JSON.stringify(sayAt(enReais, path)));
     for (const path of differs) expect(JSON.stringify(sayAt(en, path))).toMatch(/peso/i);
     // Only the currency's word changes: "pesos" is "reais", but in the portada's rules, which are the showcase's (an
@@ -209,7 +199,7 @@ describe("the dictionaries", () => {
     );
   });
 
-  it("says Argentina's words exactly as before", () => {
+  it("says Argentina's words word for word", () => {
     expect(es.cashOut.sellIntro(AR.own.bankAccount)).toBe(
       "Con Vender con Ripio cargás tu CBU, CVU o alias, y Ripio te da una dirección en la red Celo. Pegala acá y mandá: los pesos llegan a tu banco.",
     );
@@ -287,7 +277,6 @@ describe("the dictionaries", () => {
   });
 
   it("offer the defaults of a new fund in each language's own way of writing amounts", () => {
-    // What the form starts with (create-fund-form.tsx): the country's amounts, as the field writes them.
     const { weeklyFee, weeklyCap } = COUNTRIES.AR.defaults;
     expect([moneyText(weeklyFee, AR_ES), moneyText(weeklyCap, AR_ES)]).toEqual(["10.000", "60.000"]);
     expect([moneyText(weeklyFee, AR_EN), moneyText(weeklyCap, AR_EN)]).toEqual(["10,000", "60,000"]);
@@ -302,7 +291,7 @@ describe("the dictionaries", () => {
     expect(en.create.defaults).toEqual({ fundNamePlaceholder: "Thursday football", agreedExpense: "the pitch" });
   });
 
-  it("put the pieces of a sentence where it says, in Spanish with the words it always had", () => {
+  it("put the pieces of a sentence where it says, in Spanish", () => {
     const html = (node: ReactNode) => renderToStaticMarkup(node);
     const link = (text: string) => createElement("a", null, text);
     const fund = createElement("em", null, "Fútbol");
@@ -412,7 +401,7 @@ describe("the dictionaries", () => {
     expect(en.panels.back).toBe("Back");
   });
 
-  it("keep the screens' Spanish as it always was, word for word", () => {
+  it("keep the screens' Spanish word for word", () => {
     const html = (node: ReactNode) => renderToStaticMarkup(node).replaceAll("&#x27;", "'");
     const money = (text: string) => createElement("span", { className: "money" }, text);
     expect(es.panels.back).toBe("Volver");
@@ -469,10 +458,9 @@ describe("the dictionaries", () => {
     });
   });
 
-  it("keeps the money panels' Spanish as it always was, word for word, and says each in English", () => {
+  it("keeps the money panels' Spanish word for word, and says each in English", () => {
     const html = (node: ReactNode) => renderToStaticMarkup(node).replaceAll("&#x27;", "'");
     const money = (text: string) => createElement("span", { className: "money" }, text);
-    // Aportar
     expect([es.contribute.haveUsdt, es.contribute.havePesos]).toEqual(["Tengo USDT", "Tengo pesos en Ripio"]);
     expect([en.contribute.haveUsdt, en.contribute.havePesos]).toEqual(["I have USDT", "I have pesos in Ripio"]);
     expect(html(es.contribute.sendAtLeast(money("6,26 USDT"), money("$ 10.000")))).toBe(
@@ -503,26 +491,22 @@ describe("the dictionaries", () => {
     expect(es.contribute.onItsWay).toBe("Tu aporte está en camino. Cuando se confirme, lo ves en el fondo.");
     expect(es.contribute.nothingYet).toBe("Todavía no llegó nada. Cuando llegue, aparece acá; puede tardar unos minutos.");
     expect(es.contribute.amountLabel).toBe("Cuánto aportás");
-    // Beside the label, in the amount's box: what the account holds, short.
     expect(html(es.contribute.youHold(money("6,18 USDT")))).toBe('Tenés <span class="money">6,18 USDT</span>');
     expect(html(en.contribute.youHold(money("6.18 USDT")))).toBe('You have <span class="money">6.18 USDT</span>');
     expect(es.contribute.submit("10 USDT")).toBe("Aportar 10 USDT");
     expect(en.contribute.submit("ARS 10,000")).toBe("Contribute ARS 10,000");
     expect(html(es.contribute.capReachedNotice(money("$ 450.000")))).toBe('El fondo llegó a su tope de <span class="money">$ 450.000</span>: no entra más.');
-    // The same sentence, said under the field as plain text and in the panel with its amount set apart.
     for (const m of [es, neutral, en, pt, enReais]) expect(html(m.contribute.capReachedNotice("X"))).toBe(m.contribute.capReached("X"));
     expect(es.contribute.roomLeft("$ 10.000", "$ 450.000")).toBe("Al fondo le entran hasta $ 10.000 más, porque tiene un tope de $ 450.000.");
     expect(es.contribute.usdtFormat).toBe("Escribilo como 6 o 6,25.");
     expect(es.contribute.covers("$ 10.000")).toBe("Cubre los $ 10.000, al precio de ahora.");
     expect(es.contribute.worth("$ 16.000")).toBe("Son unos $ 16.000 al precio de ahora.");
-    // Cargar un gasto
     expect(es.expense.which).toBe("¿Qué gasto es?");
     expect(es.expense.agreed("la cancha")).toBe("la cancha (el gasto acordado)");
     expect(en.expense.agreed("la cancha")).toBe("“la cancha” (the agreed expense)");
     expect([es.expense.other, en.expense.other]).toEqual(["Otro gasto (se vota)", "Other expense (voted on)"]);
     expect([es.expense.amountLabel, es.expense.noteLabel, es.expense.submit]).toEqual(["Cuánto pagaste", "Nota (opcional)", "Cargar el gasto"]);
     expect([en.expense.amountLabel, en.expense.noteLabel, en.expense.submit]).toEqual(["How much you paid", "Note (optional)", "Add the expense"]);
-    // The amount's example is the country's own expense, in its format (expense-panel.tsx), as the dictionary had it written.
     expect([formatAmount(COUNTRIES.AR.examples.expense, AR_ES), es.expense.notePlaceholder]).toEqual(["45.000", "La cancha del jueves"]);
     expect([formatAmount(COUNTRIES.AR.examples.expense, AR_EN), en.expense.notePlaceholder]).toEqual(["45,000", "Thursday's pitch"]);
     expect(formatAmount(COUNTRIES.MX.examples.expense, MX_ES)).toBe("450");
@@ -534,7 +518,6 @@ describe("the dictionaries", () => {
     expect([en.expense.looking, en.expense.another, en.expense.same]).toEqual(["The agent is looking at it…", "Yes, it's another one", "No, it's the same one"]);
     expect(es.errors.amountTooBig("$ 1.000.000.000.000")).toBe("No puede pasar de $ 1.000.000.000.000.");
     expect(en.errors.amountTooBig("ARS 1,000,000,000,000")).toBe("It can't be more than ARS 1,000,000,000,000.");
-    // Tu cuenta
     expect(es.account.loggedInAs("Ana")).toBe("Entraste como Ana.");
     expect(en.account.loggedInAs("Ana")).toBe("You're logged in as Ana.");
     expect(html(es.account.holds(money("$ 5.000")))).toBe('En tu cuenta tenés <span class="money">$ 5.000</span>');
@@ -555,7 +538,6 @@ describe("the dictionaries", () => {
       "Cash out to pesos with Ripio",
       "When the agent pays you back for an expense, you'll see it here.",
     ]);
-    // Pasar a pesos
     // After a pass, for either address: Ripio's sale pays the bank by itself; the app's deposit waits for a sale there.
     expect(html(es.cashOut.passed(money("$ 2.000"), COUNTRIES.AR.ripioApp))).toBe(
       'Pasaste <span class="money">$ 2.000</span> a Ripio. Si la dirección es de Vender con Ripio, los pesos llegan solos a tu banco y Ripio te avisa por mail. Si es de la app, vendelos ahí 1:1.',
@@ -568,7 +550,7 @@ describe("the dictionaries", () => {
       'You cashed out <span class="money">MXN 2,000</span> to Ripio. If the address is from Sell with Ripio, the pesos reach your bank on their own and Ripio emails you.',
     );
     for (const m of [es, neutral, en, pt, enReais]) expect(html(m.cashOut.passed("X", false))).not.toMatch(/\bapp\b/);
-    // Where the address comes from: Ripio's sale first (5/11), the app's deposit as the other way.
+    // Where the address comes from: Ripio's sale first, the app's deposit as the other way.
     expect([es.cashOut.sellIntro(AR.own.bankAccount), es.cashOut.sellWithRipio]).toEqual([
       "Con Vender con Ripio cargás tu CBU, CVU o alias, y Ripio te da una dirección en la red Celo. Pegala acá y mandá: los pesos llegan a tu banco.",
       "Vender con Ripio",
@@ -577,7 +559,7 @@ describe("the dictionaries", () => {
       "With Sell with Ripio you enter your CBU, CVU or alias, and Ripio gives you an address on the Celo network. Paste it here and send: the pesos reach your bank.",
       "Sell with Ripio",
     ]);
-    // Over a remembered address (6/11), which may be the app's: Ripio's sale stays in sight.
+    // Over a remembered address, which may be the app's: Ripio's sale stays in sight.
     expect(es.cashOut.sellIntroSaved).toBe(
       "Con Vender con Ripio los pesos llegan directo a tu banco: Ripio te da una dirección en la red Celo. Tocá Cambiar y pegala acá.",
     );
@@ -599,7 +581,6 @@ describe("the dictionaries", () => {
     expect(es.cashOut.submitAmount("$ 2.000")).toBe("Pasar $ 2.000 a Ripio");
     expect([en.cashOut.submit, en.cashOut.submitAmount("ARS 2,000")]).toEqual(["Cash out to Ripio", "Cash out ARS 2,000 to Ripio"]);
     expect(es.cashOut.accountHolds("$ 5.000")).toBe("Tenés $ 5.000 en tu cuenta.");
-    // The address and its network
     expect(es.network.warning).toBe("Elegí la red CELO. Si elegís otra, la plata se pierde.");
     expect(en.network.warning).toBe("Choose the CELO network. If you choose another, the money is lost.");
     expect([es.network.copy, es.network.copied, es.network.copiedStatus, es.network.copyFailed]).toEqual([
@@ -608,10 +589,8 @@ describe("the dictionaries", () => {
       "Dirección copiada.",
       "No se pudo copiar. Seleccioná la dirección y copiala.",
     ]);
-    // Votar and Ejecutar
     expect([es.vote.button, en.vote.button]).toEqual(["Votar", "Vote"]);
     expect([es.execute.button, en.execute.button]).toEqual(["Ejecutar", "Carry out"]);
-    // What happened to an expense
     expect(es.outcome).toEqual({
       reimbursed: "Listo: el agente te devolvió la plata.",
       proposed: "No entraba sin votación: el agente lo propuso y ahora lo vota el grupo.",
@@ -624,8 +603,7 @@ describe("the dictionaries", () => {
     });
   });
 
-  it("keeps the chat's Spanish as it always was, word for word, and says each in English", () => {
-    // What the route answers, the panel and the card (texts.ts, chat-panel.tsx, expense-proposal-card.tsx, view.ts).
+  it("keeps the chat's Spanish word for word, and says each in English", () => {
     expect({
       unavailable: es.chat.unavailable,
       memberLimit: es.chat.memberLimit,
@@ -688,7 +666,6 @@ describe("the dictionaries", () => {
       "Send",
       "12 of 500",
     ]);
-    // The card.
     expect(es.chat.card.agreedNext("$ 15.000")).toBe("Si entra en lo que queda del tope de la semana ($ 15.000), te lo devuelvo enseguida. Si no, se vota.");
     expect(en.chat.card.agreedNext("ARS 15,000")).toBe("If it fits in what's left of the weekly cap (ARS 15,000), I'll pay you back right away. If not, it goes to a vote.");
     expect([es.chat.card.otherNext(3, 5), en.chat.card.otherNext(3, 5)]).toEqual(["Se vota: necesita 3 de 5 votos.", "It goes to a vote: it needs 3 of 5 votes."]);
@@ -708,7 +685,7 @@ describe("the dictionaries", () => {
     expect([en.chat.card.confirm, en.chat.card.cancel, en.chat.card.notLoaded]).toEqual(["Confirm", "Cancel", "I didn't add it."]);
   });
 
-  it("keeps the chat brief's Spanish as it always was, word for word, and says each in English", () => {
+  it("keeps the chat brief's Spanish word for word, and says each in English", () => {
     const [s, e] = [es.chat.brief, en.chat.brief];
     expect([s.agent, s.group, s.account, s.youVoted, s.closed]).toEqual(["El agente", "El grupo", "una cuenta", " Ya la votaste.", " El fondo está cerrado."]);
     expect([e.agent, e.group, e.account, e.youVoted, e.closed]).toEqual(["The agent", "The group", "an account", " You already voted on it.", " The fund is closed."]);

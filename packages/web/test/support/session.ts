@@ -1,6 +1,5 @@
 import type { Session } from "../../src/lib/session";
 
-/** A session as iron-session gives it, kept in memory. */
 export function fakeSession(): Session & { saved: number } {
   const session = {
     saved: 0,

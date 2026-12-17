@@ -6,7 +6,6 @@ import { LEGACY_RP_ID } from "../src/lib/passkey-sites";
 const PENDING = { id: "pending", rpId: "tesoreria.finance", publicKey: "0xabcd" } as const;
 const KEYS = { id: "old", publicKey: "0x1234", rpId: LEGACY_RP_ID } as const;
 
-/** A member as /api/me describes them, with the key change in the state given. */
 function member(keyChange: Partial<Me["keyChange"]>): Me {
   return {
     name: "Ema",
@@ -30,7 +29,6 @@ describe("keyChangeSteps", () => {
   });
 
   it("only confirms while a key change is on its way or landed: nothing is made or sent again", () => {
-    // Whatever else is true of the pending passkey, the chain decides from here.
     expect(keyChangeSteps(member({ pending: PENDING, ready: false, onItsWay: true }))).toEqual(["confirm"]);
     expect(keyChangeSteps(member({ pending: PENDING, ready: true, onItsWay: true }))).toEqual(["confirm"]);
   });

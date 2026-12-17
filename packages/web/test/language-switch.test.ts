@@ -7,7 +7,6 @@ import { LocaleProvider } from "../src/lib/i18n/client";
 import type { Locale } from "../src/lib/i18n/locales";
 
 const router = vi.hoisted(() => ({ refreshes: 0 }));
-// The switch asks Next's router for the page again; here that's only counted.
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
     refresh: () => {
@@ -18,17 +17,13 @@ vi.mock("next/navigation", () => ({
 
 type ButtonProps = { "aria-label": string; "aria-pressed": boolean; onClick: () => void; children: string };
 
-/** The buttons of a rendered tree, in order. */
 function buttonsIn(node: unknown): Array<ReactElement<ButtonProps>> {
   if (Array.isArray(node)) return node.flatMap(buttonsIn);
   if (!isValidElement<{ children?: unknown }>(node)) return [];
   return node.type === "button" ? [node as ReactElement<ButtonProps>] : buttonsIn(node.props.children);
 }
 
-/**
- * The switch as a page of `country` in `locale` shows it: its markup, and its buttons, whose clicks run as they would in
- * the browser. The tests run without a DOM, so the switch is called inside a component that keeps what it returned.
- */
+/** The tests run without a DOM, so the switch is called inside a component that keeps what it returned. */
 function render(locale: Locale, country: CountryCode) {
   let tree: ReactElement | undefined;
   function Kept() {

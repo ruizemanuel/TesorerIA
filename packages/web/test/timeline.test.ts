@@ -119,7 +119,6 @@ describe("buildTimeline", () => {
       BLOCK - 100n,
     );
     const ready = { votes: 2, executed: false, deadline: CLOCK.timestamp + 86_400n, voted: true };
-    // A pending execution is newer than the proposal and sorts first, so pick the proposal's own item.
     const at = (change: Partial<Parameters<typeof buildTimeline>[0]> = {}, state: ProposalState = ready) =>
       timeline({ events: [proposal], proposals: new Map([[0n, state]]), ...change }).find((item) => item.text.includes("la pelota nueva"));
 
@@ -134,8 +133,8 @@ describe("buildTimeline", () => {
     const short = at({ currencyBalance: 20_000n * WARS });
     expect(short?.text).toBe($("Propuse pagarle $ 30.000 a Caro por la pelota nueva. Tiene los votos, pero al fondo le faltan $ 10.000 para pagarlo."));
     expect(short?.action).toBeUndefined();
-    // What's missing goes up to the next centavo: rounded to the nearest, three tenths of one read "$ 0" (the barbecue
-    // fund's proposal #2, 3/11), and half a centavo less than what's needed would read as enough.
+    // What's missing goes up to the next centavo: rounded to the nearest, three tenths of one read "$ 0", and half a
+    // centavo less than what's needed would read as enough.
     expect(at({ currencyBalance: 30_000n * WARS - 3_062_119_460_088_820n })?.text).toBe(
       $("Propuse pagarle $ 30.000 a Caro por la pelota nueva. Tiene los votos, pero al fondo le faltan $ 0,01 para pagarlo."),
     );
@@ -180,7 +179,6 @@ describe("buildTimeline", () => {
   });
 
   it("tells a proposal that gave a contribution back, and its payment, apart from a payment", () => {
-    // The football fund's proposal 4: the agent proposed it for a "give-back" expense, and a vote executed it.
     const events = [
       event("ProposalCreated", { id: 4n, action: 0, a: CARO, b: zeroAddress, amount: 10_000n * WARS, proposer: AGENT, note: "deposité en otro fondo" }, BLOCK - 300n),
       event("Payment", { member: CARO, amount: 10_000n * WARS }, BLOCK - 100n, 77),
@@ -196,7 +194,6 @@ describe("buildTimeline", () => {
       ars("The fund gave Caro back ARS 10,000 of their contribution: the proposal was approved."),
       ars("I proposed giving Caro back ARS 10,000 of their contribution (“deposité en otro fondo”)."),
     ]);
-    // Any other proposal, or this one unmarked, is a payment as before.
     expect(texts({ giveBacks: new Set([3n]) })).toEqual([
       $("El fondo le pagó $ 10.000 a Caro: la propuesta se aprobó."),
       $("Propuse pagarle $ 10.000 a Caro por deposité en otro fondo."),
@@ -236,7 +233,7 @@ describe("buildTimeline", () => {
     ]);
   });
 
-  it("says once why the agent hasn't converted the USDT waiting, in its own words (F8)", () => {
+  it("says once why the agent hasn't converted the USDT waiting, in its own words", () => {
     const at = new Date(NOW.getTime() - 60_000);
     const hold = (code: string | null) => timeline({ conversionHold: { usdt: 5n * USDT_UNIT, code, at } });
     expect(hold("price-reference")).toEqual([
@@ -251,7 +248,7 @@ describe("buildTimeline", () => {
     expect(hold("pool-depth")[0]?.text).toContain(": en el mercado donde los cambio no hay suficientes pesos.");
     expect(hold("price-gap")[0]?.text).toContain(": el precio del mercado se alejó más de 2 % del de referencia.");
     expect(hold("price-floor")[0]?.text).toContain(": el mercado paga menos de lo que permiten mis reglas.");
-    // Blocked, or a code this web doesn't know yet.
+    // Blocked, or a code this web doesn't know.
     expect(hold(null)[0]?.text).toContain(": no pude hacer la operación.");
     expect(hold("something-new")[0]?.text).toContain(": no pude hacer la operación.");
     expect(timeline({ conversionHold: null })).toEqual([]);
@@ -274,8 +271,6 @@ describe("buildTimeline", () => {
   });
 });
 
-// The sentences the cases above don't reach, in Spanish: every one is as it was before the dictionary (Messages),
-// except that "alguien" now starts a sentence capitalized.
 describe("buildTimeline: the other sentences, in Spanish", () => {
   const OPEN: ProposalState = { votes: 1, executed: false, deadline: CLOCK.timestamp + 86_400n, voted: false };
   const proposed = (action: number, a: Address, amount: bigint, proposer: Address, note = "") =>
@@ -309,7 +304,6 @@ describe("buildTimeline: the other sentences, in Spanish", () => {
     );
     expect(proposed(6, zeroAddress, 0n, stranger).text).toBe("Alguien propuso cambiar el agente. Lleva 1 de 2 votos.");
     expect(at([event("MemberReplaced", { oldMember: ANA, newMember: stranger }, BLOCK - 100n)])).toBe("Alguien cambió de cuenta.");
-    // Inside a sentence it stays as it is.
     expect(at([event("Reimbursement", { member: stranger, amount: 45_000n * WARS, ref: pad("0x01", { size: 32 }), week: 2n }, BLOCK - 100n)])).toBe(
       $("Le devolví $ 45.000 a alguien por la cancha. Quedan $ 15.000 del tope de esta semana."),
     );
@@ -341,7 +335,6 @@ describe("buildTimeline: the other sentences, in Spanish", () => {
 });
 
 describe("buildTimeline in English", () => {
-  /** English amounts: "ARS 45,000" and "10 USDT", with the no-break spaces. */
   const ars = (text: string) => text.replaceAll("ARS ", `ARS${NBSP}`).replaceAll(" USDT", `${NBSP}USDT`);
   const english = (change: Partial<Parameters<typeof buildTimeline>[0]> = {}) => timeline({ ...change, m: en });
   const open: ProposalState = { votes: 1, executed: false, deadline: CLOCK.timestamp + 86_400n, voted: false };
@@ -420,7 +413,7 @@ describe("buildTimeline in English", () => {
     expect(hold("pool-depth")[0]?.text).toContain(": the market where I convert them doesn't have enough pesos.");
     expect(hold("price-gap")[0]?.text).toContain(": the market price is more than 2 % away from the reference.");
     expect(hold("price-floor")[0]?.text).toContain(": the market pays less than my rules allow.");
-    // Blocked, or a code this web doesn't know yet.
+    // Blocked, or a code this web doesn't know.
     expect(hold(null)[0]?.text).toContain(": I couldn't make the trade.");
     expect(hold("something-new")[0]?.text).toContain(": I couldn't make the trade.");
   });
@@ -528,7 +521,6 @@ describe("buildTimeline in English", () => {
     );
     expect(at([event("MemberReplaced", { oldMember: ANA, newMember: BETO }, BLOCK - 100n)])).toBe("constructor switched accounts.");
 
-    // The stand-ins, for an address nobody named, still open the sentence capitalized.
     const stranger = "0x000000000000000000000000000000000000dEaD";
     expect(at([event("Contribution", { member: stranger, token: WARS_TOKEN, amount: 10_000n * WARS, credited: 10_000n * WARS }, BLOCK - 100n)])).toBe(
       ars("Someone contributed ARS 10,000."),
@@ -621,7 +613,7 @@ describe("buildTimeline: what a conversion got under or over its USDT's credit",
     );
   });
 
-  it("keeps today's sentence under a centavo, or for a conversion with no credited USDT", () => {
+  it("keeps the plain sentence under a centavo, or for a conversion with no credited USDT", () => {
     expect(said(10n ** 16n - 1n, [ANA])).toBe($("Pasé a pesos los 10 USDT que entraron: $ 16.050."));
     expect(said(-(10n ** 16n) + 1n, [ANA])).toBe($("Pasé a pesos los 10 USDT que entraron: $ 16.050."));
     expect(timeline({ events: [conv], conversions: new Map() })[0]?.text).toBe($("Pasé a pesos los 10 USDT que entraron: $ 16.050."));
@@ -683,7 +675,7 @@ describe("buildTimeline: a version 2 fund", () => {
       BLOCK - 500n,
     );
     const [said] = v2({ events: [conversion] });
-    // 6,30 USDT, written as every USDT amount in Movimientos is (formatUsdt): "6,3 USDT", like "10,5 USDT".
+    // 6,30 USDT, written as every USDT amount in Movimientos is: "6,3 USDT", like "10,5 USDT".
     expect(said).toMatchObject({ actor: { kind: "agent" }, text: $("Pasé a pesos los 6,3 USDT de Ana: $ 8.012,34.") });
     expect(said?.detail).toBe(es.timeline.convertedDetail);
     expect(v2({ events: [conversion], m: en })[0]?.text).toBe(ars("I converted Ana's 6.3 USDT to ARS 8,012.34."));
@@ -750,7 +742,7 @@ describe("buildTimeline: a version 2 fund", () => {
       ars("Your contribution of ARS 10,025.07 is on its way."),
       ars("Caro contributed ARS 10,025.07."),
     ]);
-    // A version 1 fund's, to the nearest centavo, as always.
+    // A version 1 fund's, to the nearest centavo.
     expect(timeline({ events: [contribution], pending: [onItsWay] }).map((i) => i.text)).toEqual([
       $("Tu aporte de $ 10.025,06 está en camino."),
       $("Caro aportó $ 10.025,06."),
@@ -830,7 +822,7 @@ describe("buildTimeline: asking to join a live fund", () => {
     expect(timeline({ joinRequests: [{ ...asked, open: false }], m: en })[0]?.text).toBe("Lucas's request to join expired.");
   });
 
-  it("says 'una cuenta nueva' in a proposal to add someone it has no name for, as before", () => {
+  it("says 'una cuenta nueva' in a proposal to add someone it has no name for", () => {
     expect(timeline(addLucas(OPEN))[0]?.text).toBe("Ana propuso sumar a una cuenta nueva al fondo. Lleva 1 de 2 votos.");
     expect(timeline({ ...addLucas(OPEN), m: en })[0]?.text).toBe("Ana proposed adding a new account to the fund. It has 1 of 2 votes.");
   });
@@ -841,10 +833,8 @@ describe("buildTimeline: asking to join a live fund", () => {
     const SPANISH = "Ojo: hay otra persona que se llama Lucas. Antes de proponer, confirmá en el grupo que es quien esperan.";
     const ENGLISH = "Heads up: someone else here is also called Lucas. Before you propose, check with the group that this is who you're expecting.";
     const named = (name: string, account: Address = LUCAS) => ({ ...asked, account, name });
-    /** The timeline of a fund with room for one more, which is where Proponer sumarlo is offered. */
     const room = (change: Partial<Parameters<typeof buildTimeline>[0]> = {}) => timeline({ canAddMembers: true, ...change });
     const itemOf = (items: ReturnType<typeof timeline>, account: Address = LUCAS) => items.find((item) => item.id === `join:${account}`);
-    /** A request's heads-up, which goes with its Proponer sumarlo action. */
     const headsUpOf = (items: ReturnType<typeof timeline>, account: Address = LUCAS) => {
       const action = itemOf(items, account)?.action;
       return action?.kind === "propose-member" ? action.headsUp : undefined;
@@ -852,7 +842,6 @@ describe("buildTimeline: asking to join a live fund", () => {
 
     it("tells a request named like a member to check with the group first, in Spanish and in English", () => {
       const items = room({ memberNames: [...MEMBERS, "Lucas"], joinRequests: [asked] });
-      // The sentence and the button are as they were: the line is added to the button's action, nothing else changes.
       expect(items).toEqual([
         {
           id: `join:${LUCAS}`,
@@ -930,7 +919,6 @@ describe("buildTimeline: asking to join a live fund", () => {
 });
 
 describe("splitYourTurn (Te toca)", () => {
-  /** A movement `minutes` before NOW, with its action. */
   const row = (id: string, minutes: number, action?: TimelineItem["action"]): TimelineItem => ({
     id,
     at: new Date(NOW.getTime() - minutes * 60_000),

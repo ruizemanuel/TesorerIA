@@ -15,10 +15,10 @@ describe("operations on their way", () => {
     const ema = await addUser(db, "Ema");
     const juan = await addUser(db, "Juan");
     await recordOperation(db, ema.id, { userOpHash: OP, kind: "contribute", fund: FUND, amount: 10_000_000n, token: "dollar" });
-    await recordOperation(db, ema.id, { userOpHash: OP, kind: "contribute", fund: FUND, amount: 10_000_000n, token: "dollar" }); // a retry
+    await recordOperation(db, ema.id, { userOpHash: OP, kind: "contribute", fund: FUND, amount: 10_000_000n, token: "dollar" }); // A retry.
     expect(await pendingOperations(db, ema.id, FUND)).toMatchObject([{ userOpHash: OP, amount: 10_000_000n, token: "dollar" }]);
     expect(await pendingOperations(db, juan.id, FUND)).toEqual([]);
-    await finishOperation(db, juan.id, { userOpHash: OP, transactionHash: TX, success: true }); // not Juan's
+    await finishOperation(db, juan.id, { userOpHash: OP, transactionHash: TX, success: true }); // Not Juan's.
     expect(await pendingOperations(db, ema.id, FUND)).toHaveLength(1);
     await finishOperation(db, ema.id, { userOpHash: OP, transactionHash: TX, success: true });
     expect(await pendingOperations(db, ema.id, FUND)).toEqual([]);
@@ -33,7 +33,6 @@ describe("operations on their way", () => {
     expect((await pendingOperations(db, ema.id, FUND))[0]!.token).toBe("dollar");
     await db.insert(operations).values({ ...row, userOpHash: OP_LATER, token: "wars" });
     expect((await pendingOperations(db, ema.id, FUND)).map((o) => o.token).sort()).toEqual(["currency", "dollar"]);
-    // And a row with no token (a vote) still has none.
     await recordOperation(db, ema.id, { userOpHash: pad("0x04", { size: 32 }), kind: "vote", fund: FUND });
     expect((await pendingOperations(db, ema.id, FUND)).find((o) => o.kind === "vote")!.token).toBeNull();
   });
@@ -107,7 +106,7 @@ describe("lastOperationBlock: what a member's next read must reach (read-your-wr
     await land(ema.id, 10, FUND, 100n);
     await land(ema.id, 11, FUND, 90n);
     await land(ema.id, 12, OTHER, 300n);
-    await land(ema.id, 13, FUND); // no receipt yet
+    await land(ema.id, 13, FUND); // No receipt yet.
     await land(juan.id, 14, FUND, 500n);
     expect(await lastOperationBlock(db, ema.id, FUND)).toBe(100n);
     expect(await lastOperationBlock(db, ema.id)).toBe(300n);

@@ -9,7 +9,6 @@ import { en, es } from "./support/messages";
 const ME = randomUUID();
 const FUND = randomAccount();
 
-/** A fund with `count` people, the viewer among them when `withMe`. */
 function fund(status: DraftSummary["status"], count: number, withMe = false): Pick<DraftSummary, "id" | "status" | "address" | "members"> {
   const members = Array.from({ length: count }, (_, i) => ({ userId: withMe && i === 0 ? ME : randomUUID(), name: `P${i}`, account: randomAccount() }));
   return { id: randomUUID(), status, address: status === "live" ? FUND : null, members };
@@ -86,9 +85,7 @@ describe("invitationFor a live fund", () => {
 
   it("closes the invitation, before any form, on a fund that already has 5 open requests from other people, so nobody makes an account for nothing", () => {
     const refusal = { kind: "closed", why: "Ya hay muchos pedidos para sumarse a este fondo. Probá en unos días." };
-    // Logged out, or logged in with no request of their own.
     for (const viewer of [null, ME]) expect(invitationFor(fund("live", 4), viewer, es, undefined, MAX_OPEN_JOIN_REQUESTS)).toEqual(refusal);
-    // Just under the cap there is still room for one more.
     expect(invitationFor(fund("live", 4), null, es, undefined, MAX_OPEN_JOIN_REQUESTS - 1)).toEqual({ kind: "request", again: false });
     // An expired request of their own doesn't get "Pedir de nuevo": it would be refused all the same.
     expect(invitationFor(fund("live", 4), ME, es, { request: EXPIRED, proposal: null }, MAX_OPEN_JOIN_REQUESTS)).toEqual(refusal);

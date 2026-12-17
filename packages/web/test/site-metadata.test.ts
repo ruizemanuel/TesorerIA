@@ -81,7 +81,6 @@ describe("a fund's page's own metadata (fundPageMetadata)", () => {
       [messagesFor("en", "MX"), messagesFor("en", "MX")],
       [messagesFor("en", "AR"), messagesFor("en", "MX")],
       [messagesFor("en", "MX"), messagesFor("en", "AR")],
-      // Every English page says it the same way, in any country.
       [messagesFor("en", "BR"), messagesFor("en", "AR")],
       [messagesFor("en", "AR"), messagesFor("en", "BR")],
       [messagesFor("en", "BR"), messagesFor("en", "MX")],
@@ -123,7 +122,7 @@ describe("a fund's page's own metadata (fundPageMetadata)", () => {
     expect(meta).not.toHaveProperty("twitter");
   });
 
-  it("leaves a Rioplatense fund on a Rioplatense page to the site's, byte for byte as before", () => {
+  it("leaves a Rioplatense fund on a Rioplatense page to the site's, byte for byte", () => {
     const meta = fundPageMetadata(messagesFor("es", "AR"), page, messagesFor("es", "AR"));
     expect(meta).toEqual(page);
     expect(Object.keys(meta)).toEqual(["title", "description"]);
@@ -157,7 +156,7 @@ describe("a fund's page's own metadata (fundPageMetadata)", () => {
 
   it("gives every fund without an image of its own the copy of today's image, in its own locale, on a site that has one", () => {
     const rioplatenseOn = (m: Messages, site: Messages) => fundPageMetadata(m, page, site).openGraph;
-    // A Portuguese page of Brazil's: its own image, so the others' is the copy of today's, said in each one's locale.
+    // A Portuguese page of Brazil's has its own image, so the other funds get the copy, in each one's locale.
     expect(rioplatenseOn(messagesFor("es", "AR"), messagesFor("pt", "BR"))).toMatchObject({
       locale: "es_AR",
       images: [{ url: "/og/rioplatense.png", alt: "TesorerIA: la plata del grupo, sin tesorero." }],
@@ -172,7 +171,7 @@ describe("a fund's page's own metadata (fundPageMetadata)", () => {
 });
 
 describe("the link preview's images, in public/og", () => {
-  /** The width and height a PNG says it has: the two big-endian numbers after its signature and the IHDR tag. */
+  /** A PNG says its size in the two big-endian numbers after its signature and the IHDR tag. */
   const sizeOf = (file: Buffer) => [file.readUInt32BE(16), file.readUInt32BE(20)];
   const read = (path: string) => readFileSync(new URL(path, import.meta.url));
 

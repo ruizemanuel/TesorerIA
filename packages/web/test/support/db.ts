@@ -17,9 +17,8 @@ export const WARS = 10n ** 18n;
 let template: Promise<PGlite> | undefined;
 
 /**
- * A database of its own, with every migration applied: a copy of the template. Each one holds about 250 MB until it is
- * closed, so it closes when the test that opened it ends, whether it opened in the test or in a beforeEach; one opened
- * in a beforeAll is the whole file's.
+ * Each database holds about 250 MB until it is closed, so it closes when the test that opened it ends, whether it
+ * opened in the test or in a beforeEach; one opened in a beforeAll is the whole file's.
  */
 export async function testDb(): Promise<Db> {
   template ??= openDb("memory").then((db) => (db as unknown as { $client: PGlite }).$client);
@@ -28,7 +27,6 @@ export async function testDb(): Promise<Db> {
   return drizzle({ client, schema }) as unknown as Db;
 }
 
-/** A throwaway address, as a member's Safe would be. */
 export function randomAccount(): Address {
   return getAddress(privateKeyToAddress(generatePrivateKey()));
 }
@@ -38,7 +36,6 @@ export async function addUser(db: Db, name: string, account: Address = randomAcc
   return user!;
 }
 
-/** A live fund with these members, in this order, and a new fund's default rules. A v1 fund in wARS unless `version` and `currency` say otherwise. */
 export async function addLiveFund(
   db: Db,
   {
@@ -73,7 +70,7 @@ export async function addLiveFund(
   return fund!;
 }
 
-/** The statements of each transaction `db` runs from now on, in order (PGlite's own transactions, under drizzle's). */
+/** The statements of each transaction `db` runs after this call, in order (PGlite's own transactions, under drizzle's). */
 export function recordTransactions(db: Db): string[][] {
   type Query = (sql: string, ...rest: unknown[]) => Promise<unknown>;
   type Client = { transaction: (fn: (tx: { query: Query }) => Promise<unknown>) => Promise<unknown> };

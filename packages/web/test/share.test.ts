@@ -6,7 +6,6 @@ import { weekSummaryText } from "../src/lib/week-summaries";
 import { WARS } from "./support/fixtures";
 import { es } from "./support/messages";
 
-/** What WhatsApp reads from the link: the `text` parameter, decoded. */
 const carried = (link: string) => new URL(link).searchParams.get("text");
 
 describe("whatsAppLink: the text, whole, in WhatsApp's link", () => {
@@ -14,7 +13,7 @@ describe("whatsAppLink: the text, whole, in WhatsApp's link", () => {
     const text = "TesorerIA · Fútbol & asado #3?\nDeben:\n· Ana+Beto, $ 10.000 (100%) ⚽️🔥";
     const link = whatsAppLink(text);
     expect(link.startsWith("https://wa.me/?text=")).toBe(true);
-    expect(new URL(link).hash).toBe(""); // a "#" didn't cut it short
+    expect(new URL(link).hash).toBe(""); // A "#" doesn't cut it short.
     expect(carried(link)).toBe(text);
   });
 

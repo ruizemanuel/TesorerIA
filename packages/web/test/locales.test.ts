@@ -20,7 +20,6 @@ describe("pickLocale, on a page whose own language is Spanish (Argentina and Mex
     expect(pickLocale({ acceptLanguage: "en-US,en;q=0.9" }, "es")).toBe("en");
     expect(pickLocale({ acceptLanguage: "en-GB" }, "es")).toBe("en");
     expect(pickLocale({ acceptLanguage: "es;q=0.5, en;q=0.8" }, "es")).toBe("en");
-    // Portuguese first, then Spanish: the first one the page speaks wins.
     expect(pickLocale({ acceptLanguage: "pt-BR,pt;q=0.9,es;q=0.8" }, "es")).toBe("es");
   });
 
@@ -44,7 +43,6 @@ describe("pickLocale, by the page's own language", () => {
   const COOKIES = { es: "es", pt: "pt", en: "en", none: undefined };
   type Table = Record<keyof typeof COOKIES, Record<keyof typeof BROWSERS, Locale>>;
   const keys = <T extends object>(object: T) => Object.keys(object) as Array<keyof T>;
-  // [cookie][browser] → the page's language, for a page whose own language is `es` and for one whose is `pt`
   const ON_ES: Table = {
     es: { spanish: "es", portuguese: "es", english: "es", other: "es", none: "es" },
     pt: { spanish: "es", portuguese: "en", english: "en", other: "en", none: "es" },
@@ -67,7 +65,7 @@ describe("pickLocale, by the page's own language", () => {
   });
 
   it("takes the browser's first language that the page speaks", () => {
-    expect(pickLocale({ acceptLanguage: "pt-BR,pt;q=0.9,es;q=0.8" }, "es")).toBe("es"); // today's value
+    expect(pickLocale({ acceptLanguage: "pt-BR,pt;q=0.9,es;q=0.8" }, "es")).toBe("es");
     expect(pickLocale({ acceptLanguage: "es-AR,pt;q=0.5" }, "pt")).toBe("pt");
     expect(pickLocale({ acceptLanguage: "es-AR,en;q=0.5,pt;q=0.4" }, "pt")).toBe("en");
   });

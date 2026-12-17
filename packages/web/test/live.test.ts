@@ -20,7 +20,6 @@ describe("logRange: the blocks one look reads", () => {
 });
 
 describe("checkForNews: whether the screen needs the server again", () => {
-  /** The chain at block `latest`, with the fund's logs at `blocks`; it answers only for the range it's asked. */
   function chain(latest: bigint, blocks: bigint[]) {
     return {
       latestBlock: vi.fn(async () => latest),

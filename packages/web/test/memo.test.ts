@@ -2,13 +2,12 @@ import { randomUUID } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import { ttlMemo } from "../src/lib/memo";
 
-/** A clock the test moves by hand. */
 function fakeClock(start = 1_000_000) {
   let at = start;
   return { now: () => at, advance: (ms: number) => void (at += ms) };
 }
 
-/** A memo of its own for each test: the entries live on globalThis, under the memo's name. */
+/** The entries live on globalThis, under the memo's name: each test needs its own. */
 const fresh = <T>(ttlMs: number, load: (key: string) => Promise<T | null>, now: () => number) => ttlMemo(`test-${randomUUID()}`, ttlMs, load, now);
 
 describe("ttlMemo", () => {
@@ -38,7 +37,7 @@ describe("ttlMemo", () => {
     clock.advance(1);
     expect(await memo("a")).toBe("a:2");
     expect(load).toHaveBeenCalledTimes(2);
-    expect(await memo("b")).toBe("b:3"); // another key is its own read
+    expect(await memo("b")).toBe("b:3");
   });
 
   it("never keeps a failure or a null: the next call reads again", async () => {
@@ -64,9 +63,9 @@ describe("ttlMemo", () => {
 
     for (let i = 0; i < 33; i++) await memo(`key-${i}`);
     expect(load).toHaveBeenCalledTimes(33);
-    await memo("key-32"); // the newest is still there
+    await memo("key-32"); // The newest is still there.
     expect(load).toHaveBeenCalledTimes(33);
-    await memo("key-0"); // the oldest went to make room
+    await memo("key-0"); // The oldest went to make room.
     expect(load).toHaveBeenCalledTimes(34);
   });
 });

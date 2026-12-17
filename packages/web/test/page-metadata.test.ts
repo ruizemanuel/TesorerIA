@@ -33,13 +33,12 @@ vi.mock("next/headers", () => ({
   cookies: async () => ({ get: (name: string) => (name === "lang" && state.cookie !== undefined ? { name, value: state.cookie } : undefined) }),
   headers: async () => new Headers({ "accept-language": state.acceptLanguage, ...(state.ip === null ? {} : { "x-vercel-ip-country": state.ip }) }),
 }));
-// The server's settings as it reads them from its variables, with no country a local run adds (EXTRA_COUNTRIES).
+// A fixed base, not the shell's variables, so an EXTRA_COUNTRIES exported there can't turn a country on behind a test.
 vi.mock("../src/lib/env", async (importOriginal) => {
   const { parseEnv } = await importOriginal<typeof import("../src/lib/env")>();
   const base = { CHAIN_MODE: "fork", RP_ID: "localhost", ORIGIN: "http://localhost:3000", SESSION_SECRET: "s".repeat(32) };
   return { parseEnv, env: () => parseEnv(base) };
 });
-// The agent's table, with Mexico turned off while state.mexicoOff says so.
 vi.mock("@tesoreria/agent", async (importOriginal) =>
   (await import("./support/offered")).withOfferedSwitch(await importOriginal(), () => (state.mexicoOff ? { wMXN: false } : {})),
 );
@@ -47,7 +46,6 @@ vi.mock("../src/lib/db/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../src/lib/db/client")>()),
   getDb: async () => state.db,
 }));
-// The public screen reads the chain: here it's the real group's fund, public, and no other.
 vi.mock("../src/lib/read-fund", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../src/lib/read-fund")>()),
   loadPublicFundScreen: async (address: string, locale: Locale) => {
@@ -103,8 +101,8 @@ function screen(): FundScreen {
 
 const params = <T>(value: T) => ({ params: Promise.resolve(value) });
 /**
- * A page's own title and description, and nothing of Open Graph or X: Next copies those two into them, with the name,
- * only while the page leaves them alone. A page's openGraph would replace the site's whole, and its image with it.
+ * Next copies a page's title and description into Open Graph and X only while the page leaves those alone: a page's
+ * own openGraph would replace the site's whole, and its image with it.
  */
 const ownOnly = (metadata: Metadata) => {
   expect(metadata).not.toHaveProperty("openGraph");
@@ -150,7 +148,7 @@ describe("each page's title in the link preview", () => {
         images: [{ url: "/og/neutral.png", width: 1200, height: 630, alt: "TesorerIA: el dinero del grupo, sin tesorero." }],
       },
     });
-    // In English it is the image of today, so the site's Open Graph stays.
+    // In English it is the site's own image, so its Open Graph stays.
     state.acceptLanguage = "en-US,en;q=0.9";
     expect(ownOnly(await invitation.generateMetadata(params({ code: fund.inviteCode })))).toEqual({
       title: "You're invited to Fútbol de los jueves",
@@ -165,7 +163,6 @@ describe("each page's title in the link preview", () => {
       const { title, description } = await invitation.generateMetadata(params({ code: fund.inviteCode }));
       return { title, description };
     };
-    // The browser says Spanish, and so does its cookie: neither is a language of Brazil's pages, so it's English.
     state.cookie = "es";
     expect(await title()).toEqual({ title: "You're invited to Fútbol de los jueves", description: "Join the group's fund on TesorerIA." });
     state.cookie = undefined;

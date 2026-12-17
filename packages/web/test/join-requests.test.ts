@@ -22,14 +22,12 @@ import {
 import { addLiveFund, addUser, randomAccount, recordTransactions, testDb } from "./support/db";
 import { en, es } from "./support/messages";
 
-/** A live fund of Ana, Beto and Caro, and Lucas, who isn't in it. */
 async function liveFund(db: Db) {
   const [ana, beto, caro, lucas] = [await addUser(db, "Ana"), await addUser(db, "Beto"), await addUser(db, "Caro"), await addUser(db, "Lucas")];
   const fund = await addLiveFund(db, { creatorId: ana.id, address: randomAccount(), members: [ana.id, beto.id, caro.id] });
   return { fund, ana, lucas };
 }
 
-/** Moves `userId`'s requests `days` days into the past, as if they had been made then. */
 async function age(db: Db, userId: string, days: number) {
   await db
     .update(joinRequests)
@@ -37,7 +35,6 @@ async function age(db: Db, userId: string, days: number) {
     .where(eq(joinRequests.userId, userId));
 }
 
-/** Fills the fund's open requests with `count` new people. */
 async function othersAsk(db: Db, fundId: string, count: number) {
   for (let i = 0; i < count; i++) {
     const person = await addUser(db, `P${i}`);
@@ -227,7 +224,7 @@ describe("sponsoredJoinRequests", () => {
     const { fund, ana, lucas } = await liveFund(db);
     await requestToJoin(db, fund.id, lucas.id, es);
     expect(await sponsoredJoinRequests(db, ana.id)).toEqual([{ fund: fund.address, account: getAddress(lucas.account) }]);
-    expect(await sponsoredJoinRequests(db, lucas.id)).toEqual([]); // he isn't in it
+    expect(await sponsoredJoinRequests(db, lucas.id)).toEqual([]); // He isn't in it.
     await age(db, lucas.id, JOIN_REQUEST_DAYS + 1);
     expect(await sponsoredJoinRequests(db, ana.id)).toEqual([]);
   });
@@ -259,7 +256,6 @@ describe("sponsoredJoinRequests", () => {
     expect(await db.$count(memberships, eq(memberships.fundId, fund.id))).toBe(MAX_MEMBERS - 1);
     expect(await sponsoredJoinRequests(db, ana.id)).toEqual([{ fund: fund.address, account: getAddress(lucas.account) }]);
 
-    // Dani is in another live fund and Lucas asks there too: each of them sees only the request of their own fund.
     const dani = await addUser(db, "Dani");
     const other = await addLiveFund(db, { creatorId: dani.id, address: randomAccount(), members: [dani.id] });
     expect(await sponsoredJoinRequests(db, dani.id)).toEqual([]);
@@ -318,14 +314,13 @@ describe("admitMembers", () => {
       open,
       withinReach,
     });
-    // Past reach is still listed (its name is used by the proposal that named them), with withinReach false to leave it out of Movimientos.
+    // Past reach is still listed, for the name a proposal uses; withinReach false leaves it out of Movimientos.
     expect(await requestsIn(db, fund.id)).toEqual([row(lucas, false, false), row(mora, false, true), row(nico, true, true)]);
   });
 });
 
 type Proposal = { action: number; a: Address; b: Address; amount: bigint; deadline: bigint; executed: boolean; proposer: Address; note: string };
 
-/** A fund on the chain with these proposals, where `account` is or isn't a member, at time `now`. */
 function chain({ member = false, proposals = [] as Proposal[], now = 1_000_000n, fails = false } = {}) {
   return {
     getBlock: async () => ({ timestamp: now }),
@@ -382,7 +377,7 @@ describe("joinProgress and joinStateOf: where a request stands on the chain", ()
     const { fund, ana, lucas } = await liveFund(db);
     const viewer = { id: lucas.id, account: getAddress(lucas.account) };
     const summary = (await draftById(db, fund.id))!;
-    expect(await joinStateOf(db, chain({ member: true }), summary, viewer, es)).toEqual({ request: null, proposal: null, admitted: false }); // no request
+    expect(await joinStateOf(db, chain({ member: true }), summary, viewer, es)).toEqual({ request: null, proposal: null, admitted: false });
 
     await requestToJoin(db, fund.id, lucas.id, es);
     const proposed = await joinStateOf(db, chain({ proposals: [adding(viewer.account, { proposer: getAddress(ana.account) })] }), summary, viewer, es);
