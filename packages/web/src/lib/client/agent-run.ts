@@ -16,7 +16,7 @@ async function ask(): Promise<Response | null> {
 }
 
 /**
- * Asks the agent to run now, after a member's operation (spec, 8.3), and never throws. The route runs at most once a
+ * Asks the agent to run now, after a member's operation, and never throws. The route runs at most once a
  * minute for everyone: when another run just took it, it answers 429 with the seconds left in Retry-After, and this
  * asks once more then, so a contribution doesn't wait for the heartbeat (up to 15 minutes). Only once: a second 429
  * means a run started after the operation, and that one covers it. An ask while a retry waits adds no other.

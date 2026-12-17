@@ -26,8 +26,8 @@ const Expense = z.object({
 });
 
 /**
- * Keeps the expense and hands it to the agent right away (spec, 8.3: "por eventos"). The fund comes first: its country
- * says how the amount is written (spec, 6), and what the route answers from then on.
+ * Keeps the expense and hands it to the agent right away. The fund comes first: its country
+ * says how the amount is written, and what the route answers from then on.
  */
 export async function POST(request: Request, { params }: { params: Promise<{ address: string }> }) {
   const outside = messagesOf(request);

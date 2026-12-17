@@ -6,7 +6,7 @@ import { draftByInvite, joinFund } from "../../../../../lib/funds";
 import { jsonError, readJson } from "../../../../../lib/http";
 import { messagesOf } from "../../../../../lib/i18n/request";
 
-/** Joins the fund an invitation is to, or asks to join it once it's live (joinFund). In the fund's country (spec, 6). */
+/** Joins the fund an invitation is to, or asks to join it once it's live (joinFund). In the fund's country. */
 export async function POST(request: Request, { params }: { params: Promise<{ code: string }> }) {
   const user = await currentUser();
   if (user === null) return jsonError(401, messagesOf(request).errors.logIn);

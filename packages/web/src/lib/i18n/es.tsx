@@ -4,11 +4,11 @@ import type { Locale } from "./locales";
 
 const SOMEONE = "alguien";
 
-/** Capitalizes the stand-in where it starts a sentence, and leaves a member's name as they wrote it (spec, 9.3). */
+/** Capitalizes the stand-in where it starts a sentence, and leaves a member's name as they wrote it. */
 const sentenceStart = (who: string) => (who === SOMEONE ? "Alguien" : who);
 
 /**
- * Everything the web says, in Rioplatense Spanish (spec, 9.3): the texts it always had, moved here word for word
+ * Everything the web says, in Rioplatense Spanish: the texts it always had, moved here word for word
  * (except that "alguien" now starts a sentence capitalized).
  * `en` and `neutral` have this same shape (Dictionary), so a sentence missing in English or in neutral Spanish doesn't
  * compile. A fixed sentence is a string; one with values is a function that takes them already formatted; a value
@@ -18,7 +18,7 @@ const sentenceStart = (who: string) => (who === SOMEONE ? "Alguien" : who);
 export const es = {
   /** The dictionary's own language: with the country `Messages` adds, it makes `m` what the formats take (formatMoney(x, m)). */
   locale: "es" as Locale,
-  /** The link preview (spec, 9.6): the site's description, and the pages that say their own. `fund` is the fund's name. */
+  /** The link preview: the site's description, and the pages that say their own. `fund` is the fund's name. */
   meta: {
     description: "La plata del grupo, sin tesorero.",
     publicDescription: (fund: string) => `${fund}, en vivo: lo que hay en el fondo, quién pagó la cuota y lo que hizo el agente.`,
@@ -39,7 +39,7 @@ export const es = {
     member: (n: number) => `Miembro ${n}`,
   },
   /**
-   * What the API answers when a request fails (spec, 9.3): the browser shows each as the route wrote it. It also holds the
+   * What the API answers when a request fails: the browser shows each as the route wrote it. It also holds the
    * browser's own errors, which `ErrorKey` names (`onItsWay`, `cancelled`, `generic`, `noPasskey`, `wrongPasskey`, `notCompleted`, `accountSponsorCap`, `sponsorCap`).
    */
   errors: {
@@ -63,7 +63,7 @@ export const es = {
     notInAFund: "No estás en ningún fondo.",
     agentJustRan: "El agente acaba de correr.",
     notYourDraft: "Ese borrador no es tuyo.",
-    /** A new draft for a country this deployment doesn't offer (spec, 13). */
+    /** A new draft for a country this deployment doesn't offer. */
     countryNotOffered: "Todavía no se pueden crear fondos de ese país.",
   },
   /** What the forms check, in the browser and on the server (checks.ts). */
@@ -86,7 +86,7 @@ export const es = {
   funds: {
     badInvite: "Ese link de invitación no es válido.",
     alreadyMember: "Ya sos parte de este fondo.",
-    /** A live fund, with as many members as the contract takes (spec, 9.4). */
+    /** A live fund, with as many members as the contract takes. */
     liveFull: "El fondo ya tiene 10 miembros, que es el máximo.",
     manyRequests: "Ya hay muchos pedidos para sumarse a este fondo. Probá en unos días.",
     alreadyCreated: "El fondo ya está creado.",
@@ -119,7 +119,7 @@ export const es = {
     amountTooBig: (max: string) => `El monto no puede pasar de ${max}.`,
     noteTooLong: (max: number) => `La nota puede tener hasta ${max} letras.`,
   },
-  /** The portada (spec, 9.2). */
+  /** The portada. */
   home: {
     title: "La plata del grupo, sin tesorero.",
     lead: "Un fondo en pesos para tu grupo, que administra un agente con límites que nadie puede cambiar solo.",
@@ -192,7 +192,7 @@ export const es = {
     loggingOut: "Saliendo…",
   },
   /**
-   * Swapping the passkey of the old site for one of tesoreria.finance (spec, 9.5): the card of the inicio, and the same
+   * Swapping the passkey of the old site for one of tesoreria.finance: the card of the inicio, and the same
    * action in Tu cuenta. `resume` replaces the title when a new passkey is pending already. `working` is said until the
    * first step starts, and `step` has what each one asks of the person.
    */
@@ -214,11 +214,11 @@ export const es = {
     waiting: "El cambio está en camino. Volvé en un rato.",
     done: "Listo, tu passkey está actualizada.",
   },
-  /** Creating a fund (spec, 9, screen 7). */
+  /** Creating a fund. */
   create: {
     title: "Armá el fondo del grupo",
     lead: "Después te damos un link para pasar por WhatsApp. Cuando se sumen al menos 3, lo creás. Los votos necesarios se eligen en ese momento.",
-    /** Above the form, only when more than one country is offered (spec, 9): a link per country, by its name. */
+    /** Above the form, only when more than one country is offered: a link per country, by its name. */
     country: "¿De dónde es el grupo?",
     countryName: { AR: "Argentina", MX: "México", BR: "Brasil", CO: "Colombia" } satisfies Record<CountryCode, string>,
     fundName: "Nombre del fondo",
@@ -235,7 +235,7 @@ export const es = {
     submit: "Crear fondo",
     submitWithPasskey: "Crear mi passkey y el fondo",
   },
-  /** The draft: who joined, the link, and creating the fund (spec, 9). */
+  /** The draft: who joined, the link, and creating the fund. */
   deploy: {
     joined: "Se sumaron",
     shareTitle: "Compartí este link en el grupo",
@@ -243,7 +243,7 @@ export const es = {
     waitingForCreator: (creator: string) => `Cuando estén todos, ${creator} crea el fondo y empieza a andar.`,
     votesNeeded: "Votos necesarios para lo que no es el gasto acordado",
     votesOption: (n: number, members: number) => `${n} de ${members}`,
-    /** A version 2 draft's fee (spec, 5.5), before it's created: `percent` is what createFund will name, as formatPercent writes it. */
+    /** A version 2 draft's fee, before it's created: `percent` is what createFund will name, as formatPercent writes it. */
     feeNote: (percent: string) => `De cada aporte, el ${percent} va a TesorerIA para cubrir lo que cuestan las operaciones del fondo. Queda fijo cuando se crea.`,
     creating: "Creando fondo…",
     submit: "Crear fondo",
@@ -257,13 +257,13 @@ export const es = {
     copied: "Copiado",
   },
   /**
-   * The week's summary that goes to the group (spec, 9.4): its words, joined by weekSummaryText. The bullets, the
+   * The week's summary that goes to the group: its words, joined by weekSummaryText. The bullets, the
    * blank lines and the first line ("TesorerIA · {fund}") are the code's. `week` counts from 1, as people do.
    */
   summary: {
     heading: (week: number, from: string, to: string) => `Resumen de la semana ${week} (del ${from} al ${to})`,
     balance: (amount: string) => `En el fondo hay ${amount}.`,
-    /** Who left this week's fee unpaid, and how much of it (weekly-dues design). */
+    /** Who left this week's fee unpaid, and how much of it. */
     paid: (paid: number, members: number) => `Pagaron la cuota ${paid} de ${members}. Les faltó pagar:`,
     /** What each one owes is the total of every week so far, less what they put in: it reads the summaries kept before 14/12/2026. */
     paidInTotal: (paid: number, members: number) => `Pagaron la cuota ${paid} de ${members}. Deben, en total:`,
@@ -282,7 +282,7 @@ export const es = {
   person: {
     name: "Tu nombre",
   },
-  /** The invitation (spec, 9, screen 1). */
+  /** The invitation. */
   invitation: {
     /** `fund` stands out (the fund's name, in italics). */
     title: (creator: string, fund: ReactNode) => (
@@ -297,7 +297,7 @@ export const es = {
         el agente.
       </>
     ),
-    /** A version 2 fund's fee, before joining it (spec, 5.5): the same words as deploy.feeNote. */
+    /** A version 2 fund's fee, before joining it: the same words as deploy.feeNote. */
     feeNote: (percent: string) => `De cada aporte, el ${percent} va a TesorerIA para cubrir lo que cuestan las operaciones del fondo. Queda fijo cuando se crea.`,
     passkeyNote: "Tu cuenta se protege con una passkey: tu huella, tu cara o el PIN del teléfono. No hay contraseña ni frase para guardar.",
     join: "Sumarme",
@@ -306,7 +306,7 @@ export const es = {
     beingCreated: "Este fondo ya se está creando.",
     running: "Este fondo ya está andando.",
     goToFund: "Ir al fondo",
-    /** A live fund (spec, 9.4): asking to join, and where the request stands. */
+    /** A live fund: asking to join, and where the request stands. */
     request: "Pedir sumarme",
     requestAgain: "Pedir de nuevo",
     requested: "Pediste sumarte. Alguien del grupo tiene que proponerte, y después se vota. Cuando se apruebe, vas a ver el fondo acá.",
@@ -314,7 +314,7 @@ export const es = {
     expired: "Tu pedido venció. Pedile a alguien del grupo que te proponga.",
   },
   /**
-   * The movements of a fund, written on the server (timeline.ts; spec, 9.2): the agent speaks in first person, a
+   * The movements of a fund, written on the server (timeline.ts): the agent speaks in first person, a
    * member's actions in third, and what the group decided is the fund's. What the members wrote (the agreed expense,
    * notes, names) comes in as it is and is never translated. A sentence that goes after another one comes without the
    * space between them: the server joins them.
@@ -329,7 +329,7 @@ export const es = {
     converted: (usdt: string, pesos: string) => `Pasé a pesos los ${usdt} que entraron: ${pesos}.`,
     /**
      * When the conversion got a centavo or more under (Less) or over (More) what its USDT was credited at: `who` is the
-     * one member it was from, or null when it was several (conversion-loss design).
+     * one member it was from, or null when it was several.
      */
     convertedLess: (usdt: string, pesos: string, diff: string, who: string | null) =>
       `Pasé a pesos los ${usdt} que entraron: ${pesos}, ${diff} menos de lo que valían al aportarlos. ${who === null ? "Esa diferencia la ponen quienes los aportaron." : `Esa diferencia la pone ${who}.`}`,
@@ -337,7 +337,7 @@ export const es = {
       `Pasé a pesos los ${usdt} que entraron: ${pesos}, ${diff} más de lo que valían al aportarlos. ${who === null ? "Esa diferencia les queda a favor a quienes los aportaron." : `Esa diferencia le queda a favor a ${who}.`}`,
     /** A version 2 conversion, which names whose dollars they were (`who`): `pesos` is what they gave, before the fee. */
     convertedFor: (usdt: string, pesos: string, who: string) => `Pasé a pesos los ${usdt} de ${who}: ${pesos}.`,
-    // Plain words, no jargon (spec, 9): the exchange and the price feed stay out of what people read.
+    // Plain words, no jargon: the exchange and the price feed stay out of what people read.
     convertedDetail: "Los cambié a pesos y revisé que el precio no se alejara más de 2 % del precio de referencia del dólar, como dicen mis reglas.",
     /** The fee a version 2 fund sets aside from each contribution, sent once a week: `percent` is the fund's, as formatPercent writes it. */
     feePaid: (pesos: string, percent: string) =>
@@ -353,7 +353,7 @@ export const es = {
       byMember: (who: string, what: string) => `${sentenceStart(who)} propuso ${what}.`,
       agentDetail: (votes: number) => `Lo que no puedo devolver por mi cuenta lo tienen que votar: hacen falta ${votes} votos.`,
       pay: (amount: string, who: string, note: string) => `pagarle ${amount} a ${who}${note ? ` por ${note}` : ""}`,
-      /** A payment that gives part of a contribution back (spec, 7.3); the summary leaves the note out. */
+      /** A payment that gives part of a contribution back; the summary leaves the note out. */
       giveBack: (amount: string, who: string, note: string) => `devolverle ${amount} de su aporte a ${who}${note ? ` (${note})` : ""}`,
       addMember: (who: string) => `sumar a ${who} al fondo`,
       removeMember: (who: string) => `sacar a ${who} del fondo`,
@@ -372,12 +372,12 @@ export const es = {
     paid: (amount: string, who: string) => `El fondo le pagó ${amount} a ${who}: la propuesta se aprobó.`,
     givenBack: (amount: string, who: string) => `El fondo le devolvió ${amount} de su aporte a ${who}: la propuesta se aprobó.`,
     memberAdded: (who: string) => `Se sumó ${who} al fondo.`,
-    /** Someone who asked to join a live fund (spec, 9.4), while it's open, and once it expired without a proposal. */
+    /** Someone who asked to join a live fund, while it's open, and once it expired without a proposal. */
     joinRequest: (who: string) => `${sentenceStart(who)} pidió sumarse al fondo.`,
     joinRequestExpired: (who: string) => `Venció el pedido de ${who}.`,
     /** Under an open request whose name is another person's here, a member's or another request's: a member could propose the wrong account. */
     joinRequestSameName: (who: string) => `Ojo: hay otra persona que se llama ${who}. Antes de proponer, confirmá en el grupo que es quien esperan.`,
-    /** The agent's word when a week closes (spec, 9.4): `week` counts from 1, as people do. */
+    /** The agent's word when a week closes: `week` counts from 1, as people do. */
     weekClosed: (week: number) => `Cerré la semana ${week}. Te dejo el resumen para el grupo.`,
     memberRemoved: (who: string) => `${sentenceStart(who)} dejó el fondo y se llevó su parte.`,
     memberReplaced: (who: string) => `${sentenceStart(who)} cambió de cuenta.`,
@@ -388,7 +388,7 @@ export const es = {
     remainderDistributed: "Se repartió lo que llegó después del cierre.",
     /** The USDT the fund holds and the agent hasn't converted: `why` is one of `holdWhy`. */
     hold: (usdt: string, why: string) => `Todavía no pasé a pesos ${usdt}: ${why}. Lo vuelvo a intentar en unos minutos.`,
-    /** Why, as the agent says it (spec, 9.2: no jargon): by the agent's skip codes, and `other` for anything else. */
+    /** Why, as the agent says it (no jargon): by the agent's skip codes, and `other` for anything else. */
     holdWhy: {
       "daily-limit": "ya cambié todo lo que puedo cambiar por día en este fondo",
       "price-reference": "el precio de referencia del dólar no está al día",
@@ -415,7 +415,7 @@ export const es = {
       contribution: (what: string) => `Tu aporte de ${what} está en camino.`,
     },
   },
-  /** The top of a fund's inicio: the balance, where you stand, and what's in your own account (spec, 9.2, Inicio 1–2). */
+  /** The top of a fund's inicio: the balance, where you stand, and what's in your own account. */
   fund: {
     /** The label above the balance, so the balance doesn't read as "$ X en el fondo. Estás al día…". */
     inFund: "En el fondo",
@@ -436,11 +436,11 @@ export const es = {
     /** The name of the fund's loading screen for screen readers. */
     loading: "Cargando",
   },
-  /** The week's list (spec, 9.1): who paid and who owes. */
+  /** The week's list: who paid and who owes. */
   week: {
     title: "Esta semana",
     dues: (amount: string) => `Cuota semanal de ${amount}`,
-    /** What they still have to pay of this week's fee (weekly-dues design). */
+    /** What they still have to pay of this week's fee. */
     owes: (amount: string) => `falta pagar ${amount}`,
     /** The name of the check by someone who paid, for screen readers. */
     paid: "pagó",
@@ -454,11 +454,11 @@ export const es = {
         cambiar esto solo, ni el agente.
       </>
     ),
-    /** After the text, in a version 2 fund (spec, 5.5): its fee, `percent` as formatPercent writes it. */
+    /** After the text, in a version 2 fund: its fee, `percent` as formatPercent writes it. */
     fee: (percent: string) =>
       `El ${percent} de cada aporte va a TesorerIA para cubrir lo que cuestan las operaciones del fondo. Sale una vez por semana, sin votación, y nadie puede cambiarlo.`,
   },
-  /** The bars that take you around a fund (spec, 9.2). */
+  /** The bars that take you around a fund. */
   nav: {
     home: "Inicio",
     activity: "Movimientos",
@@ -470,7 +470,7 @@ export const es = {
     /** The floating button from 1024 px. */
     askAgent: "Preguntale al agente",
   },
-  /** The movements (spec, 9.2); the sentences themselves come written by the server (`timeline`). */
+  /** The movements; the sentences themselves come written by the server (`timeline`). */
   movements: {
     title: "Movimientos",
     latest: "Lo último del agente",
@@ -480,14 +480,14 @@ export const es = {
     viewReceipt: "Ver comprobante",
     viewSummary: "Ver el resumen",
     voted: "Votaste",
-    /** The inicio's card of the proposals that wait for the viewer's vote or execution (spec, 9.8). */
+    /** The inicio's card of the proposals that wait for the viewer's vote or execution. */
     yourTurn: "Te toca",
   },
   /** The comprobante: the only link to the chain. */
   receipt: {
     viewOnExplorer: "Ver en el explorador de Celo",
   },
-  /** When the chain or its history couldn't be read just now (spec, 9.2). */
+  /** When the chain or its history couldn't be read just now. */
   fundError: {
     title: "No pudimos leer el fondo en este momento.",
     moneyIsFine: "La plata está bien: es la lectura la que falló.",
@@ -527,15 +527,15 @@ export const es = {
     reimbursementsLand: "Acá llegan los reintegros del agente.",
     cashOut: "Pasar a pesos con Ripio",
     nothingYet: "Cuando el agente te devuelva un gasto, lo vas a ver acá.",
-    /** Tus fondos (spec, 9.4 C): every fund of yours, with what each one is to you after its name. */
+    /** Tus fondos: every fund of yours, with what each one is to you after its name. */
     yourFunds: "Tus fondos",
     fundTags: { here: "estás acá", draft: "borrador", requested: "pediste sumarte" },
     createAnother: "Crear otro fondo",
-    /** Below Tus fondos: the link the fund was shared with, which asks to join once it's live (spec, 9.4 B). */
+    /** Below Tus fondos: the link the fund was shared with, which asks to join once it's live. */
     invite: "Invitar a alguien",
     inviteHow: (fund: string) => `Quien abra el link pide sumarse a ${fund}, y el grupo lo vota.`,
   },
-  /** Aportar (spec, 9, pantalla 3): where to send USDT or wARS from, and the button once the money has arrived. */
+  /** Aportar: where to send USDT or wARS from, and the button once the money has arrived. */
   contribute: {
     /** The two tabs: what the member has. */
     haveUsdt: "Tengo USDT",
@@ -570,7 +570,7 @@ export const es = {
     /** The fund is at its cap, in the panel: `cap` stands out. */
     capReachedNotice: (cap: ReactNode) => <>El fondo llegó a su tope de {cap}: no entra más.</>,
     amountLabel: "Cuánto aportás",
-    /** Beside the label, in the amount's box (spec, 9.7): what the account holds, short; `amount` stands out. */
+    /** Beside the label, in the amount's box: what the account holds, short; `amount` stands out. */
     youHold: (amount: ReactNode) => <>Tenés {amount}</>,
     /** The button: `amount` is the one that will go in. */
     submit: (amount: string) => `Aportar ${amount}`,
@@ -585,7 +585,7 @@ export const es = {
     /** Under a version 2 fund's amount: the fee it includes, `percent` as formatPercent writes it. */
     feeNote: (percent: string) => `Incluye el ${percent} que cubre lo que cuestan las operaciones del fondo: lo demás cuenta como tu aporte.`,
   },
-  /** Cargar un gasto (spec, 9, pantalla 6). */
+  /** Cargar un gasto. */
   expense: {
     which: "¿Qué gasto es?",
     /** The first option: `expense` is what the creator wrote. */
@@ -600,7 +600,7 @@ export const es = {
     twin: (amount: ReactNode) => <>Hace unos minutos cargaste un gasto de {amount}. ¿Es otro gasto igual?</>,
     another: "Sí, es otro",
     same: "No, es el mismo",
-    /** The third option, and what the panel asks once it's chosen: part of a contribution, given back (spec, 7.3). */
+    /** The third option, and what the panel asks once it's chosen: part of a contribution, given back. */
     giveBack: "Devolverme un aporte (se vota)",
     giveBackAmountLabel: "Cuánto te devolvemos",
     giveBackNoteLabel: "¿Por qué?",
@@ -626,7 +626,7 @@ export const es = {
     /** Anything else: the expense is saved and the agent hasn't looked yet. */
     new: "El agente está ocupado: lo procesa en unos minutos.",
   },
-  /** Pasar a pesos (spec, 9, pantalla 8, and 9.2): the member's wARS, to their Ripio address. */
+  /** Pasar a pesos: the member's wARS, to their Ripio address. */
   cashOut: {
     /** After a pass that went well: `amount` stands out. Where the country has Ripio's app (`ripioApp`), the address may be its own. */
     passed: (amount: ReactNode, ripioApp: boolean) => (
@@ -660,7 +660,7 @@ export const es = {
     /** What is wrong with the amount typed: more than the account holds. */
     accountHolds: (held: string) => `Tenés ${held} en tu cuenta.`,
   },
-  /** An address on Celo, wherever money is sent to one (spec, 9.2). */
+  /** An address on Celo, wherever money is sent to one. */
   network: {
     warning: "Elegí la red CELO. Si elegís otra, la plata se pierde.",
     copy: "Copiar la dirección",
@@ -677,13 +677,13 @@ export const es = {
   execute: {
     button: "Ejecutar",
   },
-  /** Proponer sumarlo, on someone who asked to join (spec, 9.4). */
+  /** Proponer sumarlo, on someone who asked to join. */
   proposeMember: {
     button: "Proponer sumarlo",
   },
-  /** The chat with the agent (spec, 9.2 and 9.3): what its route answers, its panel, its card, and the brief's fixed text. */
+  /** The chat with the agent: what its route answers, its panel, its card, and the brief's fixed text. */
   chat: {
-    /** What the chat says when something stops it (spec, 8.2 and 9.2), in the interface's voice. */
+    /** What the chat says when something stops it, in the interface's voice. */
     unavailable: "El agente no puede responder ahora. Probá más tarde.",
     memberLimit: "Por hoy ya hablamos bastante. Mañana seguimos.",
     refused: "No puedo ayudarte con eso.",
@@ -721,7 +721,7 @@ export const es = {
       notLoaded: "No lo cargué.",
     },
     /**
-     * What the model reads of the fund (spec, 8.2): the fixed text around the screen's own amounts and sentences. Each
+     * What the model reads of the fund: the fixed text around the screen's own amounts and sentences. Each
      * function takes its values already formatted; the leading spaces of `reason`, `youVoted` and `closed` are part of them.
      */
     brief: {

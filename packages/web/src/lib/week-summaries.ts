@@ -64,7 +64,7 @@ export function readFacts(stored: StoredWeekSummary): WeekSummaryFacts {
 
 /**
  * A live fund, as writeWeekSummaries reads it from the database. `giveBackTxs` are the transactions the agent proposed
- * its give-back expenses in (giveBackTransactions, spec 7.3), lowercase.
+ * its give-back expenses in (giveBackTransactions), lowercase.
  */
 export type SummaryFund = {
   id: string;
@@ -133,7 +133,7 @@ export function chainWeekSummaryDeps(
 }
 
 /**
- * The heartbeat's step after its conversions (spec, 9.4): for each live fund of our agent, the photo of its last
+ * The heartbeat's step after its conversions: for each live fund of our agent, the photo of its last
  * week that closed, if it doesn't have one yet. Only that week, never an older one: after a heartbeat that was down
  * over a week, the skipped week gets none. A closed fund, or one that names another agent, gets none. A fund that
  * fails is logged and tried again on the next heartbeat, and the others go on: this never throws.
@@ -182,7 +182,7 @@ async function writeLastWeek(db: Db, deps: WeekSummaryDeps, fund: SummaryFund): 
 }
 
 /**
- * The week's summary as the text that goes to the group (spec, 9.4), in the language of `m`: the heading, the
+ * The week's summary as the text that goes to the group, in the language of `m`: the heading, the
  * balance, who didn't pay the week's fee when it closed (or, in a summary kept before 14/12/2026, who owed in total),
  * what happened, and the link to the fund. `names` are the screen's (in the public view, "Miembro N"); `link` is null
  * where there's nobody to send it to. The reimbursements, the payments and who joined say it with the movements' own

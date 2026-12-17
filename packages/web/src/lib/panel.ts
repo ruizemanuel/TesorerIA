@@ -1,4 +1,4 @@
-/** The panels a fund's screen opens over itself (spec, 9.2), each one its own `?p=`. */
+/** The panels a fund's screen opens over itself, each one its own `?p=`. */
 export type PanelState =
   | { kind: "aportar" }
   | { kind: "gasto" }
@@ -6,7 +6,7 @@ export type PanelState =
   | { kind: "pesos" }
   | { kind: "agente" }
   | { kind: "comprobante"; id: string }
-  /** A week's summary (spec, 9.4): `week` is the contract's, from 0; the URL says it as people count it, from 1. */
+  /** A week's summary: `week` is the contract's, from 0; the URL says it as people count it, from 1. */
   | { kind: "resumen"; week: number };
 
 /** Which panel the URL opens: none without `p`, with one this screen doesn't know, or one that lacks what it names (a comprobante's id, a summary's week). */

@@ -13,8 +13,8 @@ import { Button, FIELD } from "./ui";
 type Twin = { status: string; amount: bigint };
 
 /**
- * Cargar un gasto (spec, 9, pantalla 6): the agreed expense, another one, or part of a contribution given back (spec,
- * 7.3), the amount and a note. What the fields ask follows the kind chosen. In a version 2 fund it also says how many of
+ * Cargar un gasto: the agreed expense, another one, or part of a contribution given back,
+ * the amount and a note. What the fields ask follows the kind chosen. In a version 2 fund it also says how many of
  * this week's proposals the member has left (`proposalsLeft`) and the most a give-back can ask (`giveBackMax`), and
  * doesn't send one over it (FundScreen).
  */

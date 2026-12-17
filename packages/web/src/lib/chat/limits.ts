@@ -1,4 +1,4 @@
-/** The chat's caps per message (spec, 8.2): the browser and the server read them from here. */
+/** The chat's caps per message: the browser and the server read them from here. */
 export const MAX_MESSAGE_CHARS = 500;
 /** The history sent to the model: its last messages, and at most this many characters of them. */
 export const MAX_HISTORY_MESSAGES = 10;

@@ -7,7 +7,7 @@ import { LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE, LOCALE_NAMES, type Locale } from 
 import { useRefresh } from "./refresh-provider";
 
 /**
- * "ES · EN" (spec, 9.3): the page's two languages, its country's own and English (spec, 6). Keeps the one picked in a
+ * "ES · EN": the page's two languages, its country's own and English. Keeps the one picked in a
  * cookie for a year and asks the server for the page again. The URL stays, so an open panel stays open; inside a fund
  * it refreshes through the fund's RefreshProvider.
  */

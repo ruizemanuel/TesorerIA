@@ -22,8 +22,8 @@ function historyGap(snapshot: FundSnapshot, events: readonly FundEvent[]): strin
 /**
  * Version 1 (Fund.sol):
  * - the USDT contributed, less what conversions, members who left and closing took out, can't be more than the fund
- *   holds: a missing Conversion would make what converting each member's USDT lost come out wrong (conversion-loss
- *   design). USDT sent straight to the fund only adds to what it holds, so it's a bound, not an equality;
+ *   holds: a missing Conversion would make what converting each member's USDT lost come out wrong.
+ *   USDT sent straight to the fund only adds to what it holds, so it's a bound, not an equality;
  * - each member's Contribution events must sum to what the contract says they contributed.
  */
 function version1Gap(snapshot: FundSnapshot, events: readonly FundEvent[]): string | null {

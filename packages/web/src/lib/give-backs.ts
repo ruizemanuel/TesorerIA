@@ -4,7 +4,7 @@ import type { Db } from "./db/client";
 import { expenses } from "./db/schema";
 
 /**
- * The transactions the agent proposed the fund's "give-back" expenses in (spec, 7.3), lowercase: each expense keeps
+ * The transactions the agent proposed the fund's "give-back" expenses in, lowercase: each expense keeps
  * its own (`tx`, with `sentAction` "propose-payment"). The chain can't tell a contribution given back from any other
  * payment: only the app knows what the expense was.
  */

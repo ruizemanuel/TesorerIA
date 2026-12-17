@@ -1,7 +1,7 @@
 import { type Address, isAddress, isAddressEqual } from "viem";
 import type { Messages } from "./i18n/messages";
 
-/** The last fund a member opened (spec, 9.4 C): RememberFund sets it, and the home page goes back to it. */
+/** The last fund a member opened: RememberFund sets it, and the home page goes back to it. */
 export const LAST_FUND_COOKIE = "last_fund";
 /** A year, in seconds, like the language cookie. */
 export const LAST_FUND_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
@@ -19,7 +19,7 @@ function fundHref(fund: FundRow): string {
 }
 
 /**
- * Where the home page takes someone logged in (spec, 9.4 C), or null to stay on it: the last fund they opened if
+ * Where the home page takes someone logged in, or null to stay on it: the last fund they opened if
  * they're still in it, else their first live fund, their first draft, or the invitation of a request of theirs, open
  * or expired but within reach of a proposal made in time (requestsOf): `requests` is newest first, so an open one goes
  * first. `lastFund` is the cookie, as the browser sent it: read, never trusted.
@@ -44,7 +44,7 @@ export function homeTarget({
 export type YourFund = { key: string; name: string; href: string | null; tag: "here" | "draft" | "requested" | null };
 
 /**
- * Tus fondos, in Tu cuenta (spec, 9.4 C): your funds as fundsOf lists them (live ones first), with `current` marked
+ * Tus fondos, in Tu cuenta: your funds as fundsOf lists them (live ones first), with `current` marked
  * and no link, then your open requests to join other funds, each linked to its invitation.
  */
 export function yourFunds({

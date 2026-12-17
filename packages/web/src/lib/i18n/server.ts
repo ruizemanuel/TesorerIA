@@ -6,7 +6,7 @@ import { type Locale, LOCALE_COOKIE, pickLocale } from "./locales";
 import { type Messages, messagesFor } from "./messages";
 
 /**
- * The language of a page of `country` (spec, 6): its cookie, or else the browser's, between the country's own and
+ * The language of a page of `country`: its cookie, or else the browser's, between the country's own and
  * English (pickLocale). Read once per request and country.
  */
 export const getLocale = cache(async (country: CountryCode): Promise<Locale> => {
@@ -15,7 +15,7 @@ export const getLocale = cache(async (country: CountryCode): Promise<Locale> => 
 });
 
 /**
- * The country of a page outside any fund (spec, 6): the IP's, if this deployment offers it, else Argentina. A fund's
+ * The country of a page outside any fund: the IP's, if this deployment offers it, else Argentina. A fund's
  * pages speak the fund's instead (getExistingFundCountry), or this one where no fund is. Read once per request.
  */
 export const getPageCountry = cache(async (): Promise<CountryCode> => visitorCountry((await headers()).get(IP_COUNTRY_HEADER)));

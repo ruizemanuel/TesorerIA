@@ -6,7 +6,7 @@ import { WARS_SPECK, amountExamples, formatMoney, parseMoney } from "./format";
 import type { Messages } from "./i18n/messages";
 
 /**
- * Vender con Ripio (spec, 9, pantalla 8): Ripio's off-ramp for the fund's currency on Celo, in the currency's own
+ * Vender con Ripio: Ripio's off-ramp for the fund's currency on Celo, in the currency's own
  * country, with the amount to sell when there is one. After the number of the member's bank account (the CBU, CVU or
  * alias in Argentina, the CLABE in Mexico), it gives a Celo address, one per network, that sells what reaches it 1:1 and
  * sends the money to the member's bank: the address this panel sends to, as it does to the app's deposit one.
@@ -17,9 +17,9 @@ export function offRampUrl(currency: Currency, amount?: bigint): string {
 }
 
 /**
- * Pasar a pesos (spec, 9.2): the member's own tokens of the fund's currency (`token`), sent to a Ripio address on Celo:
+ * Pasar a pesos: the member's own tokens of the fund's currency (`token`), sent to a Ripio address on Celo:
  * Vender con Ripio's, which sells them and pays the bank, or the app's deposit one, where they're sold 1:1. One call,
- * the only way the paymaster sponsors it (spec, 6).
+ * the only way the paymaster sponsors it.
  */
 export function cashOutCalls({ token, to, amount }: { token: Address; to: Address; amount: bigint }): Call[] {
   return [{ to: token, data: encodeFunctionData({ abi: erc20Abi, functionName: "transfer", args: [to, amount] }) }];
@@ -33,7 +33,7 @@ const OUR_TOKENS: readonly Address[] = CURRENCIES.flatMap((currency) => (currenc
  * capitals must carry its checksum, so a mistyped letter shows; one from Tron or Bitcoin isn't an address at all. The
  * member's own account, the fund and every token of ours (any currency's and any dollar, in any fund) are TesorerIA's:
  * tokens sent straight to the fund, without contribute, are credited to nobody, and sent to another token's contract
- * they're lost for good. The paymaster doesn't look at the destination (spec, 6): this is the only check, for the
+ * they're lost for good. The paymaster doesn't look at the destination: this is the only check, for the
  * person's sake.
  */
 export function cashOutProblem(text: string, { account, fund }: { account: Address; fund: Address }, m: Messages): string | null {
@@ -75,7 +75,7 @@ export function browserStorage(): Storage | undefined {
 }
 
 /**
- * The Ripio address this browser remembers for `account` to sell `currency` through (spec, 9.2: only the browser keeps
+ * The Ripio address this browser remembers for `account` to sell `currency` through (only the browser keeps
  * it, never the server), or null: none, a storage that can't be read, or something that isn't an address. One per
  * currency: the address that sells wARS must never come up prefilled to send another currency to. One kept before
  * that, under the account alone, was wARS's, and is read as that and nothing else.

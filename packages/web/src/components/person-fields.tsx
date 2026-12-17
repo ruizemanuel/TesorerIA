@@ -4,8 +4,8 @@ import { useMessages } from "../lib/i18n/client";
 import { FIELD } from "./ui";
 
 /**
- * The fields of someone without an account yet: the name the group sees. No mail until there are reminders to send
- * (spec, 12): the server still takes one, for when it's entered from the account panel.
+ * The fields of someone without an account yet: the name the group sees. No mail until there are reminders to send:
+ * the server still takes one, for when it's entered from the account panel.
  */
 export function PersonFields() {
   const m = useMessages();

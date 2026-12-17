@@ -5,13 +5,13 @@ import { useEffect, useState } from "react";
 import { useMessages } from "../lib/i18n/client";
 import { Button } from "./ui";
 
-/** The warning that goes with an address on Celo, wherever money is sent to one (spec, 9.2). */
+/** The warning that goes with an address on Celo, wherever money is sent to one. */
 export function NetworkWarning() {
   const m = useMessages();
   return <p className="rounded-[14px] border-2 border-owe bg-owe-tint p-3 text-[15px] font-bold text-owe">{m.network.warning}</p>;
 }
 
-/** Your account's address, only here (spec, 9.2): whole, as wallets show it, with its QR, "Copiar" and the network warning. */
+/** Your account's address, only here: whole, as wallets show it, with its QR, "Copiar" and the network warning. */
 export function AddressBox({ address }: { address: string }) {
   const m = useMessages();
   const [svg, setSvg] = useState("");

@@ -7,7 +7,7 @@ import { proveKeyChange } from "../../../../../lib/key-change";
 import { assertionSchema } from "../../../../../lib/schemas";
 import { getSession } from "../../../../../lib/session";
 
-/** The member's pending passkey answers this session's challenge, so a key change resumed here can go on (spec, 9.5). */
+/** The member's pending passkey answers this session's challenge, so a key change resumed here can go on. */
 export async function POST(request: Request) {
   const m = messagesOf(request);
   const user = await currentUser();

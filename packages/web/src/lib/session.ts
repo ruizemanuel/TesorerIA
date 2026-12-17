@@ -7,7 +7,7 @@ export type SessionData = {
   userId?: string;
   challenge?: Hex;
   challengeAt?: number;
-  /** The id of the pending passkey this session created or proved it holds, for the key change (spec, 9.5). */
+  /** The id of the pending passkey this session created or proved it holds, for the key change. */
   keyChange?: string;
 };
 

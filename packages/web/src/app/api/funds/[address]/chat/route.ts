@@ -24,7 +24,7 @@ export const maxDuration = 60;
 // What DefaultChatTransport sends; its other fields (id, trigger, messageId) are dropped.
 const ChatBody = z.object({ messages: z.array(z.unknown()).min(1).max(50) });
 
-/** What an error is, never what it says: a validation error's message carries the model's text (spec, 8.2). */
+/** What an error is, never what it says: a validation error's message carries the model's text. */
 function describeError(error: unknown): string {
   const name = error instanceof Error ? error.name : "unknown error";
   return APICallError.isInstance(error) && error.statusCode !== undefined ? `${name} ${error.statusCode}` : name;
@@ -51,10 +51,10 @@ async function countryBeforeTheScreen(address: Address): Promise<CountryCode | u
 }
 
 /**
- * The chat with the agent (spec, 8.2): one message of a member of a live fund, answered as a stream. It reads the fund
- * and answers in the request's language (spec, 9.3): if the page changes language in the middle of a conversation, the
- * history stays as it was and the next answer comes in the new language. It speaks the fund's country (spec, 6 and
- * 12): from the fund's row once it knows the address is one, and from the fund's screen once it has read it. Before
+ * The chat with the agent: one message of a member of a live fund, answered as a stream. It reads the fund
+ * and answers in the request's language: if the page changes language in the middle of a conversation, the
+ * history stays as it was and the next answer comes in the new language. It speaks the fund's country:
+ * from the fund's row once it knows the address is one, and from the fund's screen once it has read it. Before
  * that, and if the row can't be read, the request's. Its language is the one the request picks for that country, the
  * row's or else the request's (localeOf).
  */

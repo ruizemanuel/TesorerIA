@@ -12,7 +12,7 @@ export const MAX_BLOCKS_AHEAD = 60n;
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /**
- * Read-your-writes (spec, 9.2): waits until the node has `block`, the one a member's operation landed in, so a read
+ * Read-your-writes: waits until the node has `block`, the one a member's operation landed in, so a read
  * made right after it shows it. Forno can be a block or two behind the bundler that gave the browser the receipt.
  * It gives up after BLOCK_LOOKS looks, on a block more than MAX_BLOCKS_AHEAD past the node, or when the node can't
  * answer; the read goes ahead either way, and the screen's own looks (LiveFund) or the next heartbeat catch up.

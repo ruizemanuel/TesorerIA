@@ -33,7 +33,7 @@ const Operation = z
   .refine(({ fund, kind }) => fund === undefined || (kind !== "cash-out" && kind !== "key-change"));
 
 /**
- * The country the route answers in once it has the operation (spec, 6): its fund's, its draft's for a create-fund, or
+ * The country the route answers in once it has the operation: its fund's, its draft's for a create-fund, or
  * else the request's.
  */
 async function countryOf(db: Db, { fund, draftId }: { fund?: Address; draftId?: string }): Promise<CountryCode | undefined> {

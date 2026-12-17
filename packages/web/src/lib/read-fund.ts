@@ -39,15 +39,15 @@ export type FundScreen = {
   fundId: string;
   /** The block everything on the screen was read at. */
   block: bigint;
-  /** The country of the fund's currency (spec, 6): what the screen's sentences, amounts and times are written for. */
+  /** The country of the fund's currency: what the screen's sentences, amounts and times are written for. */
   country: CountryCode;
   view: FundView;
   timeline: TimelineItem[];
-  /** The agent's summary of each week that closed (spec, 9.4), newest first: the text that goes to the group. */
+  /** The agent's summary of each week that closed, newest first: the text that goes to the group. */
   weekSummaries: { week: number; text: string }[];
   /**
-   * The link the fund was shared with, for a member to pass on from Tu cuenta: on a live fund it asks to join (spec,
-   * 9.4 B). Null on the public view, and once no one else could join: the fund is full or closed.
+   * The link the fund was shared with, for a member to pass on from Tu cuenta: on a live fund it asks to join.
+   * Null on the public view, and once no one else could join: the fund is full or closed.
    */
   invite: string | null;
   viewerIsMember: boolean;
@@ -81,10 +81,10 @@ function peopleOf(db: Db, fundId: string) {
 }
 
 /**
- * Everything one screen of a live fund needs (spec, 9.2). Null when the fund isn't ours, isn't live, or the
+ * Everything one screen of a live fund needs. Null when the fund isn't ours, isn't live, or the
  * viewer may not see it: a member sees their fund; anyone sees a fund whose public view is on. What the server writes
- * on it (the movements, the names of a public view) is in `locale`, the page's language (spec, 9.3), for the country of
- * the fund's currency (spec, 6), whoever looks at it from wherever.
+ * on it (the movements, the names of a public view) is in `locale`, the page's language, for the country of
+ * the fund's currency, whoever looks at it from wherever.
  */
 export async function loadFundScreen(
   address: Address,
@@ -102,17 +102,17 @@ export async function loadFundScreen(
   let people = await peopleOf(db, fund.id);
   let viewerIsMember = viewer !== null && people.some((p) => p.userId === viewer.id);
   // Someone the group just voted in may open the fund before anyone admitted them (below), from another device: only
-  // someone with a request here gets past this without being a member, and only to be admitted (spec, 9.4).
+  // someone with a request here gets past this without being a member, and only to be admitted.
   const mayBeIn = !publicView && !viewerIsMember && viewer !== null && (await joinRequestOf(db, fund.id, viewer.id)) !== null;
   if (!publicView && !viewerIsMember && !mayBeIn) return null;
 
   // The balance, the block's time and the history are all read up to the snapshot's block.
   const client = celoClient();
-  // Read-your-writes: the viewer's own last operation is on the screen even when the node is a block behind (spec, 9.2).
+  // Read-your-writes: the viewer's own last operation is on the screen even when the node is a block behind.
   const mine = publicView || viewer === null ? null : await lastOperationBlock(db, viewer.id, getAddress(address));
   if (mine !== null) await waitForBlock(client, mine);
   const snapshot = await readFund(client, { address: getAddress(address), version: fund.version });
-  // The chain says who is in: whoever it added since their request gets their row, and their request goes (spec, 9.4).
+  // The chain says who is in: whoever it added since their request gets their row, and their request goes.
   await admitMembers(db, fund.id, snapshot.members);
   // The rows above were read before the chain. Anyone it lists that they lack may have got theirs since: here, or from
   // another visit that admitted them first, whose request is gone by now. Only then are the rows read again.
@@ -165,7 +165,7 @@ export async function loadFundScreen(
 
   const hold = await conversionHold(db, snapshot);
 
-  // The agent's photos of the weeks that closed (spec, 9.4), newest first, written in the page's language with the
+  // The agent's photos of the weeks that closed, newest first, written in the page's language with the
   // screen's names. The link to the fund goes only to a member: the public view has nobody to send it to.
   const summaryRows = await db
     .select({ week: weekSummaries.week, facts: weekSummaries.facts, createdAt: weekSummaries.createdAt })
@@ -179,7 +179,7 @@ export async function loadFundScreen(
     text: weekSummaryText(readFacts(row.facts), { fundName: fund.name, agreedExpense: fund.agreedExpense, names, link }, m),
   }));
 
-  // What converting each member's USDT got under or over what it was credited (conversion-loss design), for Movements to
+  // What converting each member's USDT got under or over what it was credited, for Movements to
   // tell; the dues count it through weeklyPaid. Version 2 has none: its contract credits what each conversion got.
   const loss: ConversionLoss = snapshot.version === 1 ? conversionLoss(events) : { byMember: new Map(), byConversion: new Map() };
   const view = buildFundView({
@@ -253,25 +253,25 @@ export async function loadFundScreen(
 }
 
 /**
- * The public screen of a fund (spec, 9.2), read at most once every 45 seconds per fund and per language: the portada
+ * The public screen of a fund, read at most once every 45 seconds per fund and per language: the portada
  * and /publico are open to anyone, and every hit would otherwise read the chain. It's the same for every viewer of a
  * language, which is why only it is kept; a member's screens are always read fresh. The key carries the language
- * because the screen's sentences are written on the server (spec, 9.3): without it, a visitor in English could be
+ * because the screen's sentences are written on the server: without it, a visitor in English could be
  * handed the one written in Spanish for someone else. The country needs no place in it: it's the fund's, so the address
- * already says it (spec, 6).
+ * already says it.
  */
 const publicFundScreen = ttlMemo("public-fund-screen", 45_000, (key) => {
   const [locale, address] = key.split(":") as [Locale, Address];
   return loadFundScreen(address, null, { publicView: true, locale });
 });
 
-/** The public screen of a fund, kept per fund and per language: its sentences are written on the server (spec, 9.3). */
+/** The public screen of a fund, kept per fund and per language: its sentences are written on the server. */
 export function loadPublicFundScreen(address: Address, locale: Locale): Promise<FundScreen | null> {
   return publicFundScreen(`${locale}:${getAddress(address)}`);
 }
 
 /**
- * Why the agent hasn't converted the USDT waiting (spec, 8.1, F8): its latest decision on the fund, when it skipped
+ * Why the agent hasn't converted the USDT waiting: its latest decision on the fund, when it skipped
  * the conversion, was blocked, or sent one that reverted. What waits is all the fund holds in version 1, and in version
  * 2 only what members have pending: a dollar sent straight to a version 2 fund is nobody's, and the agent never converts
  * it. Null under MIN_CONVERSION_USDT (the agent leaves that much where it is), or when its latest decision was a

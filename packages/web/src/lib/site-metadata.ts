@@ -42,7 +42,7 @@ function imageOf(m: Messages) {
 const ogLocaleOf = (m: Messages) => m.country.ogLocale[sideOf(m.locale)];
 
 /**
- * A page's Open Graph (spec, 9.6): its country's locale, and in neutral Spanish and Portuguese its own image. Every other
+ * A page's Open Graph: its country's locale, and in neutral Spanish and Portuguese its own image. Every other
  * page leaves `images` out altogether, not empty: Next puts app/opengraph-image.png in only while the key is missing.
  */
 function openGraphOf(m: Messages): OpenGraph {
@@ -52,7 +52,7 @@ function openGraphOf(m: Messages): OpenGraph {
 }
 
 /**
- * Every page's title, description and link preview (spec, 9.6), in the request's language and for its country. The image
+ * Every page's title, description and link preview, in the request's language and for its country. The image
  * is app/opengraph-image.png, or public/og/neutral.png in neutral Spanish and public/og/portuguese.png in Portuguese;
  * `origin` makes its URL absolute, which WhatsApp needs. X reads it from og:image. A page with a title of its own gets
  * the name after it. Open Graph and X get no title or description here: Next copies in the page's, the name included, as
@@ -70,7 +70,7 @@ export function siteMetadata(m: Messages, origin: string): Metadata {
 }
 
 /**
- * The title and description of a fund's page for its link preview, in the fund's country (spec, 6). `m` is the fund's;
+ * The title and description of a fund's page for its link preview, in the fund's country. `m` is the fund's;
  * `site` is what the site's own metadata says on that screen, the visitor's page (getMessages without a country). The
  * site's Open Graph is the visitor's, so a fund's preview that differs from it sets the whole of its own, which replaces
  * the site's, and X, which sets nothing here, copies its image from it:

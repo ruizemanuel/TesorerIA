@@ -6,7 +6,7 @@ import type { OperationToken } from "../operations";
 import type { Api } from "./api";
 import { OnItsWayError, UserFacingError } from "./errors";
 
-/** Where the member is in swapping their old-site passkey for a tesoreria.finance one (`keyChangeOf`, spec 9.5). */
+/** Where the member is in swapping their old-site passkey for a tesoreria.finance one (`keyChangeOf`). */
 export type KeyChange = {
   due: boolean;
   pending: { id: string; rpId: string; publicKey: Hex } | null;
@@ -46,7 +46,7 @@ export async function loadMe(api: Api): Promise<Me> {
 /** Above the 30 s /api/bundler waits for Pimlico: if the browser gave up first, an operation Pimlico accepted would look unsent and invite a second one. */
 const BUNDLER_TIMEOUT_MS = 45_000;
 
-/** The bundler, through /api/bundler: the only door to it (spec, 6). */
+/** The bundler, through /api/bundler: the only door to it. */
 function bundlerTransport() {
   return http(new URL("/api/bundler", window.location.origin).toString(), { timeout: BUNDLER_TIMEOUT_MS });
 }
@@ -85,8 +85,8 @@ export function memberBundlerClient(client: BrowserClient) {
 
 /**
  * Signs `calls` with the member's passkey and sends them as one sponsored UserOperation through /api/bundler.
- * The only function that knows a Safe with a passkey is behind it: the rest of the web just asks to sign calls
- * (spec, 12). The operation is recorded before its receipt, so it shows "en camino" and is never sent twice.
+ * The only function that knows a Safe with a passkey is behind it: the rest of the web just asks to sign calls.
+ * The operation is recorded before its receipt, so it shows "en camino" and is never sent twice.
  *
  * `onSigned` is called as soon as the person has confirmed with the passkey, before the operation is sent.
  * `nonce` pins a createFund's EntryPoint nonce: the resend of one that never came back, so both can't land.
@@ -155,7 +155,7 @@ async function nonceOf(account: Awaited<ReturnType<typeof createMemberAccount>>)
 /**
  * Settles an operation that went out earlier but whose receipt the server never got (the page closed, the wait
  * ran out): asks the bundler for it and records it. While it isn't included it throws "en camino", so nothing
- * is sent again in the meantime (spec, 6).
+ * is sent again in the meantime.
  */
 export async function settleOperation(api: Api, userOpHash: Hash): Promise<void> {
   const bundlerClient = createBundlerClient({ transport: bundlerTransport() });

@@ -20,7 +20,7 @@ export function countryCodeOf(currency: Address): CountryCode {
 const knownCountries = new WeakMap<Db, Map<Address, CountryCode>>();
 
 /**
- * The country of the fund at `address` (spec, 6): its currency's, from its row, whatever its status, or undefined when no
+ * The country of the fund at `address`: its currency's, from its row, whatever its status, or undefined when no
  * fund has that address. Read once per process for a fund that exists (knownCountries).
  */
 export async function existingFundCountryOf(db: Db, address: Address): Promise<CountryCode | undefined> {

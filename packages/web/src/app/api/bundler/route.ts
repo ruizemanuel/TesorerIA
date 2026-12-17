@@ -63,7 +63,7 @@ async function fastMaxFeePerGas(): Promise<bigint> {
   return BigInt(price);
 }
 
-/** The only door to Pimlico (spec, 6). The API key never leaves the server. */
+/** The only door to Pimlico. The API key never leaves the server. */
 export async function POST(request: Request) {
   const user = await currentUser();
   const body: unknown = await request.json().catch(() => undefined);
@@ -71,7 +71,7 @@ export async function POST(request: Request) {
   const db = await getDb();
   const check = await authorizeBundlerRequest(
     db,
-    // The only key change sponsored: to the pending passkey this session made or proved it holds (spec, 9.5).
+    // The only key change sponsored: to the pending passkey this session made or proved it holds.
     user === null ? null : { id: user.id, account: user.account, keyChangeKey: await keyChangeKeyFor(db, user, await getSession()) },
     body,
     PIMLICO_SPONSORSHIP_POLICY_ID ?? "fork",
@@ -117,7 +117,7 @@ function logSponsorCap({ text }: Answer) {
 }
 
 /**
- * Sends a key change to the bundler (spec, 9.5) holding the person's key change lock (`keyChangeLock`), which a start
+ * Sends a key change to the bundler holding the person's key change lock (`keyChangeLock`), which a start
  * of theirs takes too, so the pending passkey can't be replaced between the check that this session may swap to it
  * and the swap going out. Inside it, that check is made again, and the operation is recorded, under the hash
  * EntryPoint v0.7 gives it, before it leaves: from then on it counts as on its way, whatever becomes of the answer,

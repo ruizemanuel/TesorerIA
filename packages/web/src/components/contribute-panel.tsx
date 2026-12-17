@@ -44,9 +44,9 @@ type Held = { usdt: bigint; wars: bigint; rate: bigint | null };
 const WATCH_EVERY_MS = 10_000;
 
 /**
- * Aportar (spec, 9, pantalla 3): where to send USDT (from Binance or any other exchange or wallet) or wARS (from
+ * Aportar: where to send USDT (from Binance or any other exchange or wallet) or wARS (from
  * Ripio), and the button once the money has arrived.
- * `balance` is the fund's, as the page showed it: the one the balance counts up from afterwards (spec, 9.2).
+ * `balance` is the fund's, as the page showed it: the one the balance counts up from afterwards.
  * `version`, `currency`, `dollar`, `feeBps`, `counted` and `balanceCap` are the fund's (FundView): a version 2 fund
  * asks what credits the week whole after its fee, and says the fee it includes.
  */
@@ -74,7 +74,7 @@ export function ContributePanel({
   /** What the contract counts toward `balanceCap` (FundView). */
   counted: bigint;
   balanceCap: bigint;
-  /** What this member has left to pay of this week's fee (weekly-dues design). */
+  /** What this member has left to pay of this week's fee. */
   owed: bigint;
   weeklyFee: bigint;
   /** A contribution of this member's already went out and has no receipt yet: the button is not offered again. */
@@ -97,7 +97,7 @@ export function ContributePanel({
   const [sentNow, setSentNow] = useState(false);
   const busy = useRef(false); // a second click lands before the button re-renders as disabled
 
-  // Every 10 s, what has reached the member's account, and the fund's rate for USDT (spec, 9, pantalla 3).
+  // Every 10 s, what has reached the member's account, and the fund's rate for USDT.
   useEffect(() => {
     const client = celoBrowserClient();
     let live = true;
@@ -174,7 +174,7 @@ export function ContributePanel({
       await sendCalls(api, me, contributeCalls({ fund, version, token: paidIn, amount, currency, dollar }), { kind: "contribute", fund, amount, token: tab }, () =>
         setStep("sending"),
       );
-      void askAgentToRun(); // convert now rather than at the next heartbeat, in either token (spec, 8.3)
+      void askAgentToRun(); // convert now rather than at the next heartbeat, in either token
       router.replace(`/f/${fund}?aporte=${balance}`, { scroll: false });
       refresh();
     } catch (caught) {
@@ -237,7 +237,7 @@ export function ContributePanel({
 
         <AddressBox address={account} />
 
-        {/* 8 px around the amount's own box (spec, 9.7); a sentence alone keeps 16 px, as the panel's other boxes. */}
+        {/* 8 px around the amount's own box; a sentence alone keeps 16 px, as the panel's other boxes. */}
         <div className="grid gap-2 rounded-[14px] bg-surface p-2">
           {onItsWay ? (
             !sentNow && <p className="p-2 font-semibold">{m.contribute.onItsWay}</p>

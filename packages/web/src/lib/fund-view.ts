@@ -8,7 +8,7 @@ export type MemberRow = {
   member: Address;
   name: string;
   isMe: boolean;
-  /** What they still owe of this week's fee (memberDues, weekly-dues design); 0 is "pagó" (spec, 9.2). */
+  /** What they still owe of this week's fee (memberDues); 0 is "pagó". */
   owed: bigint;
 };
 
@@ -59,7 +59,7 @@ export type FundView = {
  */
 const AHEAD_SAID_FROM_BPS = 100n;
 
-/** The inicio's numbers (spec, 9.2), from a fund's snapshot and what lives off chain. */
+/** The inicio's numbers, from a fund's snapshot and what lives off chain. */
 export function buildFundView({
   snapshot,
   name,
@@ -81,7 +81,7 @@ export function buildFundView({
   joined: ReadonlyMap<Address, bigint>;
   /**
    * What each member put in, week by week, by checksummed account (weeklyPaid): what the dues count, net of what was
-   * given back (spec, 7.3) and, in version 1, of what converting their USDT lost (conversion-loss design).
+   * given back and, in version 1, of what converting their USDT lost.
    */
   paid: ReadonlyMap<Address, ReadonlyMap<bigint, bigint>>;
   /** First names by checksummed account; a member without one shows as "Miembro N" ("Member N" in English). */
@@ -108,8 +108,8 @@ export function buildFundView({
     const over = dues[mine.position - 1]!.ahead;
     ahead = over * 10_000n >= weeklyFee * AHEAD_SAID_FROM_BPS ? over : 0n;
     // Fund._split pays each token in proportion to what each contributed (equal parts if no one did): in pesos, that's
-    // the balance times the member's part. The contract's count, with what was given back still in it in version 1
-    // (spec, 7.3). FundV2._split first gives each member their own pending dollars back, whole, and splits the rest
+    // the balance times the member's part. The contract's count, with what was given back still in it in version 1.
+    // FundV2._split first gives each member their own pending dollars back, whole, and splits the rest
     // that way: the balance less everyone's pending dollars at their TWAP value.
     const i = mine.position - 1;
     const counted = snapshot.contributed[i] ?? 0n;

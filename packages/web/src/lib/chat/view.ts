@@ -4,7 +4,7 @@ import { ALL_DICTIONARIES, type Messages } from "../i18n/messages";
 import { MAX_MESSAGE_CHARS } from "./limits";
 import type { ChatUIMessage, ProposedExpense } from "./tools";
 
-/** What the card needs from the fund to say what will happen (spec, 9.2). */
+/** What the card needs from the fund to say what will happen. */
 export type ProposalRules = { agreedExpense: string; leftThisWeek: bigint; votesRequired: number; members: number };
 
 /**
@@ -54,7 +54,7 @@ export function canRetry(text: string): boolean {
   return !MEMBER_LIMITS.has(text);
 }
 
-/** "Te quedan 3 mensajes por hoy" ("You have 3 messages left today"), from 5 down (spec, 9.2). */
+/** "Te quedan 3 mensajes por hoy" ("You have 3 messages left today"), from 5 down. */
 export function remainingText(remaining: number | undefined, m: Messages): string | null {
   if (remaining === undefined || remaining > 5) return null;
   if (remaining === 0) return m.chat.memberLimit;

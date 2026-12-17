@@ -16,7 +16,7 @@ export function Avatar({ kind, name = "" }: { kind: "agent" | "member"; name?: s
 }
 
 /**
- * Your own avatar as a link to a panel ("Tu cuenta"): the circle stays 32 px, but the touch target is 44 px (spec, 9.1).
+ * Your own avatar as a link to a panel ("Tu cuenta"): the circle stays 32 px, but the touch target is 44 px.
  * The avatar is hidden from screen readers, so the link carries the `label`.
  */
 export function AvatarLink({ name, label, ...props }: ComponentProps<typeof PanelLink> & { name: string; label: string }) {

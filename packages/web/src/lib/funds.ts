@@ -95,7 +95,7 @@ export type DraftSummary = {
 };
 
 /**
- * A new draft in the currency of `m`'s country, with that currency's cap on its balance (spec, 9: the draft is the
+ * A new draft in the currency of `m`'s country, with that currency's cap on its balance (the draft is the
  * deal). Its amounts are checked against that cap, in that country's words; the route only lets in a country that's
  * offered.
  */
@@ -193,7 +193,7 @@ export function draftByInvite(db: Db, code: string): Promise<DraftSummary | null
 }
 
 /**
- * Joins a draft by its link. A live fund takes new members only by a vote (spec, 9.4), so there the link asks to join
+ * Joins a draft by its link. A live fund takes new members only by a vote, so there the link asks to join
  * (requestToJoin) and the group proposes them; a member is just taken to it.
  */
 export async function joinFund(
@@ -239,7 +239,7 @@ export async function joinFund(
 }
 
 /**
- * The creator's createFund call (spec, 9: the creator deploys it, in a transaction signed by them). It freezes
+ * The creator's createFund call (the creator deploys it, in a transaction signed by them). It freezes
  * the draft (`deploying`) with these votes: nobody joins and the votes don't change until the deploy goes
  * through or is called off (`cancelDeploy`). It freezes it with `version` too, unless it's already `deploying`: that
  * one keeps its own, so a call built again (a resend, a tab opened later) is the same call, to the same factory.
@@ -332,7 +332,7 @@ function createFundCall(
  * The createFund call (its factory and its calldata) of each draft `creatorId` made that is being created
  * (`deploying`), naming `agent()`: exactly what deployCall built when it froze it, since nobody joins and the votes
  * don't change until it's live or open again, to the factory of the version it was frozen with, and with its members
- * in the same order (MEMBER_ORDER). The only createFunds the bundler gateway sponsors (spec, 6). `agent` is called
+ * in the same order (MEMBER_ORDER). The only createFunds the bundler gateway sponsors. `agent` is called
  * only if there's one: it throws on a misconfigured server (`agentAddress`), which mustn't stop everyone else's
  * requests.
  */
@@ -372,8 +372,8 @@ export async function frozenCreateFunds(db: Db, creatorId: string, agent: () => 
 }
 
 /**
- * Opens a frozen draft to people joining again after a deploy that sent nothing, or whose createFund failed
- * (spec, 9). Never while a createFund for it is on its way or went through: the chain gets that one's list.
+ * Opens a frozen draft to people joining again after a deploy that sent nothing, or whose createFund failed.
+ * Never while a createFund for it is on its way or went through: the chain gets that one's list.
  */
 export async function cancelDeploy(
   db: Db,
@@ -652,7 +652,7 @@ async function findLanded(
 }
 
 /**
- * What the creator's "Crear fondo" does next. A createFund is never sent twice (spec, 6): with one already
+ * What the creator's "Crear fondo" does next. A createFund is never sent twice: with one already
  * sent for this draft, a new one is built only once that one is known to have created nothing.
  * - `address`: it's live, or the sent one's transaction has our fund;
  * - `pending`: the sent one has no receipt here yet, so the browser asks the bundler for it first;

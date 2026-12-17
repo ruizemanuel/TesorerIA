@@ -14,7 +14,7 @@ export function isCountryCode(value: unknown): value is CountryCode {
 /**
  * The header the browser sends our routes with the country of the page that asked (lib/client/api.ts): a route that
  * knows no fund of its own answers in that country's language, so a Mexican fund's page never reads Rioplatense from
- * one, whatever the IP (spec, 6).
+ * one, whatever the IP.
  */
 export const PAGE_COUNTRY_HEADER = "x-page-country";
 
@@ -174,7 +174,7 @@ export const COUNTRIES: Record<CountryCode, Country> = {
   },
 };
 
-/** The two languages a page of `country` speaks (spec, 6): the country's own, then English. */
+/** The two languages a page of `country` speaks: the country's own, then English. */
 export function languagesOf(country: Country): readonly [OwnLanguage, "en"] {
   return [country.language, "en"];
 }

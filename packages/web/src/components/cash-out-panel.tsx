@@ -21,7 +21,7 @@ const LOOK_EVERY_MS = 10_000;
 const ADDRESS = "narrow break-all rounded-[14px] bg-surface p-3 text-center text-[15px] font-semibold [font-variant-numeric:lining-nums_tabular-nums]";
 
 /**
- * Pasar a pesos (spec, 9, pantalla 8, and 9.2): the member's tokens of the fund's currency, sent from their own account
+ * Pasar a pesos: the member's tokens of the fund's currency, sent from their own account
  * to a Ripio address on Celo. "Vender con Ripio" (offRampUrl) gives one that sells them 1:1 and pays the member's bank;
  * the app's deposit address works too, and the sale is done there. The address is remembered by this browser only, for
  * this currency, after a pass that went well. The amount is all the account holds until the member types another; after
@@ -111,7 +111,7 @@ export function CashOutPanel({
       )}
 
       {/* Ripio's own sale, with or without a remembered address (6/11): the remembered one may be the app's. Secondary,
-          as Aportar's "Cargar pesos con Ripio": the pass below stays the panel's one primary (spec, 9.1). */}
+          as Aportar's "Cargar pesos con Ripio": the pass below stays the panel's one primary. */}
       {saved !== undefined && (
         <div className="grid gap-3">
           <p>{asking ? m.cashOut.sellIntro(words.bankAccount) : m.cashOut.sellIntroSaved}</p>

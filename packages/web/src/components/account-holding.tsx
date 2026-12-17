@@ -13,7 +13,7 @@ const LOOK_EVERY_MS = 30_000;
  * "En tu cuenta tenés $ 1.016,10.": what reached the member's own account, of the fund's currency and dollar (`currency`
  * and `dollar`, FundView's), and isn't in the fund, so money that arrived from Ripio or an exchange doesn't look lost
  * before its Aportar. No "sin aportar": the agent's reimbursements land there too, and those are the member's to keep.
- * With pesos in it, "Pasar a pesos" opens that panel (spec, 9.2), so passing a reimbursement on doesn't depend on
+ * With pesos in it, "Pasar a pesos" opens that panel, so passing a reimbursement on doesn't depend on
  * knowing it's behind the avatar. Nothing while it reads, if it can't, or if the account is empty; a pass reads it
  * again at once (ACCOUNT_CHANGED).
  */
@@ -36,7 +36,7 @@ export function AccountHolding({ account, currency, dollar }: { account: Address
       {balances.currency >= WARS_SPECK && (
         <>
           {" "}
-          {/* A link-styled button: 44 px tall, so it's easy to tap inside the sentence (spec, 9.1). */}
+          {/* A link-styled button: 44 px tall, so it's easy to tap inside the sentence. */}
           <PanelLink href="?p=pesos" className={buttonClass("link")}>
             {m.fund.cashOut}
           </PanelLink>

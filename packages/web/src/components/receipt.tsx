@@ -10,7 +10,7 @@ export function receiptPanels(items: readonly TimelineItem[], now: Date, m: Mess
   );
 }
 
-/** The comprobante (spec, 9.2): what happened, why, and the only link to the chain. */
+/** The comprobante: what happened, why, and the only link to the chain. */
 export function Receipt({ item, now, m }: { item: TimelineItem; now: Date; m: Messages }) {
   const tx = item.action?.kind === "receipt" ? item.action.tx : undefined;
   return (

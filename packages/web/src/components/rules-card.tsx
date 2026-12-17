@@ -4,8 +4,8 @@ import type { Messages } from "../lib/i18n/messages";
 import { Card, CardTitle } from "./ui";
 
 /**
- * The rules in plain words (spec, 9, Inicio): what the agent pays back alone, and that the rest is voted; and in a
- * version 2 fund, its fee (spec, 5.5).
+ * The rules in plain words: what the agent pays back alone, and that the rest is voted; and in a
+ * version 2 fund, its fee.
  */
 export function RulesCard({ view, m }: { view: FundView; m: Messages }) {
   const members = view.rows.length;

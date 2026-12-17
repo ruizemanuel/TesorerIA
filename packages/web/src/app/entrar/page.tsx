@@ -20,7 +20,7 @@ type Search = { searchParams: Promise<{ next?: string }> };
 
 /**
  * The country Entrar speaks when it leads to a fund's or a draft's page that exists (pathCountryOf): that page's, as it
- * will once the person is in (spec, 6). A fund's link, the one a week's summary ends with, sends anyone without a
+ * will once the person is in. A fund's link, the one a week's summary ends with, sends anyone without a
  * session here, its link preview included. Undefined anywhere else: Entrar speaks the visitor's, as the root layout
  * does. So does it when the database can't say, as it did before it asked: the page comes up all the same. Read once
  * per request, for the page and its title.
@@ -46,7 +46,7 @@ export async function generateMetadata({ searchParams }: Search): Promise<Metada
 }
 
 /**
- * Entrar (spec, 9). On the way to a fund or a draft it speaks that one's country (leadsToCountry): its switch and its
+ * Entrar. On the way to a fund or a draft it speaks that one's country (leadsToCountry): its switch and its
  * button, which run in the browser, too, and its main's `lang`. Anywhere else it's the root layout's, which says both.
  */
 export default async function EnterPage({ searchParams }: Search) {

@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 
 type Redirect = Awaited<ReturnType<NonNullable<NextConfig["redirects"]>>>[number];
 
-/** The app's first address, where the passkeys made before tesoreria.finance belonged (spec, 9.5). */
+/** The app's first address, where the passkeys made before tesoreria.finance belonged. */
 const OLD_HOST = [{ type: "host" as const, value: "tesoreriaia.vercel.app" }];
 
 /**

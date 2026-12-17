@@ -10,7 +10,7 @@ import { useRefresh } from "./refresh-provider";
 import { Button, Card, CardTitle } from "./ui";
 
 /**
- * What a page asks of a member about their passkey (spec, 9.5). `due`: the request is shown. `resume`: a new passkey
+ * What a page asks of a member about their passkey. `due`: the request is shown. `resume`: a new passkey
  * is pending already, so the request is to finish the change, not to start it.
  */
 export type KeyChangeAsk = { due: boolean; resume: boolean };
@@ -46,7 +46,7 @@ function statusText(m: Messages, step: KeyChangeStep | "starting" | null, outcom
 }
 
 /**
- * The key change a button runs (spec, 9.5): `changeKey` from where `/api/me` says the person is when they tap, and
+ * The key change a button runs: `changeKey` from where `/api/me` says the person is when they tap, and
  * what to tell them meanwhile. A change that completes refreshes the page, which stops asking.
  *
  * With `resume`, the page found a passkey pending, so it asks the chain once as it loads (`confirmOnLoad`): a swap
@@ -121,7 +121,7 @@ function KeyChangeAction({ keyChange }: { keyChange: ReturnType<typeof useKeyCha
 }
 
 /**
- * The request on the inicio (spec, 9.5): update your passkey, with "Ahora no", which hides it for this browser session.
+ * The request on the inicio: update your passkey, with "Ahora no", which hides it for this browser session.
  * Once the change is done it stays on screen as the confirmation, even though the refreshed page no longer asks (`due`).
  */
 export function KeyChangeCard({ due, resume }: KeyChangeAsk) {
@@ -160,7 +160,7 @@ export function KeyChangeCard({ due, resume }: KeyChangeAsk) {
   );
 }
 
-/** The same request in Tu cuenta (spec, 9.5), where a person goes on purpose: so no "Ahora no". */
+/** The same request in Tu cuenta, where a person goes on purpose: so no "Ahora no". */
 export function KeyChangeSection({ due, resume }: KeyChangeAsk) {
   const m = useMessages();
   const heading = useId();

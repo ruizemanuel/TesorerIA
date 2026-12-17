@@ -9,7 +9,7 @@ import { chainWeekSummaryDeps, writeWeekSummaries } from "../../../../lib/week-s
 export const maxDuration = 300;
 
 /**
- * The periodic run (spec, 8.3), called every 15 minutes by a Cloudflare Worker (infra/heartbeat-trigger), with
+ * The periodic run, called every 15 minutes by a Cloudflare Worker (infra/heartbeat-trigger), with
  * GitHub Actions as a backup. The Action's log is public, so the answer never carries an error's text: the cause goes
  * to our own log.
  */
@@ -23,7 +23,7 @@ export async function POST(request: Request) {
       heartbeat: true,
       txStatus,
       inFlight: agentInFlight,
-      // After the conversions, under the same lock: each fund's week that just closed (spec, 9.4).
+      // After the conversions, under the same lock: each fund's week that just closed.
       afterHeartbeat: () => writeWeekSummaries(db, chainWeekSummaryDeps()),
     });
     if (!run.ran) return Response.json({ ran: false }, { status: 202 });

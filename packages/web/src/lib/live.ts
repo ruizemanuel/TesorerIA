@@ -1,6 +1,6 @@
 import { RPC_LOG_RANGE } from "@tesoreria/agent";
 
-/** How often an open fund screen asks the chain whether something happened (spec, 9.2). */
+/** How often an open fund screen asks the chain whether something happened. */
 export const LOOK_EVERY_MS = 15_000;
 /** Back on the page after this long, the screen is refreshed anyway: expenses others enter aren't on the chain. */
 export const RETURN_REFRESH_MS = 60_000;

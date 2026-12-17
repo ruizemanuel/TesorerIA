@@ -80,7 +80,7 @@ function sentAction(kind: Decision["kind"]): "reimburse" | "propose-payment" {
   }
 }
 
-/** A decision as a row, its amounts as decimal strings (spec, 8.6). */
+/** A decision as a row, its amounts as decimal strings. */
 export async function saveDecisions(db: Db, list: readonly Decision[], expenseId?: string): Promise<void> {
   for (const d of list) {
     const action = d.action === undefined ? null : Object.fromEntries(Object.entries(d.action).map(([k, v]) => [k, String(v)]));
@@ -169,12 +169,12 @@ async function processExpense(db: Db, makeContext: MakeContext, id: string, queu
 }
 
 /**
- * Runs the agent once, under the lock (Review Focus 4): settles what earlier runs sent, handles `expenseId`
+ * Runs the agent once, under the lock: settles what earlier runs sent, handles `expenseId`
  * first, converts on a heartbeat, and then retries the queue (new, waiting and quota; blocked too on a heartbeat),
  * without taking `expenseId` a second time. The queue takes new expenses first and then the ones tried longest
  * ago: rows that wait for pesos or stay blocked take turns, and never keep a newer expense out.
  *
- * A heartbeat ends with `afterHeartbeat` (the week summaries, spec 9.4), after the queue and still under the lock:
+ * A heartbeat ends with `afterHeartbeat` (the week summaries), after the queue and still under the lock:
  * a slow summary (an explorer that times out, fund after fund) must never keep a reimbursement waiting, and it
  * runs even if the queue threw. A failure there is logged and cuts nothing.
  */

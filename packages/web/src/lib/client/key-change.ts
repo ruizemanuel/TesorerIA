@@ -8,7 +8,7 @@ import { type Me, celoBrowserClient, memberAccount, memberBundlerClient, recordD
 export type KeyChangeStep = "create" | "prove" | "sign" | "confirm";
 
 /**
- * What a member's key change goes through (spec, 9.5), from where `/api/me` says they are:
+ * What a member's key change goes through, from where `/api/me` says they are:
  * - a change is on its way, or landed: only `confirm`, which asks the chain. Nothing is made or sent again;
  * - no pending passkey and none due: nothing. The swap landed and /api/me confirmed it before this tap, or the
  *   change isn't theirs to make: a passkey made now would be one the server refuses, left in the phone's list;
@@ -126,7 +126,7 @@ async function swap(api: Api, me: Me, publicKey: Hex): Promise<void> {
 }
 
 /**
- * What a page that finds a passkey pending (`resume`) does as it loads (spec, 9.5): the swap may have landed after
+ * What a page that finds a passkey pending (`resume`) does as it loads: the swap may have landed after
  * the page that sent it closed, so the server is asked once to confirm it from the chain. Whether the change is
  * done, for the page to refresh and stop asking. Anything else is false and says nothing: the button is still there.
  */

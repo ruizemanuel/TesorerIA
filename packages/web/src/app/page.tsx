@@ -33,7 +33,7 @@ async function liveFund(address: string) {
   }
 }
 
-/** The portada (spec, 9.2): what it is, the real group's week and rules live, and the links for the judges. */
+/** The portada: what it is, the real group's week and rules live, and the links for the judges. */
 export default async function Home() {
   await connection(); // it depends on who's asking and reads the chain, so it's never prerendered at build time
   const m = await getMessages();

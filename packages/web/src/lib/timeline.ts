@@ -18,11 +18,11 @@ export type TimelineAction =
   | { kind: "vote"; proposalId: bigint; votes: number; required: number; canVote: boolean; voted: boolean; completes: boolean }
   | { kind: "execute"; proposalId: bigint; canExecute: boolean }
   /**
-   * Proponer sumarlo, for someone who asked to join (spec, 9.4). `headsUp` goes with the button, only when it is offered:
+   * Proponer sumarlo, for someone who asked to join. `headsUp` goes with the button, only when it is offered:
    * the requester's name is another person's here, so a member should check with the group before proposing.
    */
   | { kind: "propose-member"; account: Address; canPropose: boolean; headsUp?: string }
-  /** A week's summary (spec, 9.4), by the contract's week: "Ver el resumen". */
+  /** A week's summary, by the contract's week: "Ver el resumen". */
   | { kind: "summary"; week: number };
 
 export type TimelineItem = {
@@ -30,9 +30,9 @@ export type TimelineItem = {
   at: Date;
   actor: Actor;
   text: string;
-  /** For the comprobante: why, in the rules' words (spec, 9.2). */
+  /** For the comprobante: why, in the rules' words. */
   detail?: string;
-  /** At most one per item (spec, 9.2). */
+  /** At most one per item. */
   action?: TimelineAction;
   /** Still on its way. */
   pending?: boolean;
@@ -55,21 +55,21 @@ export type TimelinePending = {
 export type ConversionHold = { usdt: bigint; code: string | null; at: Date };
 
 /**
- * Someone who asked to join the live fund (join-requests.ts, spec 9.4): their account and name, and whether the request is
+ * Someone who asked to join the live fund (join-requests.ts): their account and name, and whether the request is
  * still open, as the database says. `at` is when they asked, or when it expired.
  */
 export type TimelineJoinRequest = { account: Address; name: string; at: Date; open: boolean };
 
-/** Why the agent hasn't converted, as it says it (spec, 9.2: no jargon): by its skip code, or the dictionary's `other`. */
+/** Why the agent hasn't converted, as it says it (no jargon): by its skip code, or the dictionary's `other`. */
 function holdWhy(m: Messages, code: string | null): string {
   const why = m.timeline.holdWhy;
   return code !== null && Object.hasOwn(why, code) ? why[code as SkipCode] : why.other;
 }
 
 /**
- * The fund's movements, newest first (spec, 9.2): its events, the expenses the agent still holds, and the
+ * The fund's movements, newest first: its events, the expenses the agent still holds, and the
  * viewer's own operations on their way. The agent speaks in first person; a member's actions are in third;
- * what the group decided is the fund's. Every sentence is the dictionary's (`m`), in the page's language (spec, 9.3).
+ * what the group decided is the fund's. Every sentence is the dictionary's (`m`), in the page's language.
  */
 export function buildTimeline({
   events,
@@ -113,11 +113,11 @@ export function buildTimeline({
   memberCount: number;
   /** By proposal id, for every ProposalCreated in `events`. */
   proposals: ReadonlyMap<bigint, ProposalState>;
-  /** The proposals (by id) that gave a contribution back (spec, 7.3): they and their payments say so. */
+  /** The proposals (by id) that gave a contribution back: they and their payments say so. */
   giveBacks?: ReadonlySet<bigint>;
   /**
    * By the Conversion's `${transactionHash}:${logIndex}`, what it got under or over what its USDT was credited and
-   * whose it was (conversionLoss, conversion-loss design). Version 1 only: version 2 credits what each conversion got.
+   * whose it was (conversionLoss). Version 1 only: version 2 credits what each conversion got.
    */
   conversions?: ReadonlyMap<string, ConversionDifference>;
   expenses: readonly TimelineExpense[];
@@ -131,7 +131,7 @@ export function buildTimeline({
   canAddMembers?: boolean;
   /** Why the USDT waiting hasn't been converted yet, or null (read-fund.ts, conversionHold). */
   conversionHold?: ConversionHold | null;
-  /** The agent's summary of each week that closed (spec, 9.4): the contract's week, and when the agent wrote it. */
+  /** The agent's summary of each week that closed: the contract's week, and when the agent wrote it. */
   summaries?: readonly { week: number; at: Date }[];
   /** What the fund can pay now (v2: without the fee set aside): a payment or a give-back over it can't be executed yet. */
   currencyBalance: bigint;
@@ -304,7 +304,7 @@ export function buildTimeline({
         items.push({ ...base, actor: { kind: "group" }, text: t.fundClosed });
         break;
       case "RemainderDistributed": {
-        // Rounding dust after closing, which anyone can "distribute" over and over (spec, 7.3).
+        // Rounding dust after closing, which anyone can "distribute" over and over.
         const dust = BigInt(memberCount);
         if (event.args.currencyBalance < dust && event.args.dollarBalance < dust) break;
         items.push({ ...base, actor: { kind: "group" }, text: t.remainderDistributed });
@@ -349,7 +349,7 @@ export function buildTimeline({
     items.push({ id: `expense:${expense.id}`, at: expense.createdAt, actor: { kind: "agent" }, text: sentence, pending: pendingNow || undefined });
   }
 
-  // Who asked to join, for the group to propose (spec, 9.4): never on the public view, which has no requests.
+  // Who asked to join, for the group to propose: never on the public view, which has no requests.
   const asking = viewerIsMember ? joinRequests : [];
   const open = asking.filter((request) => request.open);
   // Names can't be refused, so a member who might propose the wrong account is told: the name is a member's, or another open request's.
@@ -378,8 +378,8 @@ export function buildTimeline({
   }
 
   for (const operation of pending) {
-    // A createFund isn't the fund's yet, a pass to pesos moves the member's own account (spec, 9.2), and a key change
-    // swaps that account's passkey (9.5).
+    // A createFund isn't the fund's yet, a pass to pesos moves the member's own account, and a key change
+    // swaps that account's passkey.
     if (operation.kind === "create-fund" || operation.kind === "cash-out" || operation.kind === "key-change") continue;
     const text =
       operation.kind === "vote"
@@ -403,7 +403,7 @@ function waitsForViewer({ action }: TimelineItem): boolean {
 }
 
 /**
- * Te toca (spec, 9.8): what waits for the viewer, oldest first, since a proposal expires 7 days after it's made; and
+ * Te toca: what waits for the viewer, oldest first, since a proposal expires 7 days after it's made; and
  * the rest of `items` (newest first, as buildTimeline gives them), for the inicio's latest without repeating it. A
  * closed fund has nothing: its proposals can no longer be voted or carried out.
  */

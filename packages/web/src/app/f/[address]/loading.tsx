@@ -2,7 +2,7 @@
 
 import { useMessages } from "../../../lib/i18n/client";
 
-/** Quiet gray blocks in the shape of the list and the movements (spec, 9.2). */
+/** Quiet gray blocks in the shape of the list and the movements. */
 export default function Loading() {
   const m = useMessages();
   const block = "rounded-[14px] bg-line";

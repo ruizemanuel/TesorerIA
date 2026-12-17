@@ -15,8 +15,8 @@ import { getMessages } from "../../../../lib/i18n/server";
 import { safeNext } from "../../../../lib/safe-next";
 
 /**
- * A draft: who joined, the link to share, and for its creator, creating it in Celo (spec, 9). It speaks the draft's
- * country (spec, 6): its link and its form, which run in the browser, too.
+ * A draft: who joined, the link to share, and for its creator, creating it in Celo. It speaks the draft's
+ * country: its link and its form, which run in the browser, too.
  */
 export default async function DraftPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

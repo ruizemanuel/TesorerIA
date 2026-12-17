@@ -7,7 +7,7 @@ import type { CountryCode } from "../lib/countries";
 import { useCountry } from "../lib/i18n/client";
 
 /**
- * The fund's conversation with its agent (spec, 9.2): one per fund and per page load, kept above the pages and the
+ * The fund's conversation with its agent: one per fund and per page load, kept above the pages and the
  * panel, so closing the panel or going to Movimientos keeps it, and reloading starts a new one. Its Chat is made by
  * the panel the first time it opens (chat-panel.tsx), which brings the AI SDK with it: this module only holds it, so
  * no page carries the SDK in its first load.

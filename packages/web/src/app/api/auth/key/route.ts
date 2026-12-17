@@ -24,7 +24,7 @@ const KeyChangeStart = z.object({
   clientDataJSON: z.string().max(4096),
 });
 
-/** Keeps the passkey the member just made as their pending one (spec, 9.5), and answers its key: the swap's. */
+/** Keeps the passkey the member just made as their pending one, and answers its key: the swap's. */
 export async function POST(request: Request) {
   const m = messagesOf(request);
   const user = await currentUser();

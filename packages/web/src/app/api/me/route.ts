@@ -19,7 +19,7 @@ export async function GET(request: Request) {
   const user = await currentUser();
   if (user === null) return jsonError(401, m.errors.logIn);
   const db = await getDb();
-  // A key change that reached the chain after its page closed is confirmed here (spec, 9.5). Without the chain, or
+  // A key change that reached the chain after its page closed is confirmed here. Without the chain, or
   // when it takes longer than CHAIN_READ_MS, the answer is the database's as it stands, and the next one tries again.
   try {
     await confirmKeyChange(db, user, (account) => readSafeKey(quickCeloClient(CHAIN_READ_MS), account));

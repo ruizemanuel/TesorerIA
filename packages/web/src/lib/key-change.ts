@@ -11,7 +11,7 @@ import { LEGACY_RP_ID } from "./passkey-sites";
 import type { Session } from "./session";
 
 /**
- * Where a member is in swapping their passkey of the old site for one of tesoreria.finance (spec, 9.5).
+ * Where a member is in swapping their passkey of the old site for one of tesoreria.finance.
  * - `due`: the app asks them to.
  * - `pending`: the new passkey, from the moment it's made until the chain confirms the swap.
  * - `ready`: this session made the pending passkey or proved it holds it, so the swap to its key is sponsored.
@@ -62,7 +62,7 @@ function keyChangesThatMayLand(db: Db, userId: string) {
 }
 
 /**
- * The lock of a person's key change (spec, 9.5). A start (`startKeyChange`) holds it from reading whether the pending
+ * The lock of a person's key change. A start (`startKeyChange`) holds it from reading whether the pending
  * passkey may be replaced to keeping the new one, and /api/bundler from checking a swap to the pending passkey to
  * recording it and sending it: so a pending passkey is never deleted while a swap to it goes out.
  */
@@ -81,8 +81,8 @@ export type KeyChangeSite = { rpId: string; pilot?: Address };
 
 /**
  * Whether a key change is due: the site's passkeys are of another site than the person's active one, the old site's,
- * and, while KEY_CHANGE_PILOT (`pilot`) is set, only for that account: anyone else goes on with their old passkey
- * (spec, 9.5). Only then may one start: on the old site, a second passkey of it would make anyone's account ready.
+ * and, while KEY_CHANGE_PILOT (`pilot`) is set, only for that account: anyone else goes on with their old passkey.
+ * Only then may one start: on the old site, a second passkey of it would make anyone's account ready.
  */
 function isDue(active: { rpId: string } | undefined, account: Address, { rpId, pilot }: KeyChangeSite): boolean {
   return active?.rpId === LEGACY_RP_ID && rpId !== LEGACY_RP_ID && (pilot === undefined || isAddressEqual(pilot, account));
@@ -106,7 +106,7 @@ export async function keyChangeOf(
 }
 
 /**
- * Keeps the new passkey a person just made as their pending one, and marks this session ready (spec, 9.5). It takes
+ * Keeps the new passkey a person just made as their pending one, and marks this session ready. It takes
  * one whose key change is due (`isDue`, with `rpId` and `pilot`), and checks the new one as a registration does
  * (`attestedKey`): for `rpId`, on this session's challenge.
  *
@@ -186,7 +186,7 @@ export async function startKeyChange({
 /**
  * Marks this session ready for the key change once it proves it holds the pending passkey: its answer to this
  * session's challenge, checked against the pending passkey's key and site. For a change resumed in another visit or
- * on another phone (spec, 9.5).
+ * on another phone.
  */
 export async function proveKeyChange({
   db,

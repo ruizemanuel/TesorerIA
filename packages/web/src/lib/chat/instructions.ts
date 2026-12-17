@@ -37,7 +37,7 @@ const RIOPLATENSE: Voice = {
   ],
 };
 
-/** The Spanish the rest of Latin America reads (spec, 7 and 12): the Rioplatense's every sentence, with tú. */
+/** The Spanish the rest of Latin America reads: the Rioplatense's every sentence, with tú. */
 const NEUTRAL: Voice = {
   manner: (paid) =>
     `In neutral Latin American Spanish, using tú, warm and plain, like a friend who keeps the group's money. About what you did, in first person ("Le devolví ${paid} a Ana").`,
@@ -57,7 +57,7 @@ const NEUTRAL: Voice = {
 };
 
 /**
- * The Portuguese of Brazil (spec, 11): the Rioplatense's every sentence, with você, naming the screens and the buttons
+ * The Portuguese of Brazil: the Rioplatense's every sentence, with você, naming the screens and the buttons
  * as pt.tsx does (Contribuir, Início, Movimentações, Executar), so the member finds what the agent names. The shared
  * English says "load an expense", which the model would carry over as "carregar": this voice alone, and one more
  * example, tell it the word is "adicionar", leaving the other countries' prompts as they are.
@@ -116,8 +116,8 @@ function amountOf(units: bigint, speech: Speech): string {
 }
 
 /**
- * The chat model's fixed instructions for a page in `speech`'s language and a fund in its country (spec, 8.2, 9.3 and
- * 12). The instructions are in English, like the rest of the repo; the sentences the model says are in the country's
+ * The chat model's fixed instructions for a page in `speech`'s language and a fund in its country.
+ * The instructions are in English, like the rest of the repo; the sentences the model says are in the country's
  * own language (Rioplatense or neutral Spanish, or Brazilian Portuguese) or in English, and the amounts are the fund's
  * screen's. Every rule is the same in every variant. They stay here, apart from the dictionaries: they are a prompt for
  * the model, not text the web shows.

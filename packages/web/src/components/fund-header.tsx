@@ -10,7 +10,7 @@ import { buttonClass } from "./ui";
 
 /**
  * The balance, your status, what's in your own account (`account`; never in the public view) and the two actions:
- * Aportar and Cargar gasto (spec, 9.2, Inicio 1–2). Up to 1023 px it's the white band under the screen's top, over
+ * Aportar and Cargar gasto. Up to 1023 px it's the white band under the screen's top, over
  * the 4 px stripe; from 1024 px, a card (the stripe is the top bar's).
  */
 export function FundHeader({

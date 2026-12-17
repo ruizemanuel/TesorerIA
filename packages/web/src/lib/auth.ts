@@ -48,7 +48,7 @@ export function takeChallenge(session: Session, now: number): Hex | null {
   return challenge;
 }
 
-/** Creates the person, their passkey and their account (derived here), and starts their session (spec, 6). */
+/** Creates the person, their passkey and their account (derived here), and starts their session. */
 export async function registerMember({
   db,
   session,
@@ -167,8 +167,8 @@ export function isUniqueViolation(error: unknown): boolean {
 }
 
 /**
- * Checks a passkey's answer to this session's challenge, and starts the session (spec, 6). Each passkey is checked
- * against the site it was made for, so one from tesoreriaia.vercel.app still logs in on tesoreria.finance (spec, 9.5).
+ * Checks a passkey's answer to this session's challenge, and starts the session. Each passkey is checked
+ * against the site it was made for, so one from tesoreriaia.vercel.app still logs in on tesoreria.finance.
  * A pending passkey is the person's own, proved by its signature, and a session that logs in with it is ready for the
  * key change (key-change.ts). Only an active or a pending one is accepted: a retired one, or a state this code doesn't
  * name (the column is plain text), keeps the passkey out.

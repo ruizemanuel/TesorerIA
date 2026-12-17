@@ -16,8 +16,8 @@ export type BalanceClient = Pick<PublicClient, "readContract" | "getBlockNumber"
 /**
  * Reads what `account` holds of `tokens` (a fund with no dollar reads none, and has none) and hands each read to
  * `onRead`: null when it failed, so whoever shows it keeps the last.
- * After a change (`changed`, with the block it landed in), it waits for the node to have that block (read-your-writes,
- * spec 9.2: Forno can be a block or two behind the bundler), skips the routine looks meanwhile, and drops any read
+ * After a change (`changed`, with the block it landed in), it waits for the node to have that block (read-your-writes:
+ * Forno can be a block or two behind the bundler), skips the routine looks meanwhile, and drops any read
  * begun before the change: a pass's old balance must never come back after it, or the panel would offer it again.
  */
 export function accountReader(client: BalanceClient, account: Address, tokens: AccountTokens, onRead: (balances: Balances | null) => void) {

@@ -9,10 +9,10 @@ import { fail, isMember, lockFund } from "./fund-rows";
 import type { DraftSummary, FundsResult } from "./funds";
 import type { Messages } from "./i18n/messages";
 
-/** A request to join is open for this many days from its date (spec, 9.4), on the database's clock. */
+/** A request to join is open for this many days from its date, on the database's clock. */
 export const JOIN_REQUEST_DAYS = 7;
 /**
- * How long after its date a request to join can still make someone a member (spec, 9.4), on the database's clock: it
+ * How long after its date a request to join can still make someone a member, on the database's clock: it
  * is open for JOIN_REQUEST_DAYS, a member can sponsor a proposal to add them only while it's open, and the contract
  * expires that proposal 7 days after it's made. A request's date plus this is the last moment a proposal made in time
  * can still be carried out; past it, nothing from that request can admit anyone.
@@ -21,7 +21,7 @@ export const JOIN_REQUEST_REACH_DAYS = 2 * JOIN_REQUEST_DAYS;
 /** The open requests a live fund holds at once: passkeys cost nothing, and a fund's link may travel past the group. */
 export const MAX_OPEN_JOIN_REQUESTS = 5;
 
-/** Whether a request (its `join_requests.created_at`) is still open: decided by the database alone, never the chain (spec, 9.4). */
+/** Whether a request (its `join_requests.created_at`) is still open: decided by the database alone, never the chain. */
 export function isOpenRequest() {
   return sql<boolean>`${joinRequests.createdAt} > now() - ${JOIN_REQUEST_DAYS} * interval '1 day'`;
 }
@@ -45,7 +45,7 @@ export function openRequestsFromOthers(db: Db, fundId: string, exceptUserId: str
 }
 
 /**
- * Asks to join the live fund `fundId` for `userId` (spec, 9.4): a new request, the same one again (a double tap or two
+ * Asks to join the live fund `fundId` for `userId`: a new request, the same one again (a double tap or two
  * tabs keep one row, with its first date), or a renewed one once it expired. Not for a member, nor while the fund has
  * MAX_MEMBERS members or MAX_OPEN_JOIN_REQUESTS other open requests. Members are counted in `memberships`, without
  * the chain: they lag it only until admitMembers runs, and a proposal for an eleventh couldn't be carried out anyway.
@@ -90,7 +90,7 @@ export async function joinRequestOf(db: Db, fundId: string, userId: string): Pro
 
 /**
  * A person's requests to join live funds, newest first (an open request is always newer than an expired one, so it
- * comes before it). Only the open ones by default, which is what "Tus fondos" lists (spec, 9.4 C); with `withinReach`,
+ * comes before it). Only the open ones by default, which is what "Tus fondos" lists; with `withinReach`,
  * also the expired ones within JOIN_REQUEST_REACH_DAYS, which is what the home page takes someone with no fund to: a
  * proposal made in time may still carry them in, and the invitation admits them if it did, or offers to ask again. Past
  * that, nothing from the request can admit them, and the home page lets them see the portada again.
@@ -110,8 +110,8 @@ export function requestsOf(
 
 /**
  * The open requests in the live funds `userId` is a member of, with the account each one asked from: the only accounts
- * that person's sponsored propose may add (checkCalls, spec 9.4). None in a fund that already has MAX_MEMBERS members,
- * whose AddMember the contract would refuse (Review Focus 4).
+ * that person's sponsored propose may add (checkCalls). None in a fund that already has MAX_MEMBERS members,
+ * whose AddMember the contract would refuse.
  */
 export async function sponsoredJoinRequests(db: Db, userId: string): Promise<{ fund: Address; account: Address }[]> {
   const mine = alias(memberships, "mine");
@@ -160,7 +160,7 @@ export async function requestsIn(
 
 /**
  * Gives a membership row to each of `members` (the fund's members on the chain) who asked to join `fundId` and has none,
- * and drops their request (spec, 9.4). The chain decides who is in: this only catches the database up, wherever the
+ * and drops their request. The chain decides who is in: this only catches the database up, wherever the
  * proposal was carried out from. Nobody gets in without a request. The user ids it admitted.
  */
 export async function admitMembers(db: Db, fundId: string, members: readonly Address[]): Promise<string[]> {
@@ -185,7 +185,7 @@ export async function admitMembers(db: Db, fundId: string, members: readonly Add
 /** How many of a fund's latest proposals the invitation looks through for one adding the viewer: a proposal lasts 7 days. */
 const RECENT_PROPOSALS = 20n;
 
-/** Where an account stands on a fund's chain (spec, 9.4): a member, or with an open AddMember proposal, or neither. */
+/** Where an account stands on a fund's chain: a member, or with an open AddMember proposal, or neither. */
 export type JoinProgress = { member: boolean; proposal: { proposer: Address; votes: number; required: number } | null };
 
 /** Reads where `account` stands on `fund`: whether it's a member, and the latest open proposal that adds it. */
@@ -207,7 +207,7 @@ export async function joinProgress(client: Pick<PublicClient, "readContract" | "
   return { member: false, proposal: null };
 }
 
-/** What the invitation of a live fund shows someone logged in who isn't in it (spec, 9.4). */
+/** What the invitation of a live fund shows someone logged in who isn't in it. */
 export type JoinState = {
   request: { requestedAt: Date; open: boolean } | null;
   /** An open proposal to add them: who made it, by name, and its votes. */

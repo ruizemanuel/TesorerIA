@@ -3,7 +3,7 @@ import type { ComponentProps } from "react";
 import type { Speech } from "../lib/countries";
 import { formatMoney } from "../lib/format";
 
-// One radius for buttons and cards (14 px), 48 px tall buttons, one primary per screen (spec, 9.1).
+// One radius for buttons and cards (14 px), 48 px tall buttons, one primary per screen.
 // Height and padding live in each variant, so the link's 44 px never fights a base class.
 // `text-center`: a label that wraps on a narrow phone stays centered, line by line.
 const BUTTON = "inline-flex items-center justify-center rounded-[14px] text-center text-[15px] font-bold disabled:opacity-50";
@@ -31,7 +31,7 @@ export function ButtonLink({ variant = "primary", className = "", ...props }: Co
 /** A form field: 48 px tall, the same radius as the buttons. The 16 px text size comes from globals.css. */
 export const FIELD = "min-h-12 w-full rounded-[14px] border border-field-line bg-surface px-3";
 
-/** The wordmark: Encode Sans 800 at 80 % width, in `primary`, with no other color (spec, 9.1). */
+/** The wordmark: Encode Sans 800 at 80 % width, in `primary`, with no other color. */
 export function Logo({ className = "" }: { className?: string }) {
   return <span className={`narrow text-[20px] font-extrabold text-primary ${className}`}>TesorerIA</span>;
 }
@@ -57,7 +57,7 @@ export function BackArrow() {
   );
 }
 
-/** A white card on the page's tint: no shadow (spec, 9.1). */
+/** A white card on the page's tint: no shadow. */
 export function Card({ className = "", ...props }: ComponentProps<"section">) {
   return <section className={`rounded-[14px] bg-surface p-4 ${className}`} {...props} />;
 }

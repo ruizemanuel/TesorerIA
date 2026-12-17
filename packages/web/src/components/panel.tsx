@@ -7,7 +7,7 @@ import { useRefresh } from "./refresh-provider";
 import { BackArrow } from "./ui";
 
 /**
- * Aportar, Cargar gasto, the comprobante and the rest open here (spec, 9.2): a native <dialog>, which traps
+ * Aportar, Cargar gasto, the comprobante and the rest open here: a native <dialog>, which traps
  * the focus and closes with Escape. The panel lives in the URL (`?p=…`), so closing it goes to `closeHref`,
  * through the History API like PanelLink: the page under it is already there, and the server isn't asked again.
  * `panel` is what it shows (panelKey); `icon`, if any, goes before the title.

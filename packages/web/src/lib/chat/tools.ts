@@ -51,7 +51,7 @@ export type ProposedExpense = z.infer<ReturnType<typeof inputOf>>;
 const proposeExpenseOutput = z.object({ status: z.string().max(20) });
 
 /**
- * The chat's one tool (spec, 8.2). It has no `execute`: the browser shows the member a card, they confirm it, and the
+ * The chat's one tool. It has no `execute`: the browser shows the member a card, they confirm it, and the
  * card loads the expense through the same route as the Cargar gasto panel. The one who gets paid is always the member
  * of the session, and the card carries no address.
  */
@@ -68,7 +68,7 @@ function toolsOf(input: ReturnType<typeof inputOf>) {
 export type ChatTools = ReturnType<typeof toolsOf>;
 
 /**
- * Each country's card input and tool, built once when the module loads (spec, 12): what the model reads of the tool
+ * Each country's card input and tool, built once when the module loads: what the model reads of the tool
  * comes before the instructions in the prompt's cached prefix, so a country's never changes.
  */
 const INPUTS = Object.fromEntries(COUNTRY_CODES.map((code) => [code, inputOf(COUNTRIES[code])])) as Record<CountryCode, ReturnType<typeof inputOf>>;

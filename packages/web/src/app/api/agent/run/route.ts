@@ -18,9 +18,9 @@ export const maxDuration = 300;
 const COOLDOWN = "agent-run-cooldown";
 
 /**
- * A run right after a member's operation, so the agent acts without waiting for the heartbeat (spec, 8.3). It runs
+ * A run right after a member's operation, so the agent acts without waiting for the heartbeat. It runs
  * as a heartbeat, under the same lock, so it writes the week summaries too when it is the run that gets the lock
- * (spec, 9.4: whichever run holds the lock writes them).
+ * (whichever run holds the lock writes them).
  */
 export async function POST(request: Request) {
   const m = messagesOf(request);
@@ -35,7 +35,7 @@ export async function POST(request: Request) {
     response.headers.set("retry-after", String(Math.max(1, Math.ceil((await lockTimeLeft(db, COOLDOWN)) / 1000))));
     return response;
   }
-  // Read-your-writes: the run reads the chain after the operation that called it (spec, 8.3), or it can miss the
+  // Read-your-writes: the run reads the chain after the operation that called it, or it can miss the
   // USDT that operation brought and leave it to the next heartbeat.
   const mine = await lastOperationBlock(db, user.id);
   if (mine !== null) await waitForBlock(celoClient(), mine);

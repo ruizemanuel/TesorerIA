@@ -1,4 +1,4 @@
-/** How long the error page waits before each try of its own: a few seconds first, then longer (spec, 9.2). */
+/** How long the error page waits before each try of its own: a few seconds first, then longer. */
 export const RETRY_DELAYS_MS = [2_000, 8_000, 30_000] as const;
 /**
  * Tries older than this don't count: a page that fails again a while later starts over. Long enough for all three

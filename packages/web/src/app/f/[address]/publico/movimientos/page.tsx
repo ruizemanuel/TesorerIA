@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: { params: Promise<{ address: 
 }
 
 /**
- * Every movement of the real group's fund, read-only, for anyone (spec, 9.6): where the public view's Ver todos goes.
+ * Every movement of the real group's fund, read-only, for anyone: where the public view's Ver todos goes.
  * The arrow goes back to it, and its comprobantes and summaries open over it, as Movimientos opens them over the inicio.
  */
 export default async function PublicMovementsPage({ params }: { params: Promise<{ address: string }> }) {

@@ -17,7 +17,7 @@ function AgentPanelLoading() {
 /**
  * The Agente panel's content: the chat (ChatPanel), loaded the first time the panel opens. The AI SDK it needs, some
  * 85 KB compressed, stays out of every fund page's first load, and the public view, which has no chat, never loads it.
- * Until it's in, quiet gray blocks in the shape of the greeting (spec, 9.2).
+ * Until it's in, quiet gray blocks in the shape of the greeting.
  */
 export const AgentPanel = dynamic(() => import("./chat-panel").then((module) => module.ChatPanel), {
   loading: AgentPanelLoading,

@@ -1,7 +1,7 @@
 import { type Country, type MoneyStyle, type Speech, languagesOf, wordsOf } from "./countries";
 import { type Locale, sideOf } from "./i18n/locales";
 
-/** A space that never breaks a line: "$ 87.500" stays in one piece (spec, 9.1). */
+/** A space that never breaks a line: "$ 87.500" stays in one piece. */
 export const NBSP = "\u00A0";
 export const WARS_UNIT = 10n ** 18n;
 export const USDT_UNIT = 10n ** 6n;
@@ -13,14 +13,14 @@ export const WARS_SPECK = CENT / 2n;
 /** Less than half a cent of USDT, which shows as nothing too. */
 export const USDT_SPECK = 5_000n;
 
-/** What each language calls the last two days (spec, 9.2 and 9.3). */
+/** What each language calls the last two days. */
 const DAYS: Record<Locale, { today: string; yesterday: string }> = {
   es: { today: "Hoy", yesterday: "Ayer" },
   pt: { today: "Hoje", yesterday: "Ontem" },
   en: { today: "Today", yesterday: "Yesterday" },
 };
 
-/** How `speech` writes numbers: its country's way, in its language (spec, 9.3). */
+/** How `speech` writes numbers: its country's way, in its language. */
 function styleOf({ locale, country }: Speech): MoneyStyle {
   return country.money[sideOf(locale)];
 }
@@ -51,7 +51,7 @@ function written(units: bigint, prefix: string, style: MoneyStyle): string {
 }
 
 /**
- * An amount of the country's currency, as its language writes it there (spec, 9.1 and 9.3): in Argentina "$ 87.500" or
+ * An amount of the country's currency, as its language writes it there: in Argentina "$ 87.500" or
  * "$ 16.050,37" in Spanish, "ARS 87,500" or "ARS 16,050.37" in English, since in English "$" would read as dollars; in
  * Mexico "$87,500" and "MXN 87,500". Rounded half up to the cent.
  */
@@ -199,8 +199,8 @@ function dayNumber(date: Date, speech: Speech): number {
 }
 
 /**
- * "Hoy, 10:15", "Ayer, 18:02", "Lunes, 9:00" within the last week, then "12/10" (spec, 9.2); in English "Today, 10:15",
- * "Yesterday, 18:02", "Monday, 9:00", then "Oct 12", since "12/10" reads differently in England and in the US (9.3).
+ * "Hoy, 10:15", "Ayer, 18:02", "Lunes, 9:00" within the last week, then "12/10"; in English "Today, 10:15",
+ * "Yesterday, 18:02", "Monday, 9:00", then "Oct 12", since "12/10" reads differently in England and in the US.
  * Always on a 24-hour clock, in the time of the fund's country (Buenos Aires, Mexico City, Brasília), with the hour in
  * one digit ("9:00") but where the country's table says its language writes two (Country.twoDigitHour): Brazil's
  * Portuguese, "Hoje, 09:05", "Segunda-feira, 09:00".
@@ -221,8 +221,8 @@ export function formatWhen(date: Date, now: Date, speech: Speech): string {
 }
 
 /**
- * A day, as the movements write it after a week (spec, 9.3): "11/10" in Spanish and "Oct 11" in English, in the time of
- * the fund's country. The week summary's days too (spec, 9.4).
+ * A day, as the movements write it after a week: "11/10" in Spanish and "Oct 11" in English, in the time of
+ * the fund's country. The week summary's days too.
  */
 export function formatDay(date: Date, speech: Speech): string {
   if (speech.locale === "en") {

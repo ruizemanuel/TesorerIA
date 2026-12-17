@@ -33,7 +33,7 @@ export type OperationInput = {
 export const PENDING_FOR_MS = 15 * 60_000;
 
 /**
- * Keeps a member's operation as soon as the bundler took it, before its receipt (spec, 6); a key change, before it
+ * Keeps a member's operation as soon as the bundler took it, before its receipt; a key change, before it
  * goes to the bundler (/api/bundler). Whether this call kept it: false if it was kept already, which changes nothing.
  */
 export async function recordOperation(db: Db, userId: string, input: OperationInput): Promise<boolean> {
@@ -104,7 +104,7 @@ export async function finishOperation(
 
 /**
  * The latest block one of this member's operations landed in, in `fund` or in any fund: what their next read of the
- * chain has to reach to show it (read-your-writes, spec 9.2). Null when none was recorded with its block.
+ * chain has to reach to show it (read-your-writes). Null when none was recorded with its block.
  */
 export async function lastOperationBlock(db: Db, userId: string, fund?: Address): Promise<bigint | null> {
   const [row] = await db
@@ -132,7 +132,7 @@ export async function pendingOperations(db: Db, userId: string, fund: Address, n
 }
 
 /**
- * Whether a pass to pesos of this member's went out within PENDING_FOR_MS and has no receipt yet (spec, 9.2): the
+ * Whether a pass to pesos of this member's went out within PENDING_FOR_MS and has no receipt yet: the
  * panel offers no second one meanwhile. A pass belongs to no fund, so it shows on any of theirs.
  */
 export async function cashOutPending(db: Db, userId: string, now = new Date()): Promise<boolean> {

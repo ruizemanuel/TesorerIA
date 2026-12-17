@@ -25,8 +25,7 @@ import { Button, FIELD } from "./ui";
 
 /**
  * The fund's Chat, made the first time its panel opens and kept by ChatProvider from then on (FundConversation).
- * useChat given this instance never stops it on unmount. Only the last messages are sent: the route keeps no more
- * (spec, 8.2).
+ * useChat given this instance never stops it on unmount. Only the last messages are sent: the route keeps no more.
  */
 function useFundChat(): Chat<ChatUIMessage> {
   const conversation = useFundConversation();
@@ -37,7 +36,7 @@ function useFundChat(): Chat<ChatUIMessage> {
 
 /**
  * How the chat reaches the fund's route: the last messages only, and the page's country (PAGE_COUNTRY_HEADER), read on
- * every send, which the route speaks before it has read the fund, an expired session included (spec, 6).
+ * every send, which the route speaks before it has read the fund, an expired session included.
  */
 export function fundChatTransport(fund: string, country: () => CountryCode) {
   return new DefaultChatTransport<ChatUIMessage>({
@@ -47,7 +46,7 @@ export function fundChatTransport(fund: string, country: () => CountryCode) {
   });
 }
 
-/** The chat with the agent (spec, 9.2): plain text both ways, a card to load an expense, and the day's cap. */
+/** The chat with the agent: plain text both ways, a card to load an expense, and the day's cap. */
 export function ChatPanel({ fund, userName, rules }: { fund: string; userName: string; rules: ProposalRules }) {
   const m = useMessages();
   const chat = useFundChat();
@@ -69,7 +68,7 @@ export function ChatPanel({ fund, userName, rules }: { fund: string; userName: s
   async function send(question: string) {
     const trimmed = question.trim();
     if (trimmed === "" || busy || done) return;
-    // A card left unanswered would break the next call (spec, 8.2): it's answered as dismissed first. One being
+    // A card left unanswered would break the next call: it's answered as dismissed first. One being
     // confirmed is left alone: its expense is on its way, and the card answers for itself when the route does.
     for (const toolCallId of pendingCards(messages, confirming)) await answerCard(toolCallId, "dismissed");
     setText("");

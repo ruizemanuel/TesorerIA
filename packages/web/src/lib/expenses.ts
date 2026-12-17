@@ -24,8 +24,8 @@ export type SubmitResult =
 export const DUPLICATE_WINDOW_MS = 10 * 60_000;
 
 /**
- * Keeps an expense a member entered (spec, 9, pantalla 6). The same person and client key always give the same
- * row (Review Focus 3); the ref that goes on chain is keccak256 of the row's id.
+ * Keeps an expense a member entered. The same person and client key always give the same
+ * row; the ref that goes on chain is keccak256 of the row's id.
  *
  * Another tab or a reopened panel makes another client key. So the same kind and amount from the same person in
  * the same fund within DUPLICATE_WINDOW_MS returns that earlier row, flagged `duplicateOf`, and keeps nothing,

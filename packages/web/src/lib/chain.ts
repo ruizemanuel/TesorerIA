@@ -64,7 +64,7 @@ export function retryingBlockOutOfRange(transport: Transport, { retries = 3, del
   };
 }
 
-/** Base, for Chainlink's USD / ARS (spec, 8.1). */
+/** Base, for Chainlink's USD / ARS. */
 export function baseClient(): ChainClient {
   shared.tesoreriaBase ??= createPublicClient({ chain: base, transport: http(env().BASE_RPC_URL) }) as ChainClient;
   return shared.tesoreriaBase;

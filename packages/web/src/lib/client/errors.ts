@@ -17,7 +17,7 @@ export type ErrorKey =
  * An error written for the person using the app. A route's comes with its words already in the page's language; one
  * the browser makes comes with a key, and `userMessage` says it in the page's language. It is the only kind
  * `userMessage` shows: everything else (viem, the bundler, the network, WebAuthn) gets a generic sentence, so no
- * technical word reaches the screen (spec, 9.2 and 9.3).
+ * technical word reaches the screen.
  */
 export class UserFacingError extends Error {
   override readonly name: string = "UserFacingError";
@@ -43,7 +43,7 @@ export class RefusedError extends UserFacingError {
 
 /**
  * The operation went out but its receipt or its record never came back: it may well land. It is told apart
- * so nothing sends it again (spec, 6): no second Aportar, and a createFund that went out is never called off.
+ * so nothing sends it again: no second Aportar, and a createFund that went out is never called off.
  */
 export class OnItsWayError extends UserFacingError {
   override readonly name: string = "OnItsWayError";

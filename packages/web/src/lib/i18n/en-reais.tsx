@@ -3,7 +3,7 @@ import { en } from "./en";
 import type { Dictionary } from "./es";
 
 /**
- * The English of a page of Brazil (spec, 4): `en` itself, but for the sentences where it says "pesos", which say
+ * The English of a page of Brazil: `en` itself, but for the sentences where it says "pesos", which say
  * "reais" here, word for word otherwise. Those that a page of Brazil never shows (Ripio's app, the dollar's tab) say
  * it too, so none says pesos. The portada's rules are the showcase's, an Argentine fund on any country's portada:
  * there the USDT turns into "the fund's currency", true of whichever fund it is.

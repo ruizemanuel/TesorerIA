@@ -22,7 +22,7 @@ export function messageChars(message: UIMessage): number {
 }
 
 /**
- * The history the model gets (spec, 8.2): the last MAX_HISTORY_MESSAGES messages, the oldest dropped until the rest
+ * The history the model gets: the last MAX_HISTORY_MESSAGES messages, the oldest dropped until the rest
  * fits in MAX_HISTORY_CHARS, starting with one of the member's. Whole messages go, so a tool call and its result,
  * which live in the same message, stay together.
  */
@@ -36,7 +36,7 @@ export function trimHistory<M extends UIMessage>(messages: readonly M[]): M[] {
 }
 
 /**
- * The parts a message may carry (spec, 8.2). The member's message is text and nothing else: no files, no metadata.
+ * The parts a message may carry. The member's message is text and nothing else: no files, no metadata.
  * The agent's are what it makes: text, reasoning (Anthropic needs its signed thinking back along with a tool
  * result), step markers, and the one tool's card, which becomes a dynamic-tool part when its input was invalid.
  */

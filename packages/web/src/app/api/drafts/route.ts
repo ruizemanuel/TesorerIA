@@ -19,7 +19,7 @@ const Draft = z.object({
 });
 
 /**
- * A new draft in the currency of the country its body names (spec, 9), if this deployment offers it (spec, 13): the
+ * A new draft in the currency of the country its body names, if this deployment offers it: the
  * only place that asks, so a draft made while a country was offered is joined and created after it isn't.
  */
 export async function POST(request: Request) {

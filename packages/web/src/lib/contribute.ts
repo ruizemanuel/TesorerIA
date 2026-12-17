@@ -18,11 +18,11 @@ import {
 import { memberFundAbi } from "./fund-abi";
 import type { Messages } from "./i18n/messages";
 
-/** Binance's minimum USDT withdrawal on Celo (spec, 10). */
+/** Binance's minimum USDT withdrawal on Celo. */
 export const MIN_BINANCE_USDT = 5_000_000n;
 
 /**
- * Approve exactly `amount` of the fund's currency or dollar to it and contribute it: one UserOperation (spec, 9, Aportar).
+ * Approve exactly `amount` of the fund's currency or dollar to it and contribute it: one UserOperation.
  * Version 1 takes wARS and USDT by contributeWars and contributeUsdt; version 2 its own currency and dollar by
  * contribute and contributeDollar. A fund with no dollar (`dollar` null) takes none.
  */
@@ -69,7 +69,7 @@ export function rampTokenOf(currency: Currency): string {
 /**
  * Ripio's ramp for the fund's currency on Celo, in the currency's own country, paid into the member's own account, with
  * the amount to load when there is one. Since 5/11 it goes straight to Ripio's widget; on 7/10 it stopped at "Continue
- * manually", which filled the form (spec, 10).
+ * manually", which filled the form.
  */
 export function rampUrl(account: Address, currency: Currency, amount?: bigint): string {
   const amountParam = amount !== undefined && amount > 0n ? `&amount=${plainPesos(amount)}` : "";
@@ -81,7 +81,7 @@ const BPS = 10_000n;
 const ceilDiv = (a: bigint, b: bigint) => (a + b - 1n) / b;
 
 /**
- * What a version 2 fund needs to receive to credit `net` (spec, 5.5): FundV2.contribute credits what arrives less
+ * What a version 2 fund needs to receive to credit `net`: FundV2.contribute credits what arrives less
  * floor(x × feeBps / BPS), so this credits `net`, or a wei more. With no fee, `net` itself.
  */
 export function withFee(net: bigint, feeBps: number): bigint {
@@ -89,7 +89,7 @@ export function withFee(net: bigint, feeBps: number): bigint {
 }
 
 /**
- * What can go in before the fund reaches its cap (spec, 4), given what the contract counts toward it now (FundView's
+ * What can go in before the fund reaches its cap, given what the contract counts toward it now (FundView's
  * `counted`): what is left of the cap, grossed up by the fee each contribution leaves (`feeBps`), rounded down, so
  * that with its fee off it never passes the cap. With no fee, what is left of the cap: a version 1 fund's, and a
  * version 2 fund's for dollars, which it counts whole while they wait.
@@ -124,7 +124,7 @@ const askedWars = ({ owed, weeklyFee, feeBps = 0 }: WarsOffer) => withFee(weekly
 
 /**
  * The wARS Aportar offers by default. Never the whole balance: reimbursements land in the same account, so
- * someone just paid back would otherwise put it all back in (spec, 8.3). In a version 2 fund, what credits the week
+ * someone just paid back would otherwise put it all back in. In a version 2 fund, what credits the week
  * whole after its fee (withFee), within `room`, which is what goes in before the fee (roomUnderCap).
  */
 export function defaultWarsAmount(offer: WarsOffer): bigint {
@@ -190,7 +190,7 @@ export function warsField(
  * 0,3 %: what Aportar adds to the USDT that covers an amount of pesos, so a small move of the fund's average price
  * before it lands, and what converting it loses (conversionLoss), still cover it: the worst of 37 conversions measured
  * on 16/11/2026 lost 0,24 %. What its conversion gets over the fee counts as paid ahead for the next week, money the fund
- * does hold (weekly-dues design), so the margin costs no one anything (conversion-loss design).
+ * does hold, so the margin costs no one anything.
  */
 export const USDT_MARGIN_BPS = 30n;
 /** A hundredth of a USDT: amounts in USDT are shown and typed to the cent. */
@@ -232,7 +232,7 @@ export function nextRate(previous: bigint | null, fresh: bigint | null): bigint 
 export type UsdtOffer = { held: bigint; rate: bigint | null; owed: bigint; weeklyFee: bigint; room: bigint | null; feeBps?: number };
 
 /**
- * The USDT Aportar offers by default (spec, 9, pantalla 3): what covers this week's contribution at the fund's rate,
+ * The USDT Aportar offers by default: what covers this week's contribution at the fund's rate,
  * like the pesos' tab, or all the member holds when it's less; never more than fits under the cap, and when the cap
  * is what limits it, to the cent below what fits: that is what the field shows and what readUsdtAmount takes, and
  * leaves up to a cent for the fund's rate to rise before it lands. Without a rate, all they hold, as before there was one.

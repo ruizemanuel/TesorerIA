@@ -11,7 +11,7 @@ import { useRefresh } from "./refresh-provider";
 import { Button } from "./ui";
 
 /**
- * Votar, on an open proposal (spec, 9.2). A vote that completes the count also executes the proposal in the same
+ * Votar, on an open proposal. A vote that completes the count also executes the proposal in the same
  * operation, so the money moves without anyone coming back to the app.
  */
 export function VoteButton({ fund, proposalId, completes }: { fund: Address; proposalId: string; completes: boolean }) {
@@ -38,7 +38,7 @@ export function VoteButton({ fund, proposalId, completes }: { fund: Address; pro
         },
         { fund, proposalId: BigInt(proposalId), completes },
       );
-      void askAgentToRun(); // the vote may have made something for the agent to do (spec, 8.3)
+      void askAgentToRun(); // the vote may have made something for the agent to do
       setOutcome("voted");
       refresh();
     } catch (caught) {

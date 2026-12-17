@@ -11,7 +11,7 @@ import { messagesOf } from "../../../../../lib/i18n/request";
 
 /**
  * "Crear fondo": the fund if it's already there, the operation to check if one is on its way, or the call to sign (with
- * the nonce to pin it to, for a resend). It answers in the draft's country (spec, 6).
+ * the nonce to pin it to, for a resend). It answers in the draft's country.
  */
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const user = await currentUser();

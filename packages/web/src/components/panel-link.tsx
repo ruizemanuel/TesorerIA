@@ -7,7 +7,7 @@ import { REOPEN_PANEL, hrefPanel, isPlainClick, namesPanel, samePage } from "../
 import { useRefresh } from "./refresh-provider";
 
 /**
- * A link to a panel (`?p=…`, spec 9.2). On the page the panel belongs to, it opens at once: the URL changes through
+ * A link to a panel (`?p=…`). On the page the panel belongs to, it opens at once: the URL changes through
  * the History API, which Next's router syncs to useSearchParams (PanelHost) without asking the server. The change
  * waits for a refresh on its way, as a panel's closing does (Panel). From any other page (Movimientos, say) it's an
  * ordinary link to the panel's page.

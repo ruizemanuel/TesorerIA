@@ -17,7 +17,7 @@ import { NO_JOIN, joinStateOf, openRequestsFromOthers } from "../../../lib/join-
 import { fundPageMetadata } from "../../../lib/site-metadata";
 
 /**
- * The link preview names the fund it invites to (spec, 9.6): it's what the group sees in the chat, in the fund's country,
+ * The link preview names the fund it invites to: it's what the group sees in the chat, in the fund's country,
  * with the image of its language (fundPageMetadata, which needs what the site's own metadata says on this page).
  */
 export async function generateMetadata({ params }: { params: Promise<{ code: string }> }): Promise<Metadata> {
@@ -28,8 +28,8 @@ export async function generateMetadata({ params }: { params: Promise<{ code: str
 }
 
 /**
- * The invitation (spec, 9, screen 1), and on a live fund, asking to join it and where that stands (spec, 9.4). It speaks
- * the fund's country (spec, 6): its form, which runs in the browser, too.
+ * The invitation, and on a live fund, asking to join it and where that stands. It speaks
+ * the fund's country: its form, which runs in the browser, too.
  */
 export default async function InvitePage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;

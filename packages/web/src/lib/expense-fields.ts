@@ -2,7 +2,7 @@ import { expenseOutcome } from "./expense-outcome";
 import { downToCentavo, formatMoney } from "./format";
 import type { Messages } from "./i18n/messages";
 
-/** The kind of expense the Cargar gasto panel sends: "give-back" is part of a contribution, given back (spec, 7.3). */
+/** The kind of expense the Cargar gasto panel sends: "give-back" is part of a contribution, given back. */
 export type ExpenseKind = "agreed" | "other" | "give-back";
 
 /** What the Cargar gasto panel asks, by the kind chosen: a contribution given back asks how much and why. */

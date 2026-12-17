@@ -5,7 +5,7 @@ import type { Messages } from "../i18n/messages";
 import type { FundScreen } from "../read-fund";
 import type { TimelineItem } from "../timeline";
 
-/** The tag the brief comes in: the instructions say everything inside it is data (spec, 8.2). */
+/** The tag the brief comes in: the instructions say everything inside it is data. */
 export const BRIEF_TAG = "estado_del_fondo";
 /** The newest movements the brief carries: about 2.000 tokens in all. */
 export const BRIEF_MOVEMENTS = 50;
@@ -52,7 +52,7 @@ function yours(view: FundView, m: Messages): string[] {
 }
 
 /**
- * The fund as `viewerName` sees it on their screen, in the page's language, for the chat's model (spec, 8.2 and 9.3):
+ * The fund as `viewerName` sees it on their screen, in the page's language, for the chat's model:
  * the same numbers and sentences, so the model can't contradict the screen. No address goes in it, only names.
  */
 export function fundBrief(screen: FundScreen, viewerName: string, now: Date, m: Messages): string {

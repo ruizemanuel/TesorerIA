@@ -10,7 +10,7 @@ import { ProposeMemberButton } from "./propose-member-button";
 import { buttonClass } from "./ui";
 import { VoteButton } from "./vote-button";
 
-/** The movements, newest first (spec, 9.2): avatar, one sentence (with a heads-up under it, when Proponer sumarlo has one), the time, and at most one action. */
+/** The movements, newest first: avatar, one sentence (with a heads-up under it, when Proponer sumarlo has one), the time, and at most one action. */
 export function TimelineList({
   items,
   fund,

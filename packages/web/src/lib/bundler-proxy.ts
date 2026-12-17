@@ -67,7 +67,7 @@ export type BundlerRequest = { jsonrpc: "2.0"; id: number | string | null; metho
 export type BundlerCheck = { ok: true; request: BundlerRequest } | { ok: false; status: 400 | 401 | 403 | 502; error: string };
 
 /**
- * What /api/bundler forwards, rebuilt from scratch (spec, 6): only the flow's methods, only operations from
+ * What /api/bundler forwards, rebuilt from scratch: only the flow's methods, only operations from
  * `account` (the logged-in member's Safe), only EntryPoint v0.7 on Celo, only operations that carry the attribution
  * tag (viem tags the callData before it asks for anything, so the estimate and the stub carry it too), and the
  * paymaster's context replaced by the server's sponsorship policy. Anything else never reaches Pimlico.
@@ -170,7 +170,7 @@ export function operationCalls(callData: string): OperationCall[] | null {
 const sharedSignerAbi = parseAbi(["function configure((uint256 x, uint256 y, uint176 verifiers) signer)"]);
 
 /**
- * The passkey key a key change sets (spec, 9.5), `0x` + x ‖ y in lower case, if the callData is exactly the one
+ * The passkey key a key change sets, `0x` + x ‖ y in lower case, if the callData is exactly the one
  * `keyChangeCallData` builds, without the attribution suffix: `executeUserOpWithErrorString` delegatecalling
  * `configure({ x, y, verifiers })` on SAFE_WEBAUTHN_SHARED_SIGNER, with no value and SAFE_P256_VERIFIERS. A
  * delegatecall runs with the whole Safe's power, so anything else is null: another target, function, value or
@@ -206,12 +206,12 @@ export type Sponsorship = {
   createFundCalls: { to: Address; data: Hex }[];
   /**
    * The open requests to join those live funds, with the account each one asked from (sponsoredJoinRequests): the only
-   * accounts the person's propose may add (spec, 9.4). None in a fund that already has MAX_MEMBERS members.
+   * accounts the person's propose may add. None in a fund that already has MAX_MEMBERS members.
    */
   joinRequests: { fund: Address; account: Address }[];
 };
 
-/** What a live v1 fund's member calls on it (spec, 9): contribute, in wARS or USDT, and vote and execute. */
+/** What a live v1 fund's member calls on it: contribute, in wARS or USDT, and vote and execute. */
 const FUND_CALLS = new Set(["contributeWars", "contributeUsdt", "vote", "execute"]);
 /** What a live v2 fund's member calls on it: contribute, in its currency or its dollar, and vote and execute. */
 const FUND_V2_CALLS = new Set(["contribute", "contributeDollar", "vote", "execute"]);
@@ -248,7 +248,7 @@ function memberCall({ to, data }: OperationCall, liveFunds: LiveFund[]): boolean
 }
 
 /**
- * Pasar a pesos (spec, 6): one `transfer` of the member's own tokens, to any address and for more than nothing. Alone:
+ * Pasar a pesos: one `transfer` of the member's own tokens, to any address and for more than nothing. Alone:
  * in a batch, the other calls would ride on it unchecked. The destination isn't checked: this decides what the
  * paymaster pays for, and the browser checks the address for the person (`cashOutProblem`). The token it transfers,
  * which `checkCalls` holds to the currency of one of the person's live funds, or null if the calls aren't that.
@@ -261,7 +261,7 @@ function cashOutToken(calls: OperationCall[]): Address | null {
 }
 
 /**
- * Proposing to add someone who asked to join (spec, 9.4): one `propose` alone, on a live fund of the person, to add an
+ * Proposing to add someone who asked to join: one `propose` alone, on a live fund of the person, to add an
  * account that has an open request there (`joinRequests`, from the server, never from the browser), with no second
  * address, amount or note. Alone: in a batch, the other calls would ride on it unchecked.
  */
@@ -282,7 +282,7 @@ function isAddMember(calls: OperationCall[], { liveFunds, joinRequests }: Sponso
 }
 
 /**
- * The calls the paymaster pays for, and nothing else (spec, 6: no open sponsored bundler), all with no value:
+ * The calls the paymaster pays for, and nothing else (no open sponsored bundler), all with no value:
  * - createFund, alone, on a factory, from the creator of a fund being created, and only with the exact target and
  *   calldata deployCall built for that frozen draft (`createFundCalls`): its members in order, its votes, the server's
  *   agent;
@@ -293,7 +293,7 @@ function isAddMember(calls: OperationCall[], { liveFunds, joinRequests }: Sponso
  * - one transfer of one of the person's own tokens, alone, to any address and for more than nothing, and only of the
  *   currency of one of their live funds: Pasar a pesos (`cashOutToken`).
  * - one propose alone, adding an account with an open request to join one of the person's live funds: Proponer
- *   sumarlo (isAddMember, spec 9.4).
+ *   sumarlo (isAddMember).
  * `createsFund` says which: it gets the larger gas ceiling.
  */
 export function checkCalls(
@@ -427,7 +427,7 @@ async function checkGasNow(userOp: unknown, fastMaxFeePerGas: (() => Promise<big
  * - reading (the chain's id, a receipt, the price) is for anyone in a fund, draft or live, and for whoever has a key
  *   change ready (`keyChangeKey`), who may be in none;
  * - a key change (`keyChangeCallKey`) is sponsored only to `keyChangeKey`, the pending passkey's key, which the route
- *   gives only once this session made that passkey or proved it holds it (`keyChangeKeyFor`, spec 9.5): never to a
+ *   gives only once this session made that passkey or proved it holds it (`keyChangeKeyFor`): never to a
  *   key the browser names. It needs no fund and isn't one of `checkCalls`'s, and it's held to MAX_OPERATION_GAS;
  * - what else carries the sponsorship (estimating, stubbing, signing or sending an operation) is only for a member
  *   of a live fund, or the creator of a draft being created (deployCall freezes it to `deploying` before the browser
@@ -521,7 +521,7 @@ export function checkBundlerAnswer(method: string, text: string): { ok: true } |
 
 /**
  * Whether the request sends a key change (`keyChangeCallKey`) to the bundler: the one request after which a swap of
- * the Safe's passkey may land, which /api/bundler records before it goes out (spec, 9.5).
+ * the Safe's passkey may land, which /api/bundler records before it goes out.
  */
 export function isKeyChangeSend(request: BundlerRequest): boolean {
   return request.method === "eth_sendUserOperation" && keyChangeCallKey((request.params[0] as { callData: string }).callData) !== null; // checked: a tagged operation

@@ -4,7 +4,7 @@ import { LOCALE_COOKIE, type Locale, pickLocale } from "./locales";
 import { type Messages, messagesFor } from "./messages";
 
 /**
- * The country of an API request outside any fund (spec, 6): the one of the page that asked (PAGE_COUNTRY_HEADER), any
+ * The country of an API request outside any fund: the one of the page that asked (PAGE_COUNTRY_HEADER), any
  * country with a table, offered or not, since a fund keeps its country after the country is turned off; else its IP's,
  * if it's offered, else Argentina. The hint only picks a language: anyone can send it, and nothing else reads it.
  */
@@ -23,7 +23,7 @@ function cookieValue(header: string, name: string): string | undefined {
 }
 
 /**
- * The language of an API request about `country`, from its own headers (spec, 6): between the country's own and
+ * The language of an API request about `country`, from its own headers: between the country's own and
  * English, as its page would pick it (pickLocale). What a route answers its errors in.
  */
 export function localeOf(request: Request, country: CountryCode): Locale {

@@ -1,4 +1,4 @@
-// The two conversions between the browser's messages and the model's (spec, 8.2). The chat route uses them, and so
+// The two conversions between the browser's messages and the model's. The chat route uses them, and so
 // does the check script (scripts/chat-check.ts), so the real model's answers take the same path as the browser's.
 import { MAX_NOTE_LENGTH } from "@tesoreria/agent";
 import { InvalidToolInputError, type ModelMessage, NoSuchToolError, type TextStreamPart, convertToModelMessages, toUIMessageStream } from "ai";

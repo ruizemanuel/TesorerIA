@@ -10,11 +10,11 @@ const STAND_INS = new Map([
   [NEW_ACCOUNT, "Uma conta nova"],
 ]);
 
-/** Capitalizes a stand-in where it starts a sentence, and leaves a member's name as they wrote it (spec, 9.3). */
+/** Capitalizes a stand-in where it starts a sentence, and leaves a member's name as they wrote it. */
 const sentenceStart = (who: string) => STAND_INS.get(who) ?? who;
 
 /**
- * Everything the web says in Brazilian Portuguese, the one a fund of Brazil speaks (Country.dictionary, spec, 8),
+ * Everything the web says in Brazilian Portuguese, the one a fund of Brazil speaks (Country.dictionary),
  * written sentence by sentence from the neutral Spanish: você, "dinheiro", "reais", and none of Argentina's or
  * Mexico's words. What changes by country (the Pix key, the token, the clock) comes in as a value, from COUNTRIES.
  * What the group wrote (the agreed expense, a note) follows "com" or goes in parentheses, which never contract with

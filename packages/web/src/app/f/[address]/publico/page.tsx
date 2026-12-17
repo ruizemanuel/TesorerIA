@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: { params: Promise<{ address: 
   return publicFundMetadata((await params).address);
 }
 
-/** The real group's fund, read-only, for anyone (spec, 9.2): no actions and no chat. Its comprobantes open in place. */
+/** The real group's fund, read-only, for anyone: no actions and no chat. Its comprobantes open in place. */
 export default async function PublicFundPage({ params }: { params: Promise<{ address: string }> }) {
   await connection(); // it reads the database and the chain, so it's never prerendered at build time
   const { address } = await params;

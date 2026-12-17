@@ -12,7 +12,7 @@ export function freshChallenge(api: Api): Promise<Challenge> {
 
 /**
  * Makes a passkey for the server's site, on a fresh challenge, and answers what /api/auth/register and
- * /api/auth/key take. The user.id is random (spec, 6): one derived from the name would let a second registration
+ * /api/auth/key take. The user.id is random: one derived from the name would let a second registration
  * replace the passkey that controls the account. The key itself is not sent: the server reads it from the
  * attestation, which stays "none" (the default), so the phone isn't asked to identify itself.
  */

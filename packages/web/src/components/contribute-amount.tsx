@@ -11,7 +11,7 @@ function unitOf(token: "usdt" | "wars", speech: Speech): { mark: string; code: s
 }
 
 /**
- * Aportar's amount (spec, 9.7): in a box of its own, the label and what the account holds over the amount, large,
+ * Aportar's amount: in a box of its own, the label and what the account holds over the amount, large,
  * with its currency beside it, and under it what to fix, or else `note`. The note isn't an alert: in the USDT tab it
  * changes with the fund's rate every 10 s, and a screen reader would read it out each time. The box shows the focus,
  * since the field inside has no border of its own. The field is `w-0 flex-1`: an input is as wide as 20 of its

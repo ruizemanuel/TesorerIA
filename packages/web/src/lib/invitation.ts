@@ -4,12 +4,12 @@ import { type JoinState, MAX_OPEN_JOIN_REQUESTS } from "./join-requests";
 
 export type Invitation =
   | { kind: "join" }
-  // A live fund, to someone not in it (spec, 9.4): "Pedir sumarme", or "Pedir de nuevo" after `why` (it expired).
+  // A live fund, to someone not in it: "Pedir sumarme", or "Pedir de nuevo" after `why` (it expired).
   | { kind: "request"; again: boolean; why?: string }
   | { kind: "closed"; why: string; link?: { href: string; label: string } };
 
 /**
- * What the invitation offers (spec, 9, screen 1, and 9.4): "Sumarme" only where joinFund would take the person, so nobody
+ * What the invitation offers: "Sumarme" only where joinFund would take the person, so nobody
  * makes an account for a fund they can't join; on a live fund, asking to join and then where the request stands
  * (`join`, joinStateOf), unless the fund already has MAX_OPEN_JOIN_REQUESTS open requests from other people
  * (`othersWaiting`, openRequestsFromOthers): that is refused before any form, for the same reason. Otherwise why not,
@@ -32,7 +32,7 @@ export function invitationFor(
     case "live": {
       if (isMember) return { kind: "closed", why: m.invitation.running, ...(fund.address === null ? {} : toFund(`/f/${fund.address}`)) };
       if (fund.members.length >= MAX_MEMBERS) return { kind: "closed", why: m.funds.liveFull };
-      // A proposal made in time goes on in the contract even once the request stopped counting (spec, 9.4).
+      // A proposal made in time goes on in the contract even once the request stopped counting.
       if (join.proposal !== null) return { kind: "closed", why: m.invitation.proposed(join.proposal.proposer, join.proposal.votes, join.proposal.required) };
       if (join.request?.open) return { kind: "closed", why: m.invitation.requested };
       // Even with an expired request of their own: asking again would be refused all the same.

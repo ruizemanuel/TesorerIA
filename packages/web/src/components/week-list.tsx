@@ -5,9 +5,9 @@ import type { Messages } from "../lib/i18n/messages";
 import { Card, CardTitle } from "./ui";
 
 /**
- * The memorable thing (spec, 9.1): the members as in the match's WhatsApp list, who paid and who owes. `fundCountry` is
+ * The memorable thing: the members as in the match's WhatsApp list, who paid and who owes. `fundCountry` is
  * the fund's: on its own screen `m` is its country's too, and on the portada the showcase's amounts keep their
- * currency's code (spec, 12).
+ * currency's code.
  */
 export function WeekList({
   view,

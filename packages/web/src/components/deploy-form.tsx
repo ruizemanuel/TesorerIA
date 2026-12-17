@@ -13,7 +13,7 @@ type Call = Extract<DeployStep, { call: unknown }>["call"];
 type Answer = Exclude<DeployStep, { call: unknown }> | { call: Call; nonce?: string };
 
 /**
- * The creator picks the votes and creates the fund in Celo, signing with their passkey (spec, 9).
+ * The creator picks the votes and creates the fund in Celo, signing with their passkey.
  * `chosenVotes`: the ones of a creation already started, which stay as they are until it ends.
  */
 export function DeployForm({ fundId, memberCount, chosenVotes }: { fundId: string; memberCount: number; chosenVotes: number | null }) {
@@ -25,7 +25,7 @@ export function DeployForm({ fundId, memberCount, chosenVotes }: { fundId: strin
   const [error, setError] = useState("");
   const options = Array.from({ length: memberCount - 2 }, (_, i) => i + 2);
 
-  /** The fund if it's already in Celo, or the call to sign. A createFund that went out is never sent again (spec, 6). */
+  /** The fund if it's already in Celo, or the call to sign. A createFund that went out is never sent again. */
   async function nextStep(): Promise<Exclude<Answer, { pending: unknown }>> {
     const ask = () => api.post<Answer>(`/api/drafts/${fundId}/deploy`, { votesRequired: votes });
     let next = await ask();

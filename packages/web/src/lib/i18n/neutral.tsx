@@ -3,7 +3,7 @@ import type { Dictionary } from "./es";
 
 const SOMEONE = "alguien";
 
-/** Capitalizes the stand-in where it starts a sentence, and leaves a member's name as they wrote it (spec, 9.3). */
+/** Capitalizes the stand-in where it starts a sentence, and leaves a member's name as they wrote it. */
 const sentenceStart = (who: string) => (who === SOMEONE ? "Alguien" : who);
 
 /**

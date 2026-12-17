@@ -1,5 +1,5 @@
 /**
- * The languages the web speaks (spec, 6): each country's own, Spanish (Rioplatense or neutral, by the country) or
+ * The languages the web speaks: each country's own, Spanish (Rioplatense or neutral, by the country) or
  * Portuguese, and English. A page speaks two of them, its country's own and English (languagesOf, in countries.ts).
  */
 export const LOCALES = ["es", "pt", "en"] as const;
@@ -44,7 +44,7 @@ function preferred(acceptLanguage: string): string[] {
 export type LanguageAsk = { cookie?: string | null; acceptLanguage?: string | null };
 
 /**
- * The language of a page whose country speaks `own` (spec, 6), between `own` and English: the cookie, if it names one
+ * The language of a page whose country speaks `own`, between `own` and English: the cookie, if it names one
  * of the two; else the browser's first language that is one of them; English for a browser that asks only for others
  * (it's the global one); `own` with no header, or one with nothing it can read. A cookie the page doesn't speak, like
  * `pt` on a page of Argentina, counts as none.

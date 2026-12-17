@@ -2,7 +2,7 @@ import type { LanguageModel } from "ai";
 import type { Country } from "../countries";
 import { env } from "../env";
 
-/** Whether the chat is on (spec, 8.2): CHAT_MODEL is its switch, like AGENT_SEND is the agent's. */
+/** Whether the chat is on: CHAT_MODEL is its switch, like AGENT_SEND is the agent's. */
 export function chatEnabled(): boolean {
   return env().CHAT_MODEL !== undefined;
 }

@@ -11,7 +11,7 @@ import { hashSchema } from "../../../../../lib/schemas";
 
 const Deployed = z.object({ transactionHash: hashSchema });
 
-/** The draft goes live with the fund created in the transaction (confirmDeploy). It answers in the draft's country (spec, 6). */
+/** The draft goes live with the fund created in the transaction (confirmDeploy). It answers in the draft's country. */
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const user = await currentUser();
   if (user === null) return jsonError(401, messagesOf(request).errors.logIn);
