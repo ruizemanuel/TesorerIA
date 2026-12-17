@@ -11,7 +11,7 @@ import { messagesOf } from "../../../lib/i18n/request";
 import { confirmKeyChange, keyChangeOf } from "../../../lib/key-change";
 import { getSession } from "../../../lib/session";
 
-/** How long the chain gets to show a pending key change, on a request every action's tap waits on. */
+/** Every action's tap waits on this request. */
 const CHAIN_READ_MS = 3_000;
 
 export async function GET(request: Request) {

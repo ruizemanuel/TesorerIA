@@ -1,8 +1,8 @@
 import { FIELD } from "./ui";
 
 /**
- * An amount field (Aportar, Pasar a pesos), with what to fix under it, or else `note`. The note isn't an alert: in
- * Aportar it changes with the fund's rate every 10 s, and a screen reader would read it out each time.
+ * The note isn't an alert: in Aportar it changes with the fund's rate every 10 s, and a screen reader would read it out
+ * each time.
  */
 export function AmountField({
   label,

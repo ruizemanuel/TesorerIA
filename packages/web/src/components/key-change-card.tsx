@@ -9,16 +9,11 @@ import type { Messages } from "../lib/i18n/messages";
 import { useRefresh } from "./refresh-provider";
 import { Button, Card, CardTitle } from "./ui";
 
-/**
- * What a page asks of a member about their passkey. `due`: the request is shown. `resume`: a new passkey
- * is pending already, so the request is to finish the change, not to start it.
- */
 export type KeyChangeAsk = { due: boolean; resume: boolean };
 
-/** Where the browser keeps that the person said "Ahora no": until its session ends. */
 const LATER_KEY = "tesoreria.key-change-later";
 
-/** Whether the person said "Ahora no" in this session. Storage that fails (a private window, blocked site data) reads as no. */
+/** Storage that fails (a private window, blocked site data) reads as no. */
 function saidLater(): boolean {
   try {
     return sessionStorage.getItem(LATER_KEY) === "yes";
@@ -37,7 +32,6 @@ function sayLater(): void {
 
 type Outcome = "open" | "changed" | "waiting";
 
-/** What to tell the person: the step that is running (`starting` is before the first), or else how the change ended. */
 function statusText(m: Messages, step: KeyChangeStep | "starting" | null, outcome: Outcome): string {
   if (step === "starting") return m.keyChange.working;
   if (step !== null) return m.keyChange.step[step];
@@ -46,21 +40,18 @@ function statusText(m: Messages, step: KeyChangeStep | "starting" | null, outcom
 }
 
 /**
- * The key change a button runs: `changeKey` from where `/api/me` says the person is when they tap, and
- * what to tell them meanwhile. A change that completes refreshes the page, which stops asking.
- *
- * With `resume`, the page found a passkey pending, so it asks the chain once as it loads (`confirmOnLoad`): a swap
- * that landed after its page closed is confirmed then, as if the person had tapped, and a failure says nothing.
+ * With `resume`, a passkey is pending, so it asks the chain once as it loads: a swap that landed after its page closed
+ * is confirmed then, as if the person had tapped, and a failure says nothing.
  */
 function useKeyChange(resume = false) {
   const m = useMessages();
   const api = useApi();
   const { refresh } = useRefresh();
   const [step, setStep] = useState<KeyChangeStep | "starting" | null>(null);
-  const [outcome, setOutcome] = useState<Outcome>("open"); // changed or waiting: the button is not offered again
+  const [outcome, setOutcome] = useState<Outcome>("open"); // Changed or waiting: the button is not offered again.
   const [error, setError] = useState("");
-  const busy = useRef(false); // a second click lands before the button re-renders as disabled
-  const asked = useRef(false); // once per page, even when React runs the effect twice
+  const busy = useRef(false); // A second click lands before the button re-renders as disabled.
+  const asked = useRef(false); // Once per page, even when React runs the effect twice.
 
   useEffect(() => {
     if (!resume || asked.current) return;
@@ -93,11 +84,7 @@ function useKeyChange(resume = false) {
   return { change, working: step !== null, outcome, status: statusText(m, step, outcome), error };
 }
 
-/**
- * The button, and under it what is happening or happened, and what went wrong. Both lines are in the page from the
- * start, empty, so that a screen reader announces what they come to say. The button is a secondary one: the screen's
- * primary is its own (Aportar, Pasar a pesos).
- */
+/** Both lines are in the page from the start, empty, so that a screen reader announces what they come to say. */
 function KeyChangeAction({ keyChange }: { keyChange: ReturnType<typeof useKeyChange> }) {
   const m = useMessages();
   const { change, working, outcome, status, error } = keyChange;
@@ -120,13 +107,10 @@ function KeyChangeAction({ keyChange }: { keyChange: ReturnType<typeof useKeyCha
   );
 }
 
-/**
- * The request on the inicio: update your passkey, with "Ahora no", which hides it for this browser session.
- * Once the change is done it stays on screen as the confirmation, even though the refreshed page no longer asks (`due`).
- */
+/** Once the change is done it stays on screen as the confirmation, even though the refreshed page no longer asks. */
 export function KeyChangeCard({ due, resume }: KeyChangeAsk) {
   const m = useMessages();
-  const keyChange = useKeyChange(resume); // the inicio is where the page loads: Tu cuenta opens over it, and doesn't ask again
+  const keyChange = useKeyChange(resume); // The inicio is where the page loads: Tu cuenta opens over it, and doesn't ask again.
   // The server can't know what this browser's session said, so the card is on the page until it's read.
   const [later, setLater] = useState(false);
   useEffect(() => {
@@ -160,7 +144,6 @@ export function KeyChangeCard({ due, resume }: KeyChangeAsk) {
   );
 }
 
-/** The same request in Tu cuenta, where a person goes on purpose: so no "Ahora no". */
 export function KeyChangeSection({ due, resume }: KeyChangeAsk) {
   const m = useMessages();
   const heading = useId();

@@ -16,12 +16,6 @@ import { buttonClass } from "./ui";
 
 const LOOK_EVERY_MS = 30_000;
 
-/**
- * Tu cuenta: who you entered as, what your own account holds (where the agent's
- * reimbursements land), the way to pass it to pesos when there are any, your funds and the way to create another, the
- * fund's invitation link while someone else could still join it (`invite`, FundScreen), the request to update your
- * passkey while it's due (`keyChange`), the language switch and Salir.
- */
 export function AccountPanel({
   userName,
   account,
@@ -34,7 +28,6 @@ export function AccountPanel({
 }: {
   userName: string;
   account: Address;
-  /** The fund's currency and its dollar, if it has one (FundView): what the account is read for. */
   currency: Address;
   dollar: Address | null;
   funds: readonly YourFund[];
@@ -82,10 +75,8 @@ export function AccountPanel({
 }
 
 /**
- * Tus fondos: one row per fund, the one on screen marked and without a link, drafts and open requests
- * with what they are, then "Crear otro fondo". Rows and a text link: "Pasar a pesos" stays the panel's one primary
- * button. The name and its tag share one span inside the flex row, so the space before the tag survives
- * and a long name wraps together with it.
+ * The name and its tag share one span inside the flex row, so the space before the tag survives and a long name wraps
+ * together with it.
  */
 function YourFunds({ funds }: { funds: readonly YourFund[] }) {
   const m = useMessages();
@@ -127,10 +118,6 @@ function YourFunds({ funds }: { funds: readonly YourFund[] }) {
   );
 }
 
-/**
- * Invitar a alguien: the fund's invitation link, as the draft shared it. WhatsApp stays secondary:
- * "Pasar a pesos" is the panel's one primary button.
- */
 function InviteSomeone({ url, fundName }: { url: string; fundName: string }) {
   const m = useMessages();
   const heading = useId();

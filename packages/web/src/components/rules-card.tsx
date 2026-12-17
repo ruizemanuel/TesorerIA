@@ -3,10 +3,6 @@ import type { FundView } from "../lib/fund-view";
 import type { Messages } from "../lib/i18n/messages";
 import { Card, CardTitle } from "./ui";
 
-/**
- * The rules in plain words: what the agent pays back alone, and that the rest is voted; and in a
- * version 2 fund, its fee.
- */
 export function RulesCard({ view, m }: { view: FundView; m: Messages }) {
   const members = view.rows.length;
   const money = (units: bigint) => <span className="money">{formatMoney(units, m)}</span>;

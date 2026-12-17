@@ -18,10 +18,8 @@ import { jsonError, readJson } from "../../../../../lib/http";
 import { localeOf, messagesOf, requestCountryOf } from "../../../../../lib/i18n/request";
 import { type FundScreen, loadFundScreen } from "../../../../../lib/read-fund";
 
-// One answer: a model call or two, well within a minute.
 export const maxDuration = 60;
 
-// What DefaultChatTransport sends; its other fields (id, trigger, messageId) are dropped.
 const ChatBody = z.object({ messages: z.array(z.unknown()).min(1).max(50) });
 
 /** What an error is, never what it says: a validation error's message carries the model's text. */
@@ -30,17 +28,12 @@ function describeError(error: unknown): string {
   return APICallError.isInstance(error) && error.statusCode !== undefined ? `${name} ${error.statusCode}` : name;
 }
 
-/** A step's tokens added up over the steps, or undefined when none of them reports any. */
 function sumTokens(counts: Array<number | undefined>): number | undefined {
   const known = counts.filter((count): count is number => count !== undefined);
   return known.length === 0 ? undefined : known.reduce((total, count) => total + count, 0);
 }
 
-/**
- * The country of the fund at `address`, from its row (fundCountryOf: one select), for what the route answers before it
- * has read the fund's screen. Undefined when even that read fails: the route then speaks the request's country, and the
- * screen's own read meets the trouble and says so.
- */
+/** Undefined when the read fails: the screen's own read meets the trouble and says so. */
 async function countryBeforeTheScreen(address: Address): Promise<CountryCode | undefined> {
   try {
     return await fundCountryOf(await getDb(), address);
@@ -50,14 +43,6 @@ async function countryBeforeTheScreen(address: Address): Promise<CountryCode | u
   }
 }
 
-/**
- * The chat with the agent: one message of a member of a live fund, answered as a stream. It reads the fund
- * and answers in the request's language: if the page changes language in the middle of a conversation, the
- * history stays as it was and the next answer comes in the new language. It speaks the fund's country:
- * from the fund's row once it knows the address is one, and from the fund's screen once it has read it. Before
- * that, and if the row can't be read, the request's. Its language is the one the request picks for that country, the
- * row's or else the request's (localeOf).
- */
 export async function POST(request: Request, { params }: { params: Promise<{ address: string }> }) {
   const outside = messagesOf(request);
   const user = await currentUser();
@@ -73,8 +58,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ add
   const conversation = await readChatRequest(body.value.messages, beforeScreen);
   if (!conversation.ok) return jsonError(400, conversation.error);
 
-  // Everything that can fail before the model comes before the cap, so a failure costs the member nothing: the
-  // brief, the history as the model reads it, and the model itself.
+  // Everything that can fail before the model comes before the cap, so a failure costs the member nothing.
   let screen: FundScreen | null;
   try {
     screen = await loadFundScreen(address, user, { locale });
@@ -124,8 +108,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ add
         finish: "abort",
       });
     },
-    // The model or the gateway failed (a card the model got wrong is no failure: it never gets here). One line, with
-    // only what failed; the SDK would log the whole error. It's awaited, so onEnd's write, if any, comes after.
+    // A card the model got wrong is no failure: it never gets here. The SDK would log the whole error. It's awaited,
+    // so onEnd's write, if any, comes after.
     onError: async ({ error }) => {
       console.error(`The chat failed for fund ${address}: ${describeError(error)}`);
       await recordChatUsage(db, reservation.id, { finish: "error" }).catch(() => {});

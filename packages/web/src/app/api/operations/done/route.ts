@@ -10,7 +10,7 @@ const Done = z.object({
   userOpHash: hashSchema,
   transactionHash: hashSchema,
   success: z.boolean(),
-  /** The receipt's block, in decimal. A page loaded before it was asked for doesn't send it. */
+  /** A page loaded before it was asked for doesn't send it. */
   blockNumber: z
     .string()
     .regex(/^\d{1,78}$/)

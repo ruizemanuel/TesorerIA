@@ -12,9 +12,8 @@ import { getLocale, getMessages } from "../../../../lib/i18n/server";
 import { loadFundScreen } from "../../../../lib/read-fund";
 import { safeNext } from "../../../../lib/safe-next";
 
-/** Every movement of the fund: the second tab of the bottom bar. */
 export default async function MovementsPage({ params }: { params: Promise<{ address: string }> }) {
-  await connection(); // it depends on who's asking and reads the chain, so it's never prerendered at build time
+  await connection(); // It depends on who's asking and reads the chain, so it's never prerendered at build time.
   const { address } = await params;
   if (!isAddress(address, { strict: false })) notFound();
   const user = await currentUser();

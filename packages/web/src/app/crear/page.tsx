@@ -13,10 +13,6 @@ import { getMessages, getPageCountry } from "../../lib/i18n/server";
 
 type Search = Promise<{ country?: string | string[] }>;
 
-/**
- * The country the group is from: the one the page's link names (`?country=MX`, from "¿De dónde es el
- * grupo?") if this deployment offers it, else the page's own, its IP's if offered.
- */
 async function chosenCountry(searchParams: Search): Promise<CountryCode> {
   const { country } = await searchParams;
   return isCountryCode(country) && offeredNow().includes(country) ? country : getPageCountry();
@@ -26,12 +22,8 @@ export async function generateMetadata({ searchParams }: { searchParams: Search 
   return { title: (await getMessages(await chosenCountry(searchParams))).home.create };
 }
 
-/**
- * Creating a fund, for the country chosen: its texts, its defaults and the way it writes an amount
- * change together, built here, and the form, which runs in the browser, speaks it too.
- */
 export default async function CreatePage({ searchParams }: { searchParams: Search }) {
-  await connection(); // it depends on who's asking, so it's never prerendered at build time (no settings there)
+  await connection(); // It depends on who's asking, so it's never prerendered at build time (no settings there).
   const country = await chosenCountry(searchParams);
   const m = await getMessages(country);
   const user = await currentUser();

@@ -5,11 +5,6 @@ import { useMessages } from "../lib/i18n/client";
 import { whatsAppLink } from "../lib/share";
 import { Button, ButtonLink } from "./ui";
 
-/**
- * The two ways to send something to the group: WhatsApp, opened with `text` already written, and a
- * button that copies `copyText` and says so ("Copiado"). WhatsApp is the primary button unless the screen already has
- * one (`variant="secondary"`): one primary per screen.
- */
 export function ShareButtons({
   text,
   copyText,
@@ -33,7 +28,7 @@ export function ShareButtons({
         onClick={() =>
           navigator.clipboard.writeText(copyText).then(
             () => setCopied(true),
-            () => {}, // no clipboard (an old browser, no permission): what's to copy is on screen to copy by hand
+            () => {}, // No clipboard (an old browser, no permission): what's to copy is on screen to copy by hand.
           )
         }
       >

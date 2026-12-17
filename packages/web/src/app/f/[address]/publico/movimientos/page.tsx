@@ -16,12 +16,8 @@ export async function generateMetadata({ params }: { params: Promise<{ address: 
   return publicFundMetadata((await params).address);
 }
 
-/**
- * Every movement of the real group's fund, read-only, for anyone: where the public view's Ver todos goes.
- * The arrow goes back to it, and its comprobantes and summaries open over it, as Movimientos opens them over the inicio.
- */
 export default async function PublicMovementsPage({ params }: { params: Promise<{ address: string }> }) {
-  await connection(); // it reads the database and the chain, so it's never prerendered at build time
+  await connection(); // It reads the database and the chain, so it's never prerendered at build time.
   const { address } = await params;
   if (!isAddress(address, { strict: false })) notFound();
   const screen = await loadPublicFundScreen(address, await getLocale(await getFundCountry(address)));

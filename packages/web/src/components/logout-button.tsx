@@ -5,10 +5,7 @@ import { useState } from "react";
 import { useMessages } from "../lib/i18n/client";
 import { Button } from "./ui";
 
-/**
- * Salir. Like Entrar, it stays disabled from the tap until the page changes, so a second tap sends nothing; a logout
- * that fails gives the button back, saying so.
- */
+/** It stays disabled from the tap until the page changes, so a second tap sends nothing. */
 export function LogoutButton() {
   const m = useMessages();
   const router = useRouter();

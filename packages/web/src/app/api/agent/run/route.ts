@@ -17,19 +17,14 @@ export const maxDuration = 300;
 
 const COOLDOWN = "agent-run-cooldown";
 
-/**
- * A run right after a member's operation, so the agent acts without waiting for the heartbeat. It runs
- * as a heartbeat, under the same lock, so it writes the week summaries too when it is the run that gets the lock
- * (whichever run holds the lock writes them).
- */
+/** It runs as a heartbeat, under the same lock: whichever run holds the lock writes the week summaries. */
 export async function POST(request: Request) {
   const m = messagesOf(request);
   const user = await currentUser();
   if (user === null) return jsonError(401, m.errors.logIn);
   const db = await getDb();
   if (!(await fundsOf(db, user.id)).some((f) => f.status === "live")) return jsonError(403, m.errors.notInAFund);
-  // At most once a minute, whoever asks: the lock is never released, it just expires. Retry-After says when, so the
-  // browser asks once more then and the operation doesn't wait for the heartbeat.
+  // At most once a minute, whoever asks: the lock is never released, it just expires.
   if (!(await acquireLock(db, COOLDOWN, randomUUID(), 60_000))) {
     const response = jsonError(429, m.errors.agentJustRan);
     response.headers.set("retry-after", String(Math.max(1, Math.ceil((await lockTimeLeft(db, COOLDOWN)) / 1000))));

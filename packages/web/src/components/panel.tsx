@@ -7,10 +7,8 @@ import { useRefresh } from "./refresh-provider";
 import { BackArrow } from "./ui";
 
 /**
- * Aportar, Cargar gasto, the comprobante and the rest open here: a native <dialog>, which traps
- * the focus and closes with Escape. The panel lives in the URL (`?p=…`), so closing it goes to `closeHref`,
- * through the History API like PanelLink: the page under it is already there, and the server isn't asked again.
- * `panel` is what it shows (panelKey); `icon`, if any, goes before the title.
+ * Closing goes to `closeHref` through the History API: the page under it is already there, and the server isn't asked
+ * again.
  */
 export function Panel({
   panel,
@@ -28,13 +26,12 @@ export function Panel({
   const m = useMessages();
   const dialog = useRef<HTMLDialogElement>(null);
   const { afterRefresh } = useRefresh();
-  // Closed, with the URL still naming the panel until a refresh on its way lands (see close).
+  // Closed, with the URL still naming the panel until a refresh on its way lands.
   const closing = useRef(false);
 
   /**
-   * The URL follows the closing once no refresh is on its way (RefreshProvider): at once, almost always. Meanwhile
-   * the URL still names the panel, and a tap on its link opens it again as it is (PanelLink), which calls the
-   * closing off. By then the panel may be gone too, with the page it was on.
+   * The URL follows the closing once no refresh is on its way. Meanwhile a tap on the panel's link opens it again as it
+   * is, which calls the closing off. By then the panel may be gone too, with the page it was on.
    */
   function close() {
     closing.current = true;
@@ -45,10 +42,9 @@ export function Panel({
     });
   }
 
-  // After every render, not only the first: the dialog follows the URL. The router can still apply a closing and a
-  // reopening of this same panel together (the browser's back and a tap, while a refresh is on its way): nothing
-  // changes for PanelHost, this dialog stays mounted, closed, and it must open again. The URL is read, not the
-  // router's state: right after a closing it no longer names the panel, while the router can still say it does.
+  // After every render: the router can apply a closing and a reopening of this panel together (back and a tap, while a
+  // refresh is on its way), and this dialog stays mounted, closed. The URL is read, not the router's state: right after
+  // a closing it no longer names the panel, while the router can still say it does.
   useEffect(() => {
     const element = dialog.current;
     if (element === null || element.open || closing.current) return;

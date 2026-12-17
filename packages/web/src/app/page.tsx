@@ -18,11 +18,7 @@ import { getLocale, getMessages } from "../lib/i18n/server";
 import { requestsOf } from "../lib/join-requests";
 import { loadPublicFundScreen } from "../lib/read-fund";
 
-/**
- * The real group's fund for the portada, or null: a settings or chain problem never takes the portada down, but it
- * goes to the logs, so a portada without its live week doesn't go unnoticed. It's read in the language the request
- * picks for the fund's country, as its public view reads it: the portada shows only its view and its country.
- */
+/** A settings or chain problem never takes the portada down, but it goes to the logs. */
 async function liveFund(address: string) {
   try {
     const fund = getAddress(address);
@@ -33,20 +29,18 @@ async function liveFund(address: string) {
   }
 }
 
-/** The portada: what it is, the real group's week and rules live, and the links for the judges. */
 export default async function Home() {
-  await connection(); // it depends on who's asking and reads the chain, so it's never prerendered at build time
+  await connection(); // It depends on who's asking and reads the chain, so it's never prerendered at build time.
   const m = await getMessages();
   const user = await currentUser();
   if (user) {
     const db = await getDb();
-    // Expired requests too, while a proposal made in time could still carry them in: the invitation admits them, or offers to ask again.
+    // Expired requests too, while a proposal made in time could still carry them in.
     const [funds, requests] = await Promise.all([fundsOf(db, user.id), requestsOf(db, user.id, { withinReach: true })]);
     const target = homeTarget({ funds, lastFund: (await cookies()).get(LAST_FUND_COOKIE)?.value, requests });
     if (target !== null) redirect(target);
   }
   const publicFund = env().PUBLIC_FUND;
-  // Without the live list it's the same page, with "Entrar" in the place of "Ver un fondo real".
   const real = publicFund ? await liveFund(publicFund) : null;
 
   return (

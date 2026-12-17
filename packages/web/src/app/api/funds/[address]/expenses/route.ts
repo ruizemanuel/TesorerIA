@@ -13,7 +13,7 @@ import { countryCodeOf } from "../../../../../lib/fund-country";
 import { jsonError, readJson } from "../../../../../lib/http";
 import { messagesOf } from "../../../../../lib/i18n/request";
 
-// The agent runs inside the request, like the heartbeat's; its lock outlives this (agent-runner.ts).
+// The agent runs inside the request, and its lock outlives this.
 export const maxDuration = 300;
 
 // Generous caps: submitExpense answers with the friendly message well before these.
@@ -25,10 +25,7 @@ const Expense = z.object({
   confirmDuplicate: z.boolean().optional(),
 });
 
-/**
- * Keeps the expense and hands it to the agent right away. The fund comes first: its country
- * says how the amount is written, and what the route answers from then on.
- */
+/** The fund comes first: its country says how the amount is written, and what the route answers from then on. */
 export async function POST(request: Request, { params }: { params: Promise<{ address: string }> }) {
   const outside = messagesOf(request);
   const user = await currentUser();

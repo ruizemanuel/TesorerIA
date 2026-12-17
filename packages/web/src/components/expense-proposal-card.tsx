@@ -14,11 +14,6 @@ import { Button } from "./ui";
 
 export type ProposalPart = Extract<ChatUIMessage["parts"][number], { type: "tool-proposeExpense" }>;
 
-/**
- * The card the agent shows to load an expense. The member confirms it: it goes through the same route as
- * the Cargar gasto panel, with the tool call's id as its key, so a double tap keeps one expense. Its answer goes back
- * to the conversation without asking the model again.
- */
 export function ExpenseProposalCard({
   part,
   fund,

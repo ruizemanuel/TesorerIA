@@ -19,11 +19,8 @@ import { fundPageMetadata } from "../../lib/site-metadata";
 type Search = { searchParams: Promise<{ next?: string }> };
 
 /**
- * The country Entrar speaks when it leads to a fund's or a draft's page that exists (pathCountryOf): that page's, as it
- * will once the person is in. A fund's link, the one a week's summary ends with, sends anyone without a
- * session here, its link preview included. Undefined anywhere else: Entrar speaks the visitor's, as the root layout
- * does. So does it when the database can't say, as it did before it asked: the page comes up all the same. Read once
- * per request, for the page and its title.
+ * A fund's link sends anyone without a session here, its link preview included. When the database can't say, the page
+ * comes up all the same, in the visitor's country.
  */
 const leadsToCountry = cache(async (target: string): Promise<CountryCode | undefined> => {
   try {
@@ -34,10 +31,6 @@ const leadsToCountry = cache(async (target: string): Promise<CountryCode | undef
   }
 });
 
-/**
- * Entrar's title. On the way to a fund or a draft, it's that one's preview (fundPageMetadata), in its country, with the
- * site's description in its language: what the visitor's site says on this page is the other half.
- */
 export async function generateMetadata({ searchParams }: Search): Promise<Metadata> {
   const country = await leadsToCountry(safeNext((await searchParams).next));
   if (country === undefined) return { title: (await getMessages()).login.title };
@@ -45,10 +38,6 @@ export async function generateMetadata({ searchParams }: Search): Promise<Metada
   return fundPageMetadata(m, { title: m.login.title, description: m.meta.description }, await getMessages());
 }
 
-/**
- * Entrar. On the way to a fund or a draft it speaks that one's country (leadsToCountry): its switch and its
- * button, which run in the browser, too, and its main's `lang`. Anywhere else it's the root layout's, which says both.
- */
 export default async function EnterPage({ searchParams }: Search) {
   const { next } = await searchParams;
   const target = safeNext(next);

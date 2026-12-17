@@ -9,13 +9,8 @@ import { useApi, useMessages } from "../lib/i18n/client";
 import { Button } from "./ui";
 
 type Call = Extract<DeployStep, { call: unknown }>["call"];
-/** The deploy route's answer: a DeployStep whose pinned nonce comes as a decimal string (JSON has no bigint). */
 type Answer = Exclude<DeployStep, { call: unknown }> | { call: Call; nonce?: string };
 
-/**
- * The creator picks the votes and creates the fund in Celo, signing with their passkey.
- * `chosenVotes`: the ones of a creation already started, which stay as they are until it ends.
- */
 export function DeployForm({ fundId, memberCount, chosenVotes }: { fundId: string; memberCount: number; chosenVotes: number | null }) {
   const m = useMessages();
   const api = useApi();
@@ -25,20 +20,19 @@ export function DeployForm({ fundId, memberCount, chosenVotes }: { fundId: strin
   const [error, setError] = useState("");
   const options = Array.from({ length: memberCount - 2 }, (_, i) => i + 2);
 
-  /** The fund if it's already in Celo, or the call to sign. A createFund that went out is never sent again. */
+  /** A createFund that went out is never sent again. */
   async function nextStep(): Promise<Exclude<Answer, { pending: unknown }>> {
     const ask = () => api.post<Answer>(`/api/drafts/${fundId}/deploy`, { votesRequired: votes });
     let next = await ask();
     while ("pending" in next) {
       // One went out and the server never got its receipt: the bundler's answer comes before anything else.
       setStep("sending");
-      await settleOperation(api, next.pending); // "en camino" while it isn't included
+      await settleOperation(api, next.pending);
       next = await ask();
     }
     return next;
   }
 
-  /** Signs and sends the call, pinned to `nonce` when it resends one that never came back; the fund's address. */
   async function create(call: Call, nonce: string | undefined): Promise<string> {
     const me = await loadMe(api);
     const info = { kind: "create-fund", draftId: fundId } as const;
@@ -78,10 +72,9 @@ export function DeployForm({ fundId, memberCount, chosenVotes }: { fundId: strin
               router.push(`/f/${await create(next.call, next.nonce)}`);
             }
           } catch (caught) {
-            // Only a deploy this click built is called off, so people can join again: a refusal from the server,
-            // say while another tab is signing, leaves the draft as it is. Nor is one that went out and may still
-            // land: reopening the draft would let the list change under a createFund that is about to be created.
-            // The server also keeps the list frozen while a createFund is on its way.
+            // Only a deploy this click built is called off, so people can join again: a refusal from the server, say
+            // while another tab is signing, leaves the draft as it is. Nor is one that went out and may still land:
+            // reopening the draft would let the list change under a createFund that is about to be created.
             if (built && !isOnItsWay(caught)) await api.del(`/api/drafts/${fundId}/deploy`).catch(() => {});
             setError(userMessage(caught, m));
             setStep("idle");

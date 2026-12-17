@@ -14,10 +14,6 @@ import { sideOf } from "../../../../lib/i18n/locales";
 import { getMessages } from "../../../../lib/i18n/server";
 import { safeNext } from "../../../../lib/safe-next";
 
-/**
- * A draft: who joined, the link to share, and for its creator, creating it in Celo. It speaks the draft's
- * country: its link and its form, which run in the browser, too.
- */
 export default async function DraftPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const user = await currentUser();

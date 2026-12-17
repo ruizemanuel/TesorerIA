@@ -5,7 +5,6 @@ import { countUpStart } from "../lib/count-up";
 import { WARS_UNIT, formatMoney } from "../lib/format";
 import { useMessages } from "../lib/i18n/client";
 
-/** The one moment: the balance counts up to its new value after your contribution, in ~600 ms, once. */
 export function CountUp({ from, to }: { from: bigint; to: bigint }) {
   const m = useMessages();
   const [value, setValue] = useState(from);

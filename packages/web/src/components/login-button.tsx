@@ -8,7 +8,6 @@ import { useApi, useMessages } from "../lib/i18n/client";
 import { safeNext } from "../lib/safe-next";
 import { Button } from "./ui";
 
-/** Entrar. The button asks for a passkey of the site the server names (the current one). */
 export function LoginButton({ next = "/" }: { next?: string }) {
   const m = useMessages();
   const api = useApi();
@@ -21,7 +20,7 @@ export function LoginButton({ next = "/" }: { next?: string }) {
     setError("");
     try {
       await logInWithPasskey(api);
-      router.replace(safeNext(next)); // the prop is checked again here: this never leaves the site
+      router.replace(safeNext(next)); // The prop is checked again here: this never leaves the site.
       router.refresh();
     } catch (caught) {
       setError(loginMessage(caught, m));

@@ -1,21 +1,14 @@
 import { type ReactNode, useId } from "react";
 import { type Speech, wordsOf } from "../lib/countries";
 
-/**
- * The currency each tab's amount is in, as the pill beside it says it: a sign, and the code. The fund's currency takes
- * its country's: the sign as the country writes it ("$", the same in both languages, since the code beside it says
- * which pesos) and the code in the screen's language ("ARS", "MXN").
- */
 function unitOf(token: "usdt" | "wars", speech: Speech): { mark: string; code: string } {
   return token === "usdt" ? { mark: "₮", code: "USDT" } : { mark: speech.country.money.own.mark, code: wordsOf(speech).code };
 }
 
 /**
- * Aportar's amount: in a box of its own, the label and what the account holds over the amount, large,
- * with its currency beside it, and under it what to fix, or else `note`. The note isn't an alert: in the USDT tab it
- * changes with the fund's rate every 10 s, and a screen reader would read it out each time. The box shows the focus,
- * since the field inside has no border of its own. The field is `w-0 flex-1`: an input is as wide as 20 of its
- * letters, which at 44 px pushed the whole panel past a phone's width.
+ * The note isn't an alert: in the USDT tab it changes with the fund's rate every 10 s, and a screen reader would read it
+ * out each time. The box shows the focus: the field has no border. The field is `w-0 flex-1`: an input is as wide as 20
+ * of its letters, which at 44 px pushes the whole panel past a phone's width.
  */
 export function ContributeAmount({
   label,
@@ -29,7 +22,6 @@ export function ContributeAmount({
   speech,
 }: {
   label: string;
-  /** What the account holds, short: `contribute.youHold`. */
   held: ReactNode;
   token: "usdt" | "wars";
   value: string;
@@ -37,7 +29,6 @@ export function ContributeAmount({
   note?: string;
   disabled: boolean;
   onChange: (text: string) => void;
-  /** The screen's language and the fund's country, whose currency the pill names. */
   speech: Speech;
 }) {
   const id = useId();

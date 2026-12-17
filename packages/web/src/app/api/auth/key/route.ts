@@ -11,8 +11,8 @@ import { attestationSchema, hexSchema } from "../../../../lib/schemas";
 import { getSession } from "../../../../lib/session";
 
 /**
- * How long the chain gets to show a pending key, read while the start holds the person's key-change lock: well inside
- * KEY_CHANGE_LOCK_TTL_MS, so the lock can't expire and let a send in between the read and the replace.
+ * Read while the start holds the person's key-change lock: well inside KEY_CHANGE_LOCK_TTL_MS, so the lock can't expire
+ * and let a send in between the read and the replace.
  */
 const CHAIN_READ_MS = 15_000;
 
@@ -24,7 +24,6 @@ const KeyChangeStart = z.object({
   clientDataJSON: z.string().max(4096),
 });
 
-/** Keeps the passkey the member just made as their pending one, and answers its key: the swap's. */
 export async function POST(request: Request) {
   const m = messagesOf(request);
   const user = await currentUser();
@@ -38,7 +37,7 @@ export async function POST(request: Request) {
     user,
     input: body.value,
     rpId: RP_ID,
-    pilot: KEY_CHANGE_PILOT, // due only for them while it's set, as /api/me says
+    pilot: KEY_CHANGE_PILOT,
     origin: ORIGIN,
     readKey: (account) => readSafeKey(quickCeloClient(CHAIN_READ_MS), account),
     m,

@@ -3,11 +3,7 @@
 import { useMessages } from "../lib/i18n/client";
 import { ShareButtons } from "./share-buttons";
 
-/**
- * A week's summary: the text exactly as it goes to the group, and the two ways to send it, "Mandar por
- * WhatsApp" (the panel's one primary) and "Copiar". Both take this same `text`, so what goes out is what's on screen.
- * The public view shows the text alone (`shareable` false).
- */
+/** Both ways to send it take this same `text`, so what goes out is what's on screen. */
 export function SummaryPanel({ text, shareable }: { text: string; shareable: boolean }) {
   const m = useMessages();
   return (

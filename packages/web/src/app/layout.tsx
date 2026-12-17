@@ -9,7 +9,7 @@ import { getLocale, getMessages, getPageCountry } from "../lib/i18n/server";
 import { siteMetadata } from "../lib/site-metadata";
 import "./globals.css";
 
-// One variable family: width 75–125 %, weight 100–900. `axes` only works without `weight`.
+// `axes` only works without `weight`.
 const encodeSans = Encode_Sans({ subsets: ["latin"], axes: ["wdth"], variable: "--font-encode-sans" });
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -18,11 +18,6 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export const viewport: Viewport = { themeColor: "#ffffff", width: "device-width", initialScale: 1 };
 
-/**
- * Every page, for the country of its IP when it's offered, in the language its request picks for that country:
- * a fund's pages speak the fund's instead (f/[address]/layout.tsx). Reading the cookie renders each page per
- * request, as they already were.
- */
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const country = await getPageCountry();
   const locale = await getLocale(country);

@@ -6,7 +6,7 @@
   --color-ink: #1b1f3b;
   --color-muted: #5b6080;
   --color-line: #e4e7f2;
-  /* Form controls' boundaries: 3.29:1 on surface, 3.02:1 on bg (WCAG 1.4.11 asks for 3:1). Dividers and cards keep `line`. */
+  /* Form controls' boundaries: 3.29:1 on surface, 3.02:1 on bg (WCAG 1.4.11 asks for 3:1). */
   --color-field-line: #868cae;
   --color-primary: #2638b8;
   --color-tint: #e6e9f8;
@@ -24,32 +24,29 @@ body {
   line-height: 1.45;
 }
 
-/* Every amount: tabular, lining figures. */
 .money {
   font-variant-numeric: lining-nums tabular-nums;
   white-space: nowrap;
 }
 
-/* Narrow, heavy figures: the balance and the list's numbers. */
 .narrow {
   font-stretch: 80%;
 }
 
-/* The resaltador marks your own name in the week's list, and nothing else. */
 .marked {
   background: linear-gradient(transparent 30%, var(--color-highlight) 30%, var(--color-highlight) 90%, transparent 90%);
   padding: 0 3px;
 }
 
 /*
- * In the base layer, so a utility can still set them: unlayered CSS beats every layer, utilities too, and kept
- * Aportar's 44 px amount at 16 px. After Tailwind's own base (preflight), they still win over it.
+ * In the base layer, so a utility can still set them: unlayered CSS beats every layer, utilities too. After Tailwind's
+ * own base (preflight), they still win over it.
  */
 @layer base {
   input,
   select,
   textarea {
-    font-size: 16px; /* under 16 px, iOS zooms into the field */
+    font-size: 16px; /* Under 16 px, iOS zooms into the field. */
   }
 
   :focus-visible {
@@ -58,7 +55,7 @@ body {
   }
 }
 
-/* Tailwind 4 leaves buttons with the arrow: everything clickable shows the hand, and nothing disabled does. */
+/* Tailwind 4 leaves buttons with the arrow. */
 @layer base {
   button:not(:disabled),
   [role="button"]:not(:disabled),
@@ -67,7 +64,6 @@ body {
   }
 }
 
-/* The panel: a sheet that rises from the bottom on a phone, a 420 px column on the right from 1024 px. */
 .panel {
   margin: 0;
   margin-top: auto;
@@ -106,7 +102,6 @@ body {
   }
 }
 
-/* The one moment: your check appears when your contribution lands. */
 .check-in {
   animation: check-in 300ms ease-out;
 }
@@ -117,7 +112,6 @@ body {
   }
 }
 
-/* "El agente está escribiendo…": three dots, still with reduced motion. */
 .typing {
   display: inline-flex;
   gap: 3px;

@@ -1,11 +1,6 @@
 import type { Messages } from "../lib/i18n/messages";
 import { LanguageSwitch } from "./language-switch";
 
-/**
- * The public view's notice, with the language switch: on its inicio and on its list of movements. On a
- * phone the notice lines up with the page, beside the switch; on a computer it's centered on the page, with the
- * switch in a column of its own.
- */
 export function PublicNotice({ m }: { m: Messages }) {
   return (
     <div className="flex items-center gap-2 bg-tint px-4 text-sm lg:grid lg:grid-cols-[1fr_auto_1fr]">

@@ -10,7 +10,6 @@ import { ProposeMemberButton } from "./propose-member-button";
 import { buttonClass } from "./ui";
 import { VoteButton } from "./vote-button";
 
-/** The movements, newest first: avatar, one sentence (with a heads-up under it, when Proponer sumarlo has one), the time, and at most one action. */
 export function TimelineList({
   items,
   fund,
@@ -27,15 +26,13 @@ export function TimelineList({
   fundName: string;
   now: Date;
   readOnly?: boolean;
-  /** The fund has been closed: its proposals can no longer be voted. */
   closed?: boolean;
-  /** Where the comprobante and Aportar open: "" for this page, or the inicio's path from Movimientos. */
   basePath?: string;
   /** Whose initials your own operations on their way wear: the timeline names their actor "Vos" ("You" in English). */
   viewerName?: string;
   m: Messages;
 }) {
-  // Each sentence's id, for the links under it to say what they're about: the inicio shows the list twice (phone, desktop).
+  // The inicio shows the list twice (phone, desktop).
   const listId = useId();
   if (items.length === 0) {
     return (
@@ -55,7 +52,6 @@ export function TimelineList({
         const { actor } = item;
         // Only your own operations are pending and by a member (the agent's expenses are by the agent).
         const who = item.pending && actor.kind === "member" ? viewerName : actor.kind === "member" ? actor.name : fundName;
-        // Proponer sumarlo, when it is offered here: its heads-up (the requester's name is someone else's) shows exactly then.
         const proposeMember = item.action?.kind === "propose-member" && !readOnly && !closed && item.action.canPropose ? item.action : null;
         const sentence = `${listId}-${i}`;
         return (
@@ -68,7 +64,7 @@ export function TimelineList({
               {proposeMember?.headsUp && <p className="mt-0.5 text-[13px] leading-snug text-muted">{proposeMember.headsUp}</p>}
               <p className="mt-0.5 text-xs text-muted">{item.pending ? m.movements.onItsWay : formatWhen(item.at, now, m)}</p>
               {item.action?.kind === "receipt" && (
-                // 44 px to tap, all of them inside its own row: a box down to the divider read as the next row's.
+                // 44 px to tap, all of them inside its own row: a box down to the divider reads as the next row's.
                 <PanelLink
                   href={`${basePath}?p=comprobante&id=${encodeURIComponent(item.id)}`}
                   aria-describedby={sentence}

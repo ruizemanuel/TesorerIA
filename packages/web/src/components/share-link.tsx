@@ -3,10 +3,6 @@
 import { useMessages } from "../lib/i18n/client";
 import { ShareButtons } from "./share-buttons";
 
-/**
- * The invitation link, to copy or send by WhatsApp. WhatsApp is the primary button unless the
- * screen already has one (`variant="secondary"`): one primary per screen.
- */
 export function ShareLink({ url, fundName, variant = "primary" }: { url: string; fundName: string; variant?: "primary" | "secondary" }) {
   const m = useMessages();
   return (

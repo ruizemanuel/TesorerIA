@@ -28,10 +28,9 @@ function rpcError(id: unknown, status: number, message: string) {
   return Response.json({ jsonrpc: "2.0", id: id ?? null, error: { code: -32600, message } }, { status });
 }
 
-/** How long Pimlico gets to answer; a key change's lock (KEY_CHANGE_LOCK_TTL_MS) outlasts it. */
+/** A key change's lock (KEY_CHANGE_LOCK_TTL_MS) outlasts it. */
 const PIMLICO_TIMEOUT_MS = 30_000;
 
-/** One JSON-RPC request to the bundler: the fork's stand-in on the fork, Pimlico (with the key) otherwise. */
 async function ask(request: BundlerRequest): Promise<Answer> {
   const { CHAIN_MODE, CELO_RPC_URL, PIMLICO_API_KEY, PIMLICO_SPONSORSHIP_POLICY_ID } = env();
   if (CHAIN_MODE === "fork") {
@@ -55,7 +54,6 @@ async function ask(request: BundlerRequest): Promise<Answer> {
   return { status: response.status, text: await response.text() };
 }
 
-/** Pimlico's current "fast" maxFeePerGas, which a sponsored operation's fee is held to (see `checkSponsoredGas`). */
 async function fastMaxFeePerGas(): Promise<bigint> {
   const { status, text } = await ask({ jsonrpc: "2.0", id: 1, method: "pimlico_getUserOperationGasPrice", params: [] });
   if (status !== 200) throw new Error(`gas price: ${status}`);
@@ -75,7 +73,7 @@ export async function POST(request: Request) {
     user === null ? null : { id: user.id, account: user.account, keyChangeKey: await keyChangeKeyFor(db, user, await getSession()) },
     body,
     PIMLICO_SPONSORSHIP_POLICY_ID ?? "fork",
-    CHAIN_MODE === "fork" ? null : fastMaxFeePerGas, // the fork has no paymaster to protect
+    CHAIN_MODE === "fork" ? null : fastMaxFeePerGas, // The fork has no paymaster to protect.
     // The agent deployCall names: a createFund that names another isn't sponsored. Passed uncalled: it throws when
     // AGENT_PRIVATE_KEY is wrong, and only a creator's request needs it.
     agentAddress,
@@ -86,13 +84,12 @@ export async function POST(request: Request) {
   return forward(check.request);
 }
 
-/** Asks the bundler, and passes its answer on once `checkBundlerAnswer` lets it. */
 async function forward(request: BundlerRequest, answered?: (answer: Answer) => Promise<void>): Promise<Response> {
   let answer: Answer;
   try {
     answer = await ask(request);
   } catch {
-    return rpcError(request.id, 502, "The bundler didn't answer"); // nothing of the failed request (its URL carries the key) goes back
+    return rpcError(request.id, 502, "The bundler didn't answer"); // Nothing of the failed request (its URL carries the key) goes back.
   }
   logSponsorCap(answer);
   await answered?.(answer);
@@ -101,29 +98,22 @@ async function forward(request: BundlerRequest, answered?: (answer: Answer) => P
   return new Response(answer.text, { status: answer.status, headers: { "content-type": "application/json" } });
 }
 
-/**
- * Logs Pimlico refusing to sponsor because its policy is over a cap (`sponsorCapIn`): trying again won't help until the
- * cap is raised or resets, so the team has to see it. Nothing of the person goes in, only the cap.
- */
+/** Nothing of the person goes in the log, only the cap. */
 function logSponsorCap({ text }: Answer) {
   let message: unknown;
   try {
     message = (JSON.parse(text) as { error?: { message?: unknown } }).error?.message;
   } catch {
-    return; // not JSON, or not an object: no refusal to read
+    return;
   }
   const cap = typeof message === "string" ? sponsorCapIn(message) : null;
   if (cap !== null) console.warn(`/api/bundler: Pimlico refused to sponsor an operation, its policy is over a cap: ${cap}`);
 }
 
 /**
- * Sends a key change to the bundler holding the person's key change lock (`keyChangeLock`), which a start
- * of theirs takes too, so the pending passkey can't be replaced between the check that this session may swap to it
- * and the swap going out. Inside it, that check is made again, and the operation is recorded, under the hash
- * EntryPoint v0.7 gives it, before it leaves: from then on it counts as on its way, whatever becomes of the answer,
- * and the pending passkey is kept. The bundler's answer then settles it only if it refuses the operation outright,
- * and only if this request is the one that recorded it: otherwise the same operation went out before, and may land.
- * No answer leaves it on its way. Without the lock, or without the record, nothing is sent.
+ * Their key change start takes the same lock, so the pending passkey can't be replaced between the check and the swap.
+ * Recorded before it leaves, it counts as on its way; only an outright refusal settles it, and only for the request
+ * that recorded it: otherwise the same operation went out before, and may land. No lock or no record, nothing is sent.
  */
 async function forwardKeyChange(db: Db, user: CurrentUser, request: BundlerRequest): Promise<Response> {
   const userOp = request.params[0] as { callData: string };
@@ -132,7 +122,7 @@ async function forwardKeyChange(db: Db, user: CurrentUser, request: BundlerReque
   const locked = await withLock(db, keyChangeLock(user.id), KEY_CHANGE_LOCK_TTL_MS, async () => {
     const keyChangeKey = await keyChangeKeyFor(db, user, await getSession());
     if (keyChangeKey === null || keyChangeCallKey(userOp.callData) !== keyChangeKey.toLowerCase()) {
-      return rpcError(request.id, 403, "Only a key change to the passkey this session made or proved is sponsored"); // replaced meanwhile
+      return rpcError(request.id, 403, "Only a key change to the passkey this session made or proved is sponsored"); // Replaced meanwhile.
     }
     let recorded: boolean;
     try {

@@ -8,11 +8,6 @@ import { CountUp } from "./count-up";
 import { PanelLink } from "./panel-link";
 import { buttonClass } from "./ui";
 
-/**
- * The balance, your status, what's in your own account (`account`; never in the public view) and the two actions:
- * Aportar and Cargar gasto. Up to 1023 px it's the white band under the screen's top, over
- * the 4 px stripe; from 1024 px, a card (the stripe is the top bar's).
- */
 export function FundHeader({
   view,
   readOnly,
@@ -36,14 +31,12 @@ export function FundHeader({
         <div className="lg:hidden">
           <FundNameRow fundName={view.name} address={view.address} userName={userName} m={m} />
         </div>
-        {/* The label first, as wallet apps do, so the balance doesn't read as "$ X en el fondo. Estás al día…" */}
         <p className="mt-1 text-sm text-muted lg:mt-0">{m.fund.inFund}</p>
         <p className="narrow money mt-1 text-[50px] font-bold leading-none lg:text-[52px]">
           {previousBalance === undefined ? formatMoney(view.balance, m) : <CountUp from={previousBalance} to={view.balance} />}
         </p>
         {me !== null && (
           <>
-            {/* One idea per line: where you stand, then your share. */}
             <p className={`mt-2 font-semibold ${me.owed === 0n ? "text-ink" : "text-owe"}`}>
               {me.owed > 0n ? m.fund.owe(money(me.owed)) : me.ahead > 0n ? m.fund.upToDateAhead(money(me.ahead)) : m.fund.upToDate}
             </p>

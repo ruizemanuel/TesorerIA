@@ -12,12 +12,6 @@ import { useApi, useMessages } from "../lib/i18n/client";
 import { PersonFields, personFrom } from "./person-fields";
 import { Button, FIELD } from "./ui";
 
-/**
- * Creating a fund, for `country`: the page's LocaleProvider speaks it, so its defaults, the way it
- * reads an amount and the cap it checks it against are that country's. Someone without an account creates it in the
- * same step. With more than one country `offered`, "¿De dónde es el grupo?" goes above it: a link per country, which
- * loads the page again with that one.
- */
 export function CreateFundForm({ loggedIn, country, offered }: { loggedIn: boolean; country: CountryCode; offered: readonly CountryCode[] }) {
   const router = useRouter();
   const m = useMessages();
@@ -36,7 +30,7 @@ export function CreateFundForm({ loggedIn, country, offered }: { loggedIn: boole
           </span>
           <nav aria-labelledby={countryLabel} className="flex gap-2">
             {offered.map((code) => (
-              // A plain link: the server builds the page again in that country (its texts, defaults and amounts).
+              // A plain link: the server builds the page again in that country.
               <a
                 key={code}
                 href={`/crear?country=${code}`}

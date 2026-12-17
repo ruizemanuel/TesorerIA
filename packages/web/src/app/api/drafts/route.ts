@@ -14,16 +14,14 @@ const Draft = z.object({
   agreedExpense: z.string().max(200),
   weeklyFee: z.string().max(100),
   weeklyCap: z.string().max(100),
-  /** The country the group is from, as /crear chose it: a body without one makes an Argentine draft, as before. */
   country: z.enum(COUNTRY_CODES).default(DEFAULT_COUNTRY),
 });
 
 /**
- * A new draft in the currency of the country its body names, if this deployment offers it: the
- * only place that asks, so a draft made while a country was offered is joined and created after it isn't.
+ * The only place that asks whether this deployment offers the country, so a draft made while it was offered is joined
+ * and created after it isn't.
  */
 export async function POST(request: Request) {
-  // Until the body says its country, the request's: its IP's, as /crear speaks it when it names none.
   const asked = messagesOf(request);
   const user = await currentUser();
   if (user === null) return jsonError(401, asked.errors.logIn);
@@ -33,7 +31,7 @@ export async function POST(request: Request) {
   if (!offeredNow().includes(country)) return jsonError(400, asked.errors.countryNotOffered);
   // The country's form wrote the amounts its way, and checked them against its currency's cap.
   const m = messagesOf(request, country);
-  const read = readDraft(settings, m); // the same checks the form ran before making the passkey
+  const read = readDraft(settings, m);
   if (!read.ok) return jsonError(400, read.error);
   const result = await createDraft(await getDb(), user.id, read.draft, m);
   return result.ok ? Response.json({ id: result.id }) : jsonError(result.status, result.error);

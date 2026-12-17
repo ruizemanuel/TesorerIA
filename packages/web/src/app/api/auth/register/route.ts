@@ -9,7 +9,7 @@ import { attestationSchema, hexSchema } from "../../../../lib/schemas";
 import { getSession } from "../../../../lib/session";
 
 const Registration = z.object({
-  name: z.string().max(200), // the logic answers with the friendly message from 31 letters up
+  name: z.string().max(200), // The logic answers with the friendly message from 31 letters up.
   email: z.string().max(254).optional(),
   credentialId: z.string().min(1).max(1024),
   // Optional, though every page sends it: a tab opened before this field existed posts a `publicKey` instead, and the

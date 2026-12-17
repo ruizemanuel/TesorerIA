@@ -8,11 +8,8 @@ import { readPanel } from "../lib/panel";
 import { useRefresh } from "./refresh-provider";
 
 /**
- * Keeps a fund's screen current without asking the server for nothing. While the page is visible, the
- * browser reads the fund's logs every LOOK_EVERY_MS after the block the screen was read at (`block`), and refreshes
- * the screen from the server only when there's one, or when the page comes back after a while (checkForNews).
  * Nothing is read while a panel is open: its own actions refresh the page, and a refresh under it would redraw it
- * mid-use. The first look after it closes catches up. Renders nothing.
+ * mid-use. The first look after it closes catches up.
  */
 export function LiveFund({ fund, block }: { fund: Address; block: bigint }) {
   const { refresh } = useRefresh();
@@ -26,7 +23,7 @@ export function LiveFund({ fund, block }: { fund: Address; block: bigint }) {
     let live = true;
     let busy = false;
     let hiddenAt: number | null = document.visibilityState === "hidden" ? Date.now() : null;
-    let cameBack: number | undefined; // how long the page was away, until a look takes it into account
+    let cameBack: number | undefined;
 
     const look = async () => {
       if (busy || document.visibilityState !== "visible" || readPanel(new URLSearchParams(window.location.search)) !== null) return;

@@ -28,11 +28,11 @@ import { getSession } from "../../../lib/session";
 type Search = { aporte?: string };
 
 /**
- * The inicio of a fund. The panels (`?p=…`) live in the URL, so the back button closes them, but they
- * open and close in the browser (PanelHost): their content comes with the page.
+ * The panels (`?p=…`) live in the URL, so the back button closes them, but they open and close in the browser: their
+ * content comes with the page.
  */
 export default async function FundPage({ params, searchParams }: { params: Promise<{ address: string }>; searchParams: Promise<Search> }) {
-  await connection(); // it depends on who's asking and reads the chain, so it's never prerendered at build time
+  await connection(); // It depends on who's asking and reads the chain, so it's never prerendered at build time.
   const { address } = await params;
   const search = await searchParams;
   if (!isAddress(address, { strict: false })) notFound();
@@ -44,8 +44,7 @@ export default async function FundPage({ params, searchParams }: { params: Promi
   const here = `/f/${screen.view.address}`;
   const chat = chatEnabled();
   const db = await getDb();
-  // Tus fondos comes with the page, like every panel's content. So does the request to swap the passkey
-  // of the old site for one of this one: from the database alone, since /api/me reads the chain.
+  // The request to swap the passkey comes from the database alone, since /api/me reads the chain.
   const { RP_ID, KEY_CHANGE_PILOT } = env();
   const [mine, requests, asked] = await Promise.all([
     fundsOf(db, user.id),
@@ -122,7 +121,6 @@ export default async function FundPage({ params, searchParams }: { params: Promi
     />
   );
 
-  // After your contribution is confirmed the web comes back with the balance it had before.
   const previousBalance = typeof search.aporte === "string" && /^\d{1,78}$/.test(search.aporte) ? BigInt(search.aporte) : undefined;
   return (
     <>

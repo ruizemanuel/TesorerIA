@@ -10,10 +10,7 @@ import { castVote } from "../lib/vote";
 import { useRefresh } from "./refresh-provider";
 import { Button } from "./ui";
 
-/**
- * Votar, on an open proposal. A vote that completes the count also executes the proposal in the same
- * operation, so the money moves without anyone coming back to the app.
- */
+/** A vote that completes the count also executes the proposal in the same operation. */
 export function VoteButton({ fund, proposalId, completes }: { fund: Address; proposalId: string; completes: boolean }) {
   const m = useMessages();
   const api = useApi();
@@ -22,7 +19,7 @@ export function VoteButton({ fund, proposalId, completes }: { fund: Address; pro
   const [error, setError] = useState("");
   // Once the vote is in, or is out and may still land, the button is not offered again, whatever the page still shows.
   const [outcome, setOutcome] = useState<"open" | "voted" | "on its way">("open");
-  const busy = useRef(false); // a second click lands before the button re-renders as disabled
+  const busy = useRef(false); // A second click lands before the button re-renders as disabled.
 
   async function vote() {
     if (busy.current) return;
@@ -33,12 +30,12 @@ export function VoteButton({ fund, proposalId, completes }: { fund: Address; pro
       const me = await loadMe(api);
       await castVote(
         (calls) => {
-          setStep("signing"); // each operation the vote takes asks for its own confirmation
+          setStep("signing"); // Each operation the vote takes asks for its own confirmation.
           return sendCalls(api, me, calls, { kind: "vote", fund }, () => setStep("sending"));
         },
         { fund, proposalId: BigInt(proposalId), completes },
       );
-      void askAgentToRun(); // the vote may have made something for the agent to do
+      void askAgentToRun(); // The vote may have made something for the agent to do.
       setOutcome("voted");
       refresh();
     } catch (caught) {

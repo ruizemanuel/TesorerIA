@@ -14,18 +14,9 @@ import { Card, CardTitle } from "./ui";
 import { WeekList } from "./week-list";
 import { YourTurn } from "./your-turn";
 
-/** The phone's card under the week. */
 const PHONE_LATEST = 3;
-/**
- * The computer's column: about as tall as the fund's column beside it, for a group of 8. The rest is
- * one link away, so the page doesn't keep growing with every week.
- */
 const DESKTOP_LATEST = 8;
 
-/**
- * The inicio: one column with the bottom bar up to 1023 px, 16 px from the edges and 560 px wide at
- * most; from 1024 px, the top bar and two columns, the fund on the left (380 px) and the movements on the right.
- */
 export function FundScreenView({
   screen,
   user,
@@ -37,17 +28,14 @@ export function FundScreenView({
 }: {
   screen: FundScreen;
   user: CurrentUser | null;
-  /** The page's words, for the fund's country (screen.country). */
   m: Messages;
   panel?: ReactNode;
   previousBalance?: bigint;
   chat?: boolean;
-  /** The member's request to swap the passkey of the old site for one of this one. Not for a public view. */
   keyChange?: KeyChangeAsk;
 }) {
   const { view, timeline, publicView } = screen;
   const userName = publicView ? undefined : user?.name;
-  // What waits for the viewer goes up to Te toca, and the latest show the rest, without repeating it.
   const { yourTurn, rest } = splitYourTurn(timeline, { closed: view.closed });
   const list = {
     fund: view.address,

@@ -33,23 +33,11 @@ import { useRefresh } from "./refresh-provider";
 import { Button, ButtonLink } from "./ui";
 
 type Token = OperationToken;
-/**
- * What the member's account holds of the fund's dollar (`usdt`) and currency (`wars`), and `rate`: what one USDT is
- * worth to the fund, the pool's 30-minute average, the price it values USDT at (version 1's quoteUsdtInWars, version 2's
- * quoteDollar). A look that fails to read it keeps the last one (nextRate); it is null only until a first one has been
- * read, and for good in a fund with no dollar.
- */
+/** `rate` is null only until a first one has been read, and for good in a fund with no dollar. */
 type Held = { usdt: bigint; wars: bigint; rate: bigint | null };
 
 const WATCH_EVERY_MS = 10_000;
 
-/**
- * Aportar: where to send USDT (from Binance or any other exchange or wallet) or wARS (from
- * Ripio), and the button once the money has arrived.
- * `balance` is the fund's, as the page showed it: the one the balance counts up from afterwards.
- * `version`, `currency`, `dollar`, `feeBps`, `counted` and `balanceCap` are the fund's (FundView): a version 2 fund
- * asks what credits the week whole after its fee, and says the fee it includes.
- */
 export function ContributePanel({
   fund,
   version,
@@ -71,13 +59,11 @@ export function ContributePanel({
   dollar: Address | null;
   feeBps: number;
   balance: bigint;
-  /** What the contract counts toward `balanceCap` (FundView). */
+  /** What the contract counts toward `balanceCap`. */
   counted: bigint;
   balanceCap: bigint;
-  /** What this member has left to pay of this week's fee. */
   owed: bigint;
   weeklyFee: bigint;
-  /** A contribution of this member's already went out and has no receipt yet: the button is not offered again. */
   contributionOnItsWay: boolean;
 }) {
   const m = useMessages();
@@ -85,7 +71,6 @@ export function ContributePanel({
   const words = wordsOf(m);
   const router = useRouter();
   const { refresh } = useRefresh();
-  // A fund with no dollar takes its currency alone.
   const tokens: readonly Token[] = dollar === null ? ["currency"] : ["dollar", "currency"];
   const [tab, setTab] = useState<Token>(dollar === null ? "currency" : "dollar");
   const [held, setHeld] = useState<Held | null>(null);
@@ -95,13 +80,11 @@ export function ContributePanel({
   const [step, setStep] = useState<"idle" | "signing" | "sending">("idle");
   const [error, setError] = useState("");
   const [sentNow, setSentNow] = useState(false);
-  const busy = useRef(false); // a second click lands before the button re-renders as disabled
+  const busy = useRef(false); // A second click lands before the button re-renders as disabled.
 
-  // Every 10 s, what has reached the member's account, and the fund's rate for USDT.
   useEffect(() => {
     const client = celoBrowserClient();
     let live = true;
-    // Only a fund with a dollar asks for the rate (below), and a version 2 one asks for one unit of the table's dollar.
     const rate = () =>
       version === 2
         ? client.readContract({ address: fund, abi: fundV2Abi, functionName: "quoteDollar", args: [10n ** BigInt(currencyOf(currency)!.dollar!.decimals)] })
@@ -129,17 +112,15 @@ export function ContributePanel({
     };
   }, [account, fund, version, currency, dollar]);
 
-  // What still fits under the cap: in pesos, what goes in before the fee (roomUnderCap); in USDT, their value at the
-  // fund's rate, with no fee, since a version 2 fund counts pending dollars whole. In version 1, both what is left.
+  // In pesos, what goes in before the fee; in USDT, no fee, since a version 2 fund counts pending dollars whole.
   const room = roomUnderCap(counted, balanceCap, feeBps);
   const usdtRoom = roomUnderCap(counted, balanceCap, 0);
   const cap = formatMoney(balanceCap, m);
-  // This week's contribution, in pesos, net of any fee: what both tabs cover, and what the USDT one says how much to send for.
   const target = weeklyContribution({ owed, weeklyFee, room: usdtRoom });
-  // Reimbursements land in this same account, so wARS are offered by what the member owes, never by what they hold (F7).
+  // Reimbursements land in this same account, so wARS are offered by what the member owes, never by what they hold.
   // In a version 2 fund, what credits the week whole after the fee.
   const wars = warsField(typed, { held: held?.wars ?? 0n, owed, weeklyFee, room, feeBps }, version, balanceCap, m);
-  // USDT too: what covers the week at the fund's rate, which moves, so the default follows it until the member types.
+  // The fund's rate moves, so the USDT default follows it until the member types.
   const usdtOffer = { held: held?.usdt ?? 0n, rate: held?.rate ?? null, owed, weeklyFee, room: usdtRoom, feeBps };
   const usdtDefault = defaultUsdtAmount(usdtOffer);
   const usdtReading = typedUsdt === null ? ({ ok: true, amount: usdtDefault } as const) : readUsdtAmount(typedUsdt, { ...usdtOffer, cap: balanceCap }, m);
@@ -148,19 +129,16 @@ export function ContributePanel({
   const amount = reading.ok ? reading.amount : 0n;
   // Pesos up to the centavo, as the field shows them: what was typed already is, and a version 2 fee's amount is a fraction over.
   const label = tab === "dollar" ? formatUsdt(amount, m) : formatMoney(upToCentavo(amount), m);
-  // Ripio loads what the pesos tab asks: in a version 2 fund, what credits the week after the fee, up to the centavo.
+  // Ripio loads what the pesos tab asks.
   const rampAmount = version === 2 ? upToCentavo(withFee(target, feeBps)) : target;
-  // Under the amount: in USDT, what it covers at the fund's rate; in either tab, the fee a version 2 fund leaves of it.
   const usdtNote = held !== null && held.rate !== null && usdtReading.ok ? usdtWorthText(usdtReading.amount, held.rate, target, m) : null;
   const feeNote = feeBps > 0 ? m.contribute.feeNote(formatPercent(feeBps, m)) : null;
   const notes = [tab === "dollar" ? usdtNote : null, feeNote].filter((part) => part !== null);
   const note = notes.length > 0 ? notes.join(" ") : undefined;
   const holding = held === null ? 0n : tab === "dollar" ? held.usdt : held.wars;
-  // contributeCalls and the amount's pill still name the two tokens "usdt" and "wars": only the operation's record changed.
   const paidIn = tab === "dollar" ? "usdt" : "wars";
   // Whether the server knows of one (a reopened panel, another tab) or this click just sent one: either way, no second.
   const onItsWay = contributionOnItsWay || sentNow;
-  // What the USDT tab says over the address: how much to send ("more" once some USDT is already held), and Binance's minimum.
   const sendAtLeast = held !== null && held.usdt > 0n ? m.contribute.sendAtLeastMore : m.contribute.sendAtLeast;
   const binanceMinimum = toSend !== null && toSend > 0n && toSend < MIN_BINANCE_USDT ? m.contribute.binanceMinimumLeftover : m.contribute.binanceMinimum;
 
@@ -174,7 +152,7 @@ export function ContributePanel({
       await sendCalls(api, me, contributeCalls({ fund, version, token: paidIn, amount, currency, dollar }), { kind: "contribute", fund, amount, token: tab }, () =>
         setStep("sending"),
       );
-      void askAgentToRun(); // convert now rather than at the next heartbeat, in either token
+      void askAgentToRun(); // Convert now rather than at the next heartbeat, in either token.
       router.replace(`/f/${fund}?aporte=${balance}`, { scroll: false });
       refresh();
     } catch (caught) {
@@ -192,8 +170,6 @@ export function ContributePanel({
 
   return (
     <div className="grid gap-4">
-      {/* With one way to send there is nothing to choose between, and a lone "Tengo pesos en Ripio" tab would say the
-          member has an account there: a fund with no dollar shows its one form with no tabs. */}
       {tokens.length > 1 && (
         <div className="grid grid-cols-2 gap-1 rounded-[14px] bg-tint p-1" role="tablist">
           {tokens.map((token) => (
@@ -222,7 +198,6 @@ export function ContributePanel({
           </p>
         ) : (
           <div className="grid gap-2">
-            {/* Ripio's app only where the country has it: elsewhere (Mexico), its ramp alone. */}
             <p>{m.country.ripioApp ? m.contribute.ripioWithdraw(words.token) : m.contribute.rampOnly(words.token)}</p>
             <ButtonLink
               href={rampUrl(account, currencyOf(currency)!, rampAmount)}
@@ -237,7 +212,6 @@ export function ContributePanel({
 
         <AddressBox address={account} />
 
-        {/* 8 px around the amount's own box; a sentence alone keeps 16 px, as the panel's other boxes. */}
         <div className="grid gap-2 rounded-[14px] bg-surface p-2">
           {onItsWay ? (
             !sentNow && <p className="p-2 font-semibold">{m.contribute.onItsWay}</p>

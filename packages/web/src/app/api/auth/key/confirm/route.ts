@@ -6,7 +6,6 @@ import { jsonError } from "../../../../../lib/http";
 import { messagesOf } from "../../../../../lib/i18n/request";
 import { confirmKeyChange } from "../../../../../lib/key-change";
 
-/** The member's key change, confirmed from the chain: `result` is "changed", "waiting" or "none". */
 export async function POST(request: Request) {
   const m = messagesOf(request);
   const user = await currentUser();

@@ -23,10 +23,7 @@ import { useConfirmingCards, useFundConversation } from "./chat-provider";
 import { ExpenseProposalCard } from "./expense-proposal-card";
 import { Button, FIELD } from "./ui";
 
-/**
- * The fund's Chat, made the first time its panel opens and kept by ChatProvider from then on (FundConversation).
- * useChat given this instance never stops it on unmount. Only the last messages are sent: the route keeps no more.
- */
+/** useChat given this instance never stops it on unmount. */
 function useFundChat(): Chat<ChatUIMessage> {
   const conversation = useFundConversation();
   // Made on its first read, like a ref's first value: every later render, and every later panel, gets the same one.
@@ -34,10 +31,7 @@ function useFundChat(): Chat<ChatUIMessage> {
   return conversation.chat;
 }
 
-/**
- * How the chat reaches the fund's route: the last messages only, and the page's country (PAGE_COUNTRY_HEADER), read on
- * every send, which the route speaks before it has read the fund, an expired session included.
- */
+/** The country is read on every send: the route speaks it before it has read the fund, an expired session included. */
 export function fundChatTransport(fund: string, country: () => CountryCode) {
   return new DefaultChatTransport<ChatUIMessage>({
     api: `/api/funds/${fund}/chat`,
@@ -46,7 +40,6 @@ export function fundChatTransport(fund: string, country: () => CountryCode) {
   });
 }
 
-/** The chat with the agent: plain text both ways, a card to load an expense, and the day's cap. */
 export function ChatPanel({ fund, userName, rules }: { fund: string; userName: string; rules: ProposalRules }) {
   const m = useMessages();
   const chat = useFundChat();
@@ -94,7 +87,6 @@ export function ChatPanel({ fund, userName, rules }: { fund: string; userName: s
             </div>
           </li>
         )}
-        {/* An answer with nothing to show yet waits for its words behind the typing row (isShownAnswer). */}
         {messages.filter((message) => message.role === "user" || isShownAnswer(message)).map((message) =>
           message.role === "user" ? (
             <li key={message.id} className="ml-10 justify-self-end whitespace-pre-wrap rounded-[14px] bg-primary p-3 text-white">

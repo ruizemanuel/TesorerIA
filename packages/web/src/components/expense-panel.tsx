@@ -9,15 +9,8 @@ import { useApi, useMessages } from "../lib/i18n/client";
 import { useRefresh } from "./refresh-provider";
 import { Button, FIELD } from "./ui";
 
-/** The same kind and amount this person loaded a few minutes ago, maybe from another tab: its status and amount. */
 type Twin = { status: string; amount: bigint };
 
-/**
- * Cargar un gasto: the agreed expense, another one, or part of a contribution given back,
- * the amount and a note. What the fields ask follows the kind chosen. In a version 2 fund it also says how many of
- * this week's proposals the member has left (`proposalsLeft`) and the most a give-back can ask (`giveBackMax`), and
- * doesn't send one over it (FundScreen).
- */
 export function ExpensePanel({
   fund,
   agreedExpense,
@@ -35,7 +28,7 @@ export function ExpensePanel({
   // One key per opening: a double click or a retry sends the same one, and the server keeps one expense.
   const [clientKey, setClientKey] = useState(() => crypto.randomUUID());
   const [busy, setBusy] = useState(false);
-  const sending = useRef(false); // a second click lands before the button re-renders as disabled
+  const sending = useRef(false); // A second click lands before the button re-renders as disabled.
   const [twin, setTwin] = useState<Twin | null>(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -54,7 +47,7 @@ export function ExpensePanel({
       setError(units === null ? m.errors.amountFormat(...amountExamples(m.country.defaults.weeklyFee, m)) : m.errors.amountTooBig(formatMoney(MAX_PESOS, m)));
       return;
     }
-    // The agent gives back no more than what counts as contributed, to the wei: more isn't sent, and the panel says why.
+    // The agent gives back no more than what counts as contributed, to the wei.
     if (limits.giveBackMax !== null && giveBackMax !== null && units > giveBackMax) {
       setError(limits.giveBackMax);
       return;
@@ -93,7 +86,7 @@ export function ExpensePanel({
       // Submitted before hydration, it goes out as the browser's own submit: by POST, its fields stay out of the URL.
       method="post"
       className="grid gap-4"
-      onChange={() => setTwin(null)} // a changed form is asked about again
+      onChange={() => setTwin(null)}
       onSubmit={(event) => {
         event.preventDefault();
         submit(false);

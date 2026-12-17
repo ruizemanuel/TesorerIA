@@ -10,14 +10,9 @@ import { sideOf } from "../../../lib/i18n/locales";
 import { getLocale, getPageCountry } from "../../../lib/i18n/server";
 
 /**
- * The country a fund's pages speak: the fund's, read once for the layout and its page
- * (getExistingFundCountry). Where no fund is, at an address no fund has or one that isn't an address, its pages answer
- * 404 (not-found.tsx; those that ask for a session send a visitor without one to Entrar first), in the visitor's
- * country, as the root layout speaks it (getPageCountry). This layout sits outside the fund's error boundary (error.tsx
- * catches its pages, not it), so a read that fails here must not take the pages down: they get the visitor's country
- * too. The page asks for the same read, cached for the request, so it meets the same failure inside that boundary,
- * which retries by itself. The provider stays either way, so the layout's tree keeps its shape and a later
- * refresh that reads the country doesn't remount the chat below it.
+ * This layout sits outside the fund's error boundary (error.tsx catches its pages, not it), so a failed read falls back
+ * to the visitor's country; the page's own read, cached for the request, meets the failure inside that boundary. The
+ * provider stays either way, so a later refresh that reads the country doesn't remount the chat below it.
  */
 async function pagesCountry(address: string): Promise<CountryCode> {
   if (!isAddress(address, { strict: false })) return getPageCountry();
@@ -30,14 +25,8 @@ async function pagesCountry(address: string): Promise<CountryCode> {
 }
 
 /**
- * A fund's pages share its chat: it lives here, so it outlasts the panel and the move to Movimientos.
- * Only its holder does: the AI SDK comes with the Agente panel, the first time it opens (agent-panel.tsx). They also
- * share their refresh, so a panel knows when one is on its way (RefreshProvider).
- *
- * They speak the fund's country, not the visitor's, in the language the request picks for it: the panels that
- * run in the browser read both from this provider, and the div's `lang` says it for everything below. The div is a
- * plain block, and the body it sits in lays out nothing by its children (no flex, no grid, no child selector), so the
- * pages sit in it as they sat in the body.
+ * The chat lives here, so it outlasts the panel and the move to Movimientos. The div is a plain block, and the body lays
+ * out nothing by its children (no flex, no grid, no child selector), so the pages sit in it as they sat in the body.
  */
 export default async function FundLayout({ children, params }: { children: ReactNode; params: Promise<{ address: string }> }) {
   const { address } = await params;

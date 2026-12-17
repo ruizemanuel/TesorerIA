@@ -16,10 +16,6 @@ import { invitationFor } from "../../../lib/invitation";
 import { NO_JOIN, joinStateOf, openRequestsFromOthers } from "../../../lib/join-requests";
 import { fundPageMetadata } from "../../../lib/site-metadata";
 
-/**
- * The link preview names the fund it invites to: it's what the group sees in the chat, in the fund's country,
- * with the image of its language (fundPageMetadata, which needs what the site's own metadata says on this page).
- */
 export async function generateMetadata({ params }: { params: Promise<{ code: string }> }): Promise<Metadata> {
   const draft = await draftByInvite(await getDb(), (await params).code);
   if (draft === null) return {};
@@ -27,10 +23,6 @@ export async function generateMetadata({ params }: { params: Promise<{ code: str
   return fundPageMetadata(m, { title: m.meta.invitationTitle(draft.name), description: m.meta.invitationDescription }, await getMessages());
 }
 
-/**
- * The invitation, and on a live fund, asking to join it and where that stands. It speaks
- * the fund's country: its form, which runs in the browser, too.
- */
 export default async function InvitePage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
   const db = await getDb();
@@ -41,7 +33,7 @@ export default async function InvitePage({ params }: { params: Promise<{ code: s
   const join = user === null ? NO_JOIN : await joinStateOf(db, celoClient(), draft, user, m);
   // Admitted just now: the fund lists them, and the invitation takes them to it.
   if (join.admitted) draft = (await draftByInvite(db, code)) ?? draft;
-  // Only a live fund has requests; whoever the viewer is, the cap is on the other people's (invitationFor).
+  // Only a live fund has requests; whoever the viewer is, the cap is on the other people's.
   const othersWaiting = draft.status === "live" ? await openRequestsFromOthers(db, draft.id, user?.id ?? null) : 0;
   const invitation = invitationFor(draft, user?.id ?? null, m, join, othersWaiting);
   return (

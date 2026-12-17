@@ -20,14 +20,6 @@ import { Button, ButtonLink, FIELD } from "./ui";
 const LOOK_EVERY_MS = 10_000;
 const ADDRESS = "narrow break-all rounded-[14px] bg-surface p-3 text-center text-[15px] font-semibold [font-variant-numeric:lining-nums_tabular-nums]";
 
-/**
- * Pasar a pesos: the member's tokens of the fund's currency, sent from their own account
- * to a Ripio address on Celo. "Vender con Ripio" (offRampUrl) gives one that sells them 1:1 and pays the member's bank;
- * the app's deposit address works too, and the sale is done there. The address is remembered by this browser only, for
- * this currency, after a pass that went well. The amount is all the account holds until the member types another; after
- * a pass, nothing is offered until a read made after it (useAccountBalances says when, and waits for the pass's block),
- * so the old balance is never offered again.
- */
 export function CashOutPanel({
   fund,
   account,
@@ -37,7 +29,6 @@ export function CashOutPanel({
 }: {
   fund: Address;
   account: Address;
-  /** The fund's currency, which is what the member passes, and its dollar if it has one (FundView). */
   currency: Address;
   dollar: Address | null;
   cashOutOnItsWay: boolean;
@@ -57,7 +48,7 @@ export function CashOutPanel({
   const [error, setError] = useState("");
   const [passed, setPassed] = useState<bigint | null>(null);
   const [sentNow, setSentNow] = useState(false);
-  const busy = useRef(false); // a second click lands before the button re-renders as disabled
+  const busy = useRef(false); // A second click lands before the button re-renders as disabled.
 
   useEffect(() => setSaved(rememberedRipioAddress(browserStorage(), account, currency)), [account, currency]);
 
@@ -85,8 +76,8 @@ export function CashOutPanel({
       setPasted("");
       setTyped(null);
       setPassed(amount);
-      // The panel and the inicio's line read the account again, once the node has the pass's block. The hook marks
-      // the balances as old in the same batch that ends this step, so no render offers them again.
+      // The account is read again once the node has the pass's block. The hook marks the balances as old in the same
+      // batch that ends this step, so no render offers them again.
       window.dispatchEvent(new CustomEvent(ACCOUNT_CHANGED, { detail: result.blockNumber ?? undefined }));
       setStep("idle");
       busy.current = false;
@@ -94,7 +85,7 @@ export function CashOutPanel({
       setError(userMessage(caught, m));
       setStep("idle");
       if (isOnItsWay(caught)) {
-        setSentNow(true); // it went out and may still land: no second one
+        setSentNow(true); // It went out and may still land: no second one.
         refresh();
       } else {
         busy.current = false;
@@ -110,8 +101,7 @@ export function CashOutPanel({
         </p>
       )}
 
-      {/* Ripio's own sale, with or without a remembered address (6/11): the remembered one may be the app's. Secondary,
-          as Aportar's "Cargar pesos con Ripio": the pass below stays the panel's one primary. */}
+      {/* Ripio's own sale, with or without a remembered address: the remembered one may be the app's. */}
       {saved !== undefined && (
         <div className="grid gap-3">
           <p>{asking ? m.cashOut.sellIntro(words.bankAccount) : m.cashOut.sellIntroSaved}</p>
@@ -123,7 +113,6 @@ export function CashOutPanel({
 
       {saved === undefined ? null : asking ? (
         <div className="grid gap-3">
-          {/* The app's deposit address, only where the country has Ripio's app. */}
           {m.country.ripioApp && <p>{m.cashOut.depositInstructions(words.token)}</p>}
           <NetworkWarning />
           <label className="grid gap-1">

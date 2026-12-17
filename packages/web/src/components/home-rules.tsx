@@ -4,11 +4,6 @@ import type { FundView } from "../lib/fund-view";
 import type { Messages } from "../lib/i18n/messages";
 import { Card } from "./ui";
 
-/**
- * The portada's rules, with the real group's fund's own numbers: what the agent does on its own, what takes
- * a vote, that the money is in the fund's contract (linked, not the FundFactory), and what happens if you leave. The cap is
- * written for the page's country, with its currency's code when the fund is of another's (`fundCountry`).
- */
 export function HomeRules({ view, m, fundCountry }: { view: FundView; m: Messages; fundCountry: CountryCode }) {
   const r = m.home.rules;
   const contract = (

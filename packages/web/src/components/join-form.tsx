@@ -9,10 +9,6 @@ import { useApi, useMessages } from "../lib/i18n/client";
 import { PersonFields, personFrom } from "./person-fields";
 import { Button } from "./ui";
 
-/**
- * Joining a fund by its link, or asking to join a live one, creating the account first
- * if there's none. `label` is the button's: "Sumarme", "Pedir sumarme" or "Pedir de nuevo".
- */
 export function JoinForm({ code, loggedIn, label }: { code: string; loggedIn: boolean; label: string }) {
   const router = useRouter();
   const m = useMessages();
@@ -42,7 +38,6 @@ export function JoinForm({ code, loggedIn, label }: { code: string; loggedIn: bo
             m,
           });
           if (joined.status === "requested") {
-            // A live fund: the request is in, and the invitation, read again, says where it stands.
             router.refresh();
             setBusy(false);
             return;

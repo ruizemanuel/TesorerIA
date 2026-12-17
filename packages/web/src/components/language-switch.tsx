@@ -6,11 +6,7 @@ import { useCountry, useLocale, useMessages } from "../lib/i18n/client";
 import { LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE, LOCALE_NAMES, type Locale } from "../lib/i18n/locales";
 import { useRefresh } from "./refresh-provider";
 
-/**
- * "ES · EN": the page's two languages, its country's own and English. Keeps the one picked in a
- * cookie for a year and asks the server for the page again. The URL stays, so an open panel stays open; inside a fund
- * it refreshes through the fund's RefreshProvider.
- */
+/** The URL stays, so an open panel stays open. */
 export function LanguageSwitch({ className = "" }: { className?: string }) {
   const locale = useLocale();
   const m = useMessages();
