@@ -471,7 +471,7 @@ const WHAT_THE_PORTUGUESE_CHANGES: Array<[rioplatense: string, portuguese: strin
 
 function changed(text: string, changes: Array<[from: string, to: string]>): string {
   for (const [from, to] of changes) {
-    expect(text.split(from), from).toHaveLength(2);
+    expect(text.split(from), from).toHaveLength(2); // It is there, once.
     text = text.replace(from, () => to);
   }
   return text;
@@ -623,7 +623,7 @@ describe("chatInstructions: one fixed variant per language and country", () => {
     for (const country of [COUNTRIES.AR, COUNTRIES.MX, COUNTRIES.BR, COUNTRIES.CO]) {
       for (const locale of languagesOf(country)) {
         const text = chatInstructions(locale, country);
-        expect(text.split(rule), `${country.code} ${locale}`).toHaveLength(2);
+        expect(text.split(rule), `${country.code} ${locale}`).toHaveLength(2); // The rule is there, once.
         // It ends the paragraph that says where the fund's facts are, which is the second one.
         const paragraph = text.split("\n\n")[1] ?? "";
         expect(paragraph, `${country.code} ${locale}`).toContain(`<${BRIEF_TAG}> block`);

@@ -61,7 +61,7 @@ export class LimitError extends Error {
   override name = "LimitError";
 }
 
-/** A LimitError: the agent has no limits for a currency it doesn't know. */
+/** A currency not in the table is a LimitError: the agent has no limits for a currency it doesn't know. */
 export function fundCurrency(fund: FundSnapshot): Currency {
   const currency = currencyOf(fund.currency);
   if (currency === undefined) throw new LimitError(`The fund's currency ${fund.currency} isn't in the agent's table`);

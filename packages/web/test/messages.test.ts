@@ -248,7 +248,7 @@ describe("the dictionaries", () => {
     expect(neutral.errors.amountFormat(...amountExamples(mxFee, MX_ES))).toBe("Escríbelo como 100 o 100.50.");
     expect(neutral.checks.feeUnreadable(...amountExamples(mxFee, MX_ES))).toBe("No entendimos la cuota. Escríbela como 100 o 100.50.");
     expect(en.checks.capUnreadable(...amountExamples(mxCap, MX_EN))).toBe("We couldn't read the weekly cap. Write it like 600 or 600.50.");
-    expect(amountExamples(10_000n * WARS_UNIT, MX_ES)).toEqual(["10,000", "10,000.50"]); // its thousands, with a comma
+    expect(amountExamples(10_000n * WARS_UNIT, MX_ES)).toEqual(["10,000", "10,000.50"]); // Its thousands, with a comma.
   });
 
   it("asks Colombia for a bank account or a Bre-B key and names wCOP", () => {

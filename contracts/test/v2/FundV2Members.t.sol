@@ -174,8 +174,8 @@ contract FundV2MembersTest is BaseFundV2Test {
         _expectExecuteReverts(FundV2.Action.ReplaceMember, members[0], members[1], FundV2.InvalidParams.selector);
         _expectExecuteReverts(FundV2.Action.ReplaceMember, outsider, newcomer, FundV2.InvalidParams.selector);
 
-        // A removal has to leave more members than votesRequired (3): with 5 members one can go, and the next would
-        // leave 3.
+        // Only a member can be removed, and a removal has to leave more members than votesRequired (3): with 5
+        // members one can go, and the next would leave 3.
         _expectExecuteReverts(FundV2.Action.RemoveMember, outsider, address(0), FundV2.InvalidParams.selector);
         _passAs0(FundV2.Action.RemoveMember, members[4], address(0));
         assertEq(fund.members().length, 4);

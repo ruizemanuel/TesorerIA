@@ -68,7 +68,7 @@ test("a Mexican group creates a wMXN fund, contributes through Ripio's ramp, get
   await expect(ana.getByLabel("Cuota de cada uno por semana")).toHaveValue("10.000");
   await ana.getByRole("link", { name: "México" }).click();
   await expect(ana).toHaveURL(/\/crear\?country=MX$/);
-  await ana.waitForLoadState("networkidle");
+  await ana.waitForLoadState("networkidle"); // A tap before React hydrates the page is lost.
   await expect(ana.getByRole("link", { name: "México" })).toHaveAttribute("aria-current", "page");
   await expect(ana.getByRole("heading", { name: "Arma el fondo del grupo" })).toBeVisible();
   await expect(ana.getByLabel("Cuota de cada uno por semana")).toHaveValue("100");

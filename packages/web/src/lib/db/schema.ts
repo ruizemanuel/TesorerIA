@@ -108,8 +108,8 @@ export const memberships = pgTable(
 );
 
 /**
- * Open for JOIN_REQUEST_DAYS from `createdAt`, and gone once the chain lists them as a member. Asking again once it
- * expired renews the date; a double tap keeps the one row.
+ * Open for JOIN_REQUEST_DAYS from `createdAt`, and gone once the chain lists the one who asked as a member. Asking
+ * again once it expired renews the date; a double tap keeps the one row.
  */
 export const joinRequests = pgTable(
   "join_requests",

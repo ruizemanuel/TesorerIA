@@ -549,6 +549,7 @@ export type DeployStep = { address: Address } | { pending: Hash } | { call: { to
  * counts as still on its way.
  */
 async function nonceState(client: ChainReader, account: Address, nonce: bigint, sentAt: Date): Promise<"recent" | "unspent" | "spent" | "unknown"> {
+  // Sent less than PENDING_FOR_MS ago, the bundler still knows it: the browser asks it first.
   if (Date.now() - sentAt.getTime() < PENDING_FOR_MS) return "recent";
   try {
     return (await keyZeroNonce(client, account)) === nonce ? "unspent" : "spent";

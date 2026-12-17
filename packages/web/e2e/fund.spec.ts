@@ -126,7 +126,7 @@ test("three friends create a fund, contribute, get the agreed expense back, vote
   await expect(ana).toHaveURL(/localhost:3000\/$/);
   await ana.goto(fund);
   await expect(ana).toHaveURL(/\/entrar\?next=/);
-  await ana.waitForLoadState("networkidle");
+  await ana.waitForLoadState("networkidle"); // A tap before React hydrates the page is lost.
   await ana.getByRole("button", { name: "Entrar con mi passkey" }).click();
   await expect(ana).toHaveURL(new RegExp(`${fund}$`));
   // The home page takes her back to the last fund she opened.
@@ -451,7 +451,7 @@ test("three friends create a fund, contribute, get the agreed expense back, vote
   await expect(onScreen(ana, /Pasé \$\s[\d.,]+ de la comisión/)).toBeVisible();
 
   // Under the 5 USDT the agent converts at least, Dani's 2 stay hers, pending, through a run of the agent. The web
-  // doesn't offer a removal, so each member votes from their own account: a proposal is its proposer's vote too. Dani
+  // doesn't offer a removal, so each member acts from their own account: a proposal is its proposer's vote too. Dani
   // takes her part: her pending USDT, all of it, since she put in no pesos.
   const daniAccount = await accountOf(dani);
   await give(daniAccount, { usdt: 2_000_000n });

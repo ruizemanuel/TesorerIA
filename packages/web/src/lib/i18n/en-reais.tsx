@@ -3,9 +3,9 @@ import { en } from "./en";
 import type { Dictionary } from "./es";
 
 /**
- * Every sentence where `en` says pesos, even those a page of Brazil never shows (Ripio's app, the dollar's tab), so
- * none says pesos. The portada's rules are the showcase's, an Argentine fund on any country's portada: there the USDT
- * turns into "the fund's currency", true of whichever fund it is.
+ * Every sentence where `en` says pesos says reais here, even those a page of Brazil never shows (Ripio's app, the
+ * dollar's tab), so none says pesos. The portada's rules are the showcase's, an Argentine fund on any country's
+ * portada: there the USDT turns into "the fund's currency", true of whichever fund it is.
  */
 export const enReais: Dictionary = {
   ...en,

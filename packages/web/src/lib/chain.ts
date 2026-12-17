@@ -33,8 +33,8 @@ function blockByNumber({ method, params }: { method: string; params?: unknown })
 
 /**
  * Forno spreads requests over nodes, and a read at the block one just gave as the latest can reach another a block
- * behind: a call answers BLOCK_OUT_OF_RANGE, and a block asked for by its number comes back null. viem asks again only
- * on a few codes of its own, and neither is one of them.
+ * behind, readable again within 400 ms: a call answers BLOCK_OUT_OF_RANGE, and a block asked for by its number comes
+ * back null. viem asks again only on a few codes of its own, and neither is one of them.
  */
 export function retryingBlockOutOfRange(transport: Transport, { retries = 3, delayMs = 500 }: { retries?: number; delayMs?: number } = {}): Transport {
   return (config) => {

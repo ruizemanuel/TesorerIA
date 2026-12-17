@@ -24,7 +24,7 @@ export async function POST(request: Request) {
   if (user === null) return jsonError(401, m.errors.logIn);
   const db = await getDb();
   if (!(await fundsOf(db, user.id)).some((f) => f.status === "live")) return jsonError(403, m.errors.notInAFund);
-  // At most once a minute, whoever asks: the lock is never released, it just expires.
+  // At most once a minute, whoever asks: the lock is never released: it expires.
   if (!(await acquireLock(db, COOLDOWN, randomUUID(), 60_000))) {
     const response = jsonError(429, m.errors.agentJustRan);
     response.headers.set("retry-after", String(Math.max(1, Math.ceil((await lockTimeLeft(db, COOLDOWN)) / 1000))));

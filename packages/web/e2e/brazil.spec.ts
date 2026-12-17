@@ -25,9 +25,9 @@ const BRASILIA = "America/Sao_Paulo";
 const NOT_PORTUGUESE = ["¿", "¡", "plata", "pesos", "CBU", "CLABE", "wARS"];
 
 /**
- * Playwright's text includes the parts hidden at this width and joins an element's children with nothing in between
- * ("ArgentinaMéxicoBrasil"), so each is looked for anywhere, not as a whole word. Called once the screen's own text is
- * there, so it never reads a page still loading.
+ * Playwright's text includes the parts hidden at this width but not the scripts, and joins an element's children
+ * with nothing in between ("ArgentinaMéxicoBrasil"), so each is looked for anywhere, not as a whole word. Called once
+ * the screen's own text is there, so it never reads a page still loading.
  */
 async function speaksOnlyPortuguese(page: Page): Promise<void> {
   for (const text of NOT_PORTUGUESE) await expect(page.locator("body")).not.toContainText(text, { ignoreCase: true });
@@ -87,7 +87,7 @@ test("a Brazilian group creates a wBRL fund in Portuguese, contributes through R
   await expect(ana.getByRole("link", { name: "Argentina", exact: true })).toHaveAttribute("aria-current", "page");
   await ana.getByRole("link", { name: "Brazil", exact: true }).click();
   await expect(ana).toHaveURL(/\/crear\?country=BR$/);
-  await ana.waitForLoadState("networkidle");
+  await ana.waitForLoadState("networkidle"); // A tap before React hydrates the page is lost.
   await expect(ana.locator("main[lang]")).toHaveAttribute("lang", "pt-BR");
   await expect(ana.getByText("De onde é o grupo?")).toBeVisible();
   await expect(ana.getByRole("link", { name: "Brasil", exact: true })).toHaveAttribute("aria-current", "page");

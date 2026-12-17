@@ -25,9 +25,9 @@ const BOGOTA = "America/Bogota";
 const NOT_COLOMBIAN = ["tenés", "podés", "querés", "CBU", "CVU", "CLABE", "Pix", "wARS", "wMXN"];
 
 /**
- * Playwright's text includes the parts hidden at this width and joins an element's children with nothing in between
- * ("ArgentinaMéxicoBrasilColombia"), so each is looked for anywhere, not as a whole word. Called once the screen's own
- * text is there, so it never reads a page still loading.
+ * Playwright's text includes the parts hidden at this width but not the scripts, and joins an element's children
+ * with nothing in between ("ArgentinaMéxicoBrasilColombia"), so each is looked for anywhere, not as a whole word.
+ * Called once the screen's own text is there, so it never reads a page still loading.
  */
 async function speaksNeutralSpanish(page: Page): Promise<void> {
   for (const text of NOT_COLOMBIAN) await expect(page.locator("body")).not.toContainText(text, { ignoreCase: true });
@@ -89,7 +89,7 @@ test("a Colombian group creates a wCOP fund, contributes through Ripio's ramp, g
   await expect(ana.getByLabel("Cuota de cada uno por semana")).toHaveValue("10.000");
   await ana.getByRole("link", { name: "Colombia", exact: true }).click();
   await expect(ana).toHaveURL(/\/crear\?country=CO$/);
-  await ana.waitForLoadState("networkidle");
+  await ana.waitForLoadState("networkidle"); // A tap before React hydrates the page is lost.
   await expect(ana.locator("main[lang]")).toHaveAttribute("lang", "es-CO");
   await expect(ana.getByRole("link", { name: "Colombia", exact: true })).toHaveAttribute("aria-current", "page");
   await expect(ana.getByRole("heading", { name: "Arma el fondo del grupo" })).toBeVisible();

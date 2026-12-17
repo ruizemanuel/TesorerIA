@@ -111,7 +111,7 @@ function logSponsorCap({ text }: Answer) {
 }
 
 /**
- * Their key change start takes the same lock, so the pending passkey can't be replaced between the check and the swap.
+ * The user's key change start takes the same lock, so the pending passkey can't be replaced between check and swap.
  * Recorded before it leaves, it counts as on its way; only an outright refusal settles it, and only for the request
  * that recorded it: otherwise the same operation went out before, and may land. No lock or no record, nothing is sent.
  */

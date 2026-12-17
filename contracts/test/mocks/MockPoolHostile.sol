@@ -37,7 +37,7 @@ contract MockPoolHostile is MockPool {
         override
         returns (int256, int256)
     {
-        // Asks for all but what the swap costs, so the conversion could still go through.
+        // Asks for all of the fund's `tokenIn` but what the swap costs, so the conversion could still go through.
         address tokenIn = zeroForOne ? token0 : token1;
         int256 rest = int256(IERC20(tokenIn).balanceOf(msg.sender)) - amountSpecified;
         (int256 d0, int256 d1) = zeroForOne ? (rest, int256(0)) : (int256(0), rest);
