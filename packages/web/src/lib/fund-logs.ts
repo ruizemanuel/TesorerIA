@@ -5,15 +5,13 @@ import type { Db } from "./db/client";
 import { fundLogRanges, fundLogs } from "./db/schema";
 
 /**
- * The latest blocks of a read that are never kept, about five minutes of Celo's: they're read from the node every
- * time, so a reorg can't leave a log in the database that the chain dropped.
+ * The latest blocks of a read are never kept: they're read from the node every time, so a reorg can't leave a log in
+ * the database that the chain dropped.
  */
 export const UNKEPT_BLOCKS = 300n;
 
-/** The node's requests made at once: 100,000 blocks, about a day of Celo's. */
 const NODE_REQUESTS_AT_ONCE = 20;
 
-/** Every log `address` emitted from `fromBlock` to `toBlock`, from the node, RPC_LOG_RANGE blocks per request. */
 async function fromNode(node: LogReader, address: Address, fromBlock: bigint, toBlock: bigint): Promise<RawLog[]> {
   const ranges: [bigint, bigint][] = [];
   for (let from = fromBlock; from <= toBlock; from += RPC_LOG_RANGE) {
@@ -27,13 +25,7 @@ async function fromNode(node: LogReader, address: Address, fromBlock: bigint, to
   return logs;
 }
 
-/**
- * A fund's history kept in the database (fund_logs): the node gives only the blocks it doesn't have yet, before or
- * after the ones it kept, and the latest UNKEPT_BLOCKS of every read. The first read of a fund comes whole from the
- * node, NODE_REQUESTS_AT_ONCE requests at a time. A node request that fails throws before anything is kept, so what
- * fund_log_ranges says is kept always is. Blockscout isn't needed: on 3/11 its logs fell a day behind, and on 4/11
- * its getLogs stopped answering. What a read gives is still checked against the contract (completeHistory).
- */
+/** A node request that fails throws before anything is kept, so what fund_log_ranges says is kept always is. */
 export function keptLogReader({ db, node }: { db: () => Promise<Db>; node: LogReader }): LogReader {
   return async ({ address, fromBlock, toBlock }) => {
     const fund = address.toLowerCase();
@@ -47,7 +39,6 @@ export function keptLogReader({ db, node }: { db: () => Promise<Db>; node: LogRe
     }
     const read = (await Promise.all(missing.map(([from, to]) => fromNode(node, address, from, to)))).flat();
 
-    // Keep what's older than this read's latest UNKEPT_BLOCKS, and say which blocks are kept: all of them were read.
     const keepTo = toBlock - UNKEPT_BLOCKS;
     const keep = read.filter((log) => log.blockNumber <= keepTo);
     for (let i = 0; i < keep.length; i += 500) {
@@ -79,7 +70,6 @@ export function keptLogReader({ db, node }: { db: () => Promise<Db>; node: LogRe
         });
     }
 
-    // What's kept from fromBlock to toBlock, and what the node just gave that isn't kept: one copy of each log.
     const rows = await store
       .select()
       .from(fundLogs)

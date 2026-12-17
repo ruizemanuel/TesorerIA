@@ -12,7 +12,6 @@ export type ExpenseInput = {
   kind: "agreed" | "other" | "give-back";
   amount: bigint;
   note: string;
-  /** The person said it is another expense, equal to one they loaded a moment ago: keep it anyway. */
   confirmDuplicate?: boolean;
 };
 
@@ -20,16 +19,11 @@ export type SubmitResult =
   | { ok: true; id: string; status: ExpenseStatus; created: boolean; duplicateOf?: string }
   | { ok: false; status: number; error: string };
 
-/** Within this long, the same kind and amount from the same person in the same fund is asked about first. */
 export const DUPLICATE_WINDOW_MS = 10 * 60_000;
 
 /**
- * Keeps an expense a member entered. The same person and client key always give the same
- * row; the ref that goes on chain is keccak256 of the row's id.
- *
- * Another tab or a reopened panel makes another client key. So the same kind and amount from the same person in
- * the same fund within DUPLICATE_WINDOW_MS returns that earlier row, flagged `duplicateOf`, and keeps nothing,
- * unless the person confirmed it is another expense (`confirmDuplicate`).
+ * Another tab or a reopened panel makes another client key, so the same kind and amount from the same person in the
+ * same fund within DUPLICATE_WINDOW_MS returns that earlier row, unless the person confirmed it is another expense.
  */
 export async function submitExpense(
   db: Db,

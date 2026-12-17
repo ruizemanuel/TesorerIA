@@ -39,14 +39,9 @@ import { PENDING_FOR_MS, finishOperation } from "./operations";
 export const MIN_MEMBERS = 3;
 export { MAX_MEMBERS };
 
-/**
- * The contract the funds the web creates from now on run: 1 is `Fund`, made by FundFactory, and 2 is `FundV2`, made by
- * FundFactoryV2. A draft takes it when it's frozen (`deployCall`) and keeps it from then on: what it was frozen with is
- * what the chain gets, every time.
- */
+/** A draft takes it when it's frozen and keeps it: what it was frozen with is what the chain gets, every time. */
 export const NEW_FUND_VERSION: FundVersion = 2;
 
-/** The factory that creates the funds of `version`. */
 function factoryOf(version: FundVersion): Address {
   return version === 1 ? FUND_FACTORY : FUND_FACTORY_V2;
 }
@@ -54,10 +49,9 @@ function factoryOf(version: FundVersion): Address {
 type V2Terms = { currency: Address; dollar: Address; pool: Address; feeBps: number };
 
 /**
- * What a v2 fund in `currency` names in its createFund beyond a v1's, from the agent's table (CURRENCIES, the only
- * source): the currency, the dollar it takes in with the pool that converts it (none, zero for both, for a currency
- * without one, as wMXN), and the fee. A draft's currency is in its row, so the call built from it and the fund the
- * chain is checked against (`findDeployed`) are the same every time.
+ * From the agent's table, the only source: a currency without a dollar, as wMXN, names zero for its dollar and pool. A
+ * draft's currency is in its row, so the call built from it and the fund the chain is checked against are the same
+ * every time.
  */
 function termsOf(currency: Address): V2Terms {
   const c = currencyOf(currency)!;
@@ -74,29 +68,29 @@ export type DraftSummary = {
   weeklyCap: bigint;
   votesRequired: number | null;
   status: "draft" | "deploying" | "live";
-  /** The contract it runs: the one it was frozen with once it's `deploying`; while it's a draft, the one it'd have if frozen then, or an older one. */
+  /**
+   * The one it was frozen with once it's `deploying`; while it's a draft, the one it'd have if frozen then, or an
+   * older one.
+   */
   version: FundVersion;
   /**
-   * What each contribution leaves for TesorerIA, in basis points (FundV2.feeBps): its currency's terms' fee (termsOf) if
-   * it runs version 2 (findDeployed takes a v2 fund live only with those terms), and 0 in version 1. While it's a draft,
-   * it's that of NEW_FUND_VERSION, which deployCall freezes it with.
+   * 0 in version 1. In version 2, its currency's terms' fee, since findDeployed takes a v2 fund live only with those
+   * terms; while it's a draft, that of NEW_FUND_VERSION, which deployCall freezes it with.
    */
   feeBps: number;
-  /** The token it keeps its money in (funds.currency): what its pages and routes take the country from (countryCodeOf). */
   currency: Address;
-  /** The cap on its balance its createFund names (funds.balance_cap): its currency's when it was made (createDraft). */
+  /** The cap on its balance its createFund names: its currency's when it was made. */
   balanceCap: bigint;
   address: Address | null;
   inviteCode: string;
   creatorId: string;
   creatorName: string;
-  /** In the order they joined: the order createFund gets, and the week's list keeps. */
+  /** In the order they joined: the order createFund gets. */
   members: { userId: string; name: string; account: Address }[];
 };
 
 /**
- * A new draft in the currency of `m`'s country, with that currency's cap on its balance (the draft is the
- * deal). Its amounts are checked against that cap, in that country's words; the route only lets in a country that's
+ * The draft keeps its currency's cap on its balance: the draft is the deal. The route only lets in a country that's
  * offered.
  */
 export async function createDraft(
@@ -129,14 +123,10 @@ export async function createDraft(
   return { ok: true, id: fund!.id, inviteCode };
 }
 
-/**
- * The order of a fund's people: as they joined, and by id when two joined at the same instant, so every reader
- * (deployCall, confirmDeploy, the week's list, and the bundler gateway through `frozenCreateFunds`) gets the same.
- */
+/** By id when two joined at the same instant, so every reader gets the same order. */
 const MEMBER_ORDER = [asc(memberships.joinedAt), asc(memberships.userId)];
 const memberFields = { userId: users.id, name: users.name, account: users.account };
 
-/** A fund's people, in MEMBER_ORDER. */
 function membersQuery(db: Db, fundId: string) {
   return db
     .select(memberFields)
@@ -183,7 +173,7 @@ async function summarize(db: Db, where: SQL): Promise<DraftSummary | null> {
 
 const uuid = z.uuid();
 
-/** The draft with this id, or null; an id from the address bar that isn't a uuid is just not found. */
+/** An id from the address bar that isn't a uuid is not found. */
 export async function draftById(db: Db, id: string): Promise<DraftSummary | null> {
   return uuid.safeParse(id).success ? summarize(db, eq(funds.id, id)) : null;
 }
@@ -192,10 +182,7 @@ export function draftByInvite(db: Db, code: string): Promise<DraftSummary | null
   return summarize(db, eq(funds.inviteCode, code));
 }
 
-/**
- * Joins a draft by its link. A live fund takes new members only by a vote, so there the link asks to join
- * (requestToJoin) and the group proposes them; a member is just taken to it.
- */
+/** A live fund takes new members only by a vote, so there the link asks to join and the group proposes them. */
 export async function joinFund(
   db: Db,
   userId: string,
@@ -214,10 +201,9 @@ export async function joinFund(
   }
   if (draft.status === "deploying") return fail(409, m.funds.beingCreated);
   if (draft.members.length >= MAX_MEMBERS) return fail(409, m.funds.full);
-  // Checked again in the insert, since the read above may be stale: only while it's still a draft (a deploy that
-  // started since keeps the list it was built with), and only while there's room (two people joining at nine would
-  // make eleven, which createFund always refuses). The fund's row is locked first, so a freeze or another join that
-  // got there before has committed by the time the insert reads.
+  // Checked again in the insert, since the read above may be stale: still a draft, as a deploy keeps the list it was
+  // built with, and room (two joining at nine would make eleven, which createFund refuses). The row is locked first,
+  // so a freeze or another join that got there before has committed by the time the insert reads.
   await inTransaction(db, (tx) => {
     const joining = tx.$count(memberships, eq(memberships.fundId, draft.id));
     return [
@@ -239,10 +225,9 @@ export async function joinFund(
 }
 
 /**
- * The creator's createFund call (the creator deploys it, in a transaction signed by them). It freezes
- * the draft (`deploying`) with these votes: nobody joins and the votes don't change until the deploy goes
- * through or is called off (`cancelDeploy`). It freezes it with `version` too, unless it's already `deploying`: that
- * one keeps its own, so a call built again (a resend, a tab opened later) is the same call, to the same factory.
+ * It freezes the draft: nobody joins and the votes don't change until the deploy goes through or is called off. A
+ * draft already `deploying` keeps its own version, so a call built again (a resend, a tab opened later) is the same
+ * call, to the same factory.
  */
 export async function deployCall(
   db: Db,
@@ -269,14 +254,14 @@ export async function deployCall(
   if (draft.status === "deploying" && draft.votesRequired !== votesRequired) {
     return fail(409, m.funds.votesLocked(draft.votesRequired!));
   }
-  // A v2 fund reverts at creation with a weekly cap above its balance cap, the draft's own: createDraft refuses one
-  // now, but a draft made before may have it. Only for the version it's going to have: v1 never had the rule, and a
-  // draft that's already `deploying` keeps its own.
+  // A v2 fund reverts at creation with a weekly cap above its balance cap, the draft's own: createDraft refuses one,
+  // but an older draft may have it. Only for the version it's going to have: v1 never had the rule, and a draft that's
+  // already `deploying` keeps its own.
   const frozenWith = draft.status === "draft" ? version : draft.version;
   const capProblem = frozenWith === 2 ? fundCapProblem(draft.weeklyCap, m, draft.balanceCap) : null;
   if (capProblem !== null) return fail(400, capProblem);
-  // Frozen and read under the fund's lock (see `lockFund`): whoever got in before is in the call, and nobody gets
-  // in after. The version is only set while it's a draft: the statement reads the row as it was before it.
+  // Frozen and read under the fund's lock: whoever got in before is in the call, and nobody gets in after. The
+  // version is only set while it's a draft: the statement reads the row as it was before it.
   const [, [frozen], rows] = await inTransaction(db, (tx) => [
     lockFund(tx, fundId),
     tx
@@ -295,15 +280,13 @@ export async function deployCall(
       .returning({ id: funds.id, version: funds.version }),
     membersQuery(tx, fundId),
   ]);
-  if (frozen === undefined) return fail(409, m.funds.beingCreated); // it changed since the read above
+  if (frozen === undefined) return fail(409, m.funds.beingCreated); // It changed since the read above.
   return { ok: true, call: createFundCall(frozen.version, draft, asMembers(rows), votesRequired, agent) };
 }
 
 /**
- * The createFund call of a draft frozen with `version`: the factory of that version and its calldata, with `members`
- * in `membersQuery`'s order (joined at, then user id), and the draft's row as it is: its balance cap, and for a v2 the
- * terms of its currency (`termsOf`) after v1's fields. The only encoding of it: deployCall hands it to the creator to
- * sign, and the bundler gateway sponsors no other createFund (`frozenCreateFunds`), so the two can't drift.
+ * The only encoding of a createFund: deployCall hands it to the creator to sign, and the bundler gateway sponsors no
+ * other (`frozenCreateFunds`), so the two can't drift.
  */
 function createFundCall(
   version: FundVersion,
@@ -329,15 +312,12 @@ function createFundCall(
 }
 
 /**
- * The createFund call (its factory and its calldata) of each draft `creatorId` made that is being created
- * (`deploying`), naming `agent()`: exactly what deployCall built when it froze it, since nobody joins and the votes
- * don't change until it's live or open again, to the factory of the version it was frozen with, and with its members
- * in the same order (MEMBER_ORDER). The only createFunds the bundler gateway sponsors. `agent` is called
- * only if there's one: it throws on a misconfigured server (`agentAddress`), which mustn't stop everyone else's
- * requests.
+ * Exactly what deployCall built when it froze each draft, since nobody joins and the votes don't change until it's
+ * live or open again: the only createFunds the bundler gateway sponsors. `agent` is called only if there's a draft:
+ * it throws on a misconfigured server, which mustn't stop everyone else's requests.
  */
 export async function frozenCreateFunds(db: Db, creatorId: string, agent: () => Address): Promise<{ to: Address; data: Hex }[]> {
-  // Each draft once per member, in one statement: by draft, then in MEMBER_ORDER, which the grouping below keeps.
+  // By draft, then in MEMBER_ORDER, which the grouping below keeps.
   const rows = await db
     .select({
       draft: {
@@ -371,10 +351,6 @@ export async function frozenCreateFunds(db: Db, creatorId: string, agent: () => 
   );
 }
 
-/**
- * Opens a frozen draft to people joining again after a deploy that sent nothing, or whose createFund failed.
- * Never while a createFund for it is on its way or went through: the chain gets that one's list.
- */
 export async function cancelDeploy(
   db: Db,
   { fundId, userId, m }: { fundId: string; userId: string; m: Messages },
@@ -385,10 +361,13 @@ export async function cancelDeploy(
   return { ok: true, reopened: await reopen(db, fundId) };
 }
 
-/** `deploying` back to `draft`, in one statement, unless a createFund for it is on its way or went through. */
+/**
+ * In one statement, and never while a createFund for it is on its way or went through: the chain gets that one's
+ * list.
+ */
 async function reopen(db: Db, fundId: string): Promise<boolean> {
-  // One without a receipt is spent once another with its nonce went through (a resend pinned to it, see
-  // deployStep): the chain took that nonce, so it can never land.
+  // One without a receipt is spent once another with its nonce went through (a resend pinned to it): the chain took
+  // that nonce, so it can never land.
   const resend = alias(operations, "resend");
   const spent = db
     .select({ userOpHash: resend.userOpHash })
@@ -415,7 +394,6 @@ async function reopen(db: Db, fundId: string): Promise<boolean> {
 type ChainReader = Pick<PublicClient, "getTransactionReceipt" | "multicall" | "readContract">;
 type Deployed = { address: Address; block: bigint; version: FundVersion };
 
-/** A fund's settings as the chain has them, the ones createFund was given. A v2 fund's currency, dollar, pool and fee too. */
 type Settings = {
   members: readonly Address[];
   votes: number;
@@ -466,16 +444,9 @@ const sameTerms = (a: V2Terms, b: V2Terms) =>
   isAddressEqual(a.currency, b.currency) && isAddressEqual(a.dollar, b.dollar) && isAddressEqual(a.pool, b.pool) && a.feeBps === b.feeBps;
 
 /**
- * The fund the factory created in `transactionHash` for this draft: the FundCreated whose creator is the
- * creator's account, and only if that fund has exactly the draft's settings. Anyone can create funds in the
- * factory, so nothing else is taken for ours. The event and the fund are read as the draft's version has them; the
- * fund has to have the draft's balance cap, and a v2 one also the terms of the draft's currency (termsOf): its
- * currency, dollar, pool and fee.
- * Otherwise, why not:
- * - "none": the factory created nothing for the creator there, so that operation failed;
- * - "mismatch": it created one for the creator, but with other settings. A real fund all the same, so it must
- *   never be taken for a failure (another createFund would make a second one);
- * - "unconfirmed": the transaction can't be read yet.
+ * Anyone can create funds in the factory, so only a FundCreated by the creator for a fund with exactly the draft's
+ * settings is taken for ours. A "mismatch" is a real fund all the same, so it must never be taken for a failure:
+ * another createFund would make a second one.
  */
 async function findDeployed(
   draft: DraftSummary,
@@ -483,7 +454,7 @@ async function findDeployed(
   { transactionHash, client, agent, factory }: { transactionHash: Hash; client: ChainReader; agent: Address; factory: Address },
 ): Promise<Deployed | "none" | "mismatch" | "unconfirmed"> {
   const creator = draft.members.find((m) => m.userId === draft.creatorId)?.account;
-  if (creator === undefined) return "mismatch"; // can't tell whose it is: never take it for a failure
+  if (creator === undefined) return "mismatch"; // Can't tell whose it is: never take it for a failure.
   const { version } = draft;
   try {
     const receipt = await client.getTransactionReceipt({ hash: transactionHash });
@@ -516,28 +487,21 @@ async function findDeployed(
     }
     return created.length === 0 ? "none" : "mismatch";
   } catch {
-    return "unconfirmed"; // not mined yet, or the node didn't answer: try again later, never as "not ours"
+    return "unconfirmed"; // Not mined yet, or the node didn't answer: try again later, never as "not ours".
   }
 }
 
-/** Goes live with the fund found, and the version of the factory that created it: the contract it runs from now on. */
 async function markLive(db: Db, fundId: string, { address, block, version }: Deployed): Promise<FundsResult<{ address: Address }>> {
   await db.update(funds).set({ status: "live", address, createdBlock: block, version }).where(eq(funds.id, fundId));
   return { ok: true, address };
 }
 
 /**
- * How long confirmDeploy keeps reading a createFund the browser just saw land, about 17 s: the bundler reports the
- * receipt as soon as its own node has it, and our node (forno) can be a few seconds behind. The real group's
- * createFund got "todavía no se confirmó" that way on 11/10, though it had gone through.
+ * About 17 s for a createFund the browser just saw land: the bundler reports the receipt as soon as its own node has
+ * it, and our node (forno) can be a few seconds behind.
  */
 const CONFIRM_WAIT = { tries: 8, everyMs: 2_500 };
 
-/**
- * Marks the draft live with the fund the factory created in `transactionHash` (see `findDeployed`). The browser
- * calls it right after the receipt, so a transaction it can't read yet is read again for a while (`wait`) before
- * it answers "unconfirmed".
- */
 export async function confirmDeploy(
   db: Db,
   {
@@ -555,7 +519,6 @@ export async function confirmDeploy(
     transactionHash: Hash;
     client: ChainReader;
     agent: Address;
-    /** The factory whose FundCreated counts, when it isn't the one of the draft's version. */
     factory?: Address;
     wait?: { tries: number; everyMs: number };
     m: Messages;
@@ -581,13 +544,9 @@ export async function confirmDeploy(
 export type DeployStep = { address: Address } | { pending: Hash } | { call: { to: Address; data: Hex }; nonce?: bigint };
 
 /**
- * Where a createFund that never came back stands, by the chain's nonce read now (never a flag from before):
- * - "recent": sent less than PENDING_FOR_MS ago, so the bundler still knows it: the browser asks it first;
- * - "unspent": the chain still has the nonce it was sent with, so it hasn't landed (and has no receipt), and a resend
- *   pinned to that nonce can't land as well as it: it may be released;
- * - "spent": it, or something else with its nonce, landed: never released, only found (`findLanded`);
- * - "unknown": the node didn't answer: as if it were still on its way.
- * The bundler's word isn't enough to release one: it only looks at recent blocks, never at what it once had.
+ * A createFund that never came back is released only by the chain's nonce, read now: the bundler only looks at recent
+ * blocks. An unspent nonce means it hasn't landed, and a resend pinned to it can't land as well as it; "unknown"
+ * counts as still on its way.
  */
 async function nonceState(client: ChainReader, account: Address, nonce: bigint, sentAt: Date): Promise<"recent" | "unspent" | "spent" | "unknown"> {
   if (Date.now() - sentAt.getTime() < PENDING_FOR_MS) return "recent";
@@ -598,16 +557,15 @@ async function nonceState(client: ChainReader, account: Address, nonce: bigint, 
   }
 }
 
-/** The account's EntryPoint nonce now, with key 0: the one a createFund from it goes on (client/wallet.ts). */
+/** Key 0 is the nonce key a createFund from the account goes on. */
 function keyZeroNonce(client: ChainReader, account: Address): Promise<bigint> {
   return client.readContract({ address: entryPoint07Address, abi: entryPoint07Abi, functionName: "getNonce", args: [account, 0n] });
 }
 
 /**
- * The paymaster's caps, asked before a new createFund is built and its draft frozen (M5): a creator who reached one
- * reads why, instead of the paymaster's refusal after the freeze, which only shows as a generic failure. It asks about
- * the nonce the browser will send it on, the chain's now: one the paymaster already signed for them is signed again.
- * Null when there's room, or when the nonce can't be read: the paymaster still holds the caps.
+ * Asked before the draft is frozen, so a creator who reached a cap reads why instead of a generic failure. About the
+ * chain's nonce now, the one the browser will send on: one the paymaster already signed is signed again. Also null when
+ * the nonce can't be read: the paymaster still holds the caps.
  */
 async function createFundCapped(
   db: Db,
@@ -625,11 +583,9 @@ async function createFundCapped(
 }
 
 /**
- * The transaction of a createFund for this draft that landed with `nonce` though nobody recorded its receipt (the
- * creator left during the wait), found on the chain itself: by then the bundler, which only looks about 2,000
- * blocks back, would answer "not found" forever. Every operation pinned to that nonce is looked for, since the
- * one that never came back may land instead of its resend. The one found is recorded; null if none is there yet,
- * or the chain can't be read.
+ * A createFund that landed though nobody recorded its receipt is found on the chain itself: by then the bundler, which
+ * only looks about 2,000 blocks back, would answer "not found" forever. Every operation pinned to `nonce` is looked
+ * for, since the one that never came back may land instead of its resend.
  */
 async function findLanded(
   db: Db,
@@ -652,20 +608,8 @@ async function findLanded(
 }
 
 /**
- * What the creator's "Crear fondo" does next. A createFund is never sent twice: with one already
- * sent for this draft, a new one is built only once that one is known to have created nothing.
- * - `address`: it's live, or the sent one's transaction has our fund;
- * - `pending`: the sent one has no receipt here yet, so the browser asks the bundler for it first;
- * - `call` with `nonce`: the sent one never came back and the chain shows it never landed (`nonceState`): the
- *   same call again, pinned to its nonce;
- * - `call`: nothing was sent, or what was sent failed (its nonce is spent), and the draft opened again first.
- *   `votesRequired` only counts here: a sent one keeps its own;
- * - 409: the sent one created a fund for the creator with other settings (a real fund, so never another), or the
- *   draft can't open again because another createFund for it is on its way;
- * - 429: a new one wouldn't be sponsored, the creator's or the day's cap is reached (`createFundCapped`, M5). The
- *   draft is left open.
- * A sent one whose receipt never came back but whose nonce the chain spent is looked for on the chain
- * (`findOperation`), and then goes on as if its receipt had come.
+ * A createFund is never sent twice: with one already sent for this draft, a new one is built only once that one is
+ * known to have created nothing. `votesRequired` counts only for a new one: a sent one keeps its own.
  */
 export async function deployStep(
   db: Db,
@@ -687,11 +631,9 @@ export async function deployStep(
     agent: Address;
     client: ChainReader;
     findOperation: UserOperationFinder;
-    /** CREATE_FUND_DAILY_LIMIT: the day's cap the paymaster holds, asked before a new one is built. */
+    /** The day's cap the paymaster holds: CREATE_FUND_DAILY_LIMIT. */
     createFundDailyLimit: number;
-    /** The factory whose FundCreated counts, when it isn't the one of the draft's version. */
     factory?: Address;
-    /** What a draft frozen now takes (`deployCall`): the version of new funds. */
     version?: FundVersion;
     m: Messages;
   },
@@ -736,16 +678,13 @@ export async function deployStep(
   }
   const capped = await createFundCapped(db, { userId, account: creator, client, dailyLimit: createFundDailyLimit, m });
   if (capped !== null) {
-    await reopen(db, fundId); // frozen by an earlier click that sent nothing: people can join again meanwhile
+    await reopen(db, fundId); // Frozen by an earlier click that sent nothing: people can join again meanwhile.
     return capped;
   }
   return deployCall(db, { fundId, userId, votesRequired, agent, version, m });
 }
 
-/**
- * The funds a person belongs to, with their names: live ones first, and each group in the order they joined (the fund's
- * id breaks a tie), so "the first live fund" and the rows of Tus fondos are always the same.
- */
+/** The fund's id breaks a tie, so "the first live fund" and the rows of Tus fondos are always the same. */
 export async function fundsOf(db: Db, userId: string) {
   return db
     .select({ id: funds.id, status: funds.status, address: funds.address, name: funds.name })

@@ -3,39 +3,30 @@ import { z } from "zod";
 import { COUNTRY_CODES, type CountryCode, isCountryCode } from "./countries";
 import { hashSchema } from "./schemas";
 
-/** An empty value counts as missing, so a copied .env.example (`NAME=`) behaves like one without the line. */
+/** A copied .env.example (`NAME=`) must behave like one without the line. */
 const blank = <T extends z.ZodType>(schema: T) => z.preprocess((value) => (value === "" ? undefined : value), schema);
 
 const schema = z
   .object({
-    /** "fork": anvil on 8548, the fork bundler and the agent's fork signer. */
     CHAIN_MODE: blank(z.enum(["mainnet", "fork"]).default("mainnet")),
-    /** The passkeys' site: tesoreria.finance in production, localhost in development. Fixed once real accounts exist. */
+    /** The passkeys' site: fixed once real accounts exist. */
     RP_ID: blank(z.string().min(1)),
-    /** The page's full origin, port included: https://tesoreria.finance, or http://localhost:3000. */
     ORIGIN: blank(z.url()),
     SESSION_SECRET: blank(z.string().min(32)),
-    /** Neon's URL, "memory" or "pglite:<folder>". Required on mainnet; the fork defaults to "memory". */
     DATABASE_URL: blank(z.string().min(1).optional()),
     CELO_RPC_URL: blank(z.url().default("https://forno.celo.org")),
     BASE_RPC_URL: blank(z.url().default("https://mainnet.base.org")),
     PIMLICO_API_KEY: blank(z.string().min(1).optional()),
     PIMLICO_SPONSORSHIP_POLICY_ID: blank(z.string().min(1).optional()),
     AGENT_PRIVATE_KEY: blank(hashSchema.optional()),
-    /** The agent's kill switch: the deployed agent sends nothing until this is "on". */
     AGENT_SEND: blank(z.enum(["on", "off"]).default("off")),
     HEARTBEAT_SECRET: blank(z.string().min(32).optional()),
-    /** The fund the portada shows, if its public view is on. */
     PUBLIC_FUND: blank(
       z
         .string()
         .regex(/^0x[0-9a-fA-F]{40}$/)
         .optional(),
     ),
-    /**
-     * The one account that sees the request to swap its passkey for one of tesoreria.finance,
-     * checksummed. Without it, everyone with a passkey of the old site does.
-     */
     KEY_CHANGE_PILOT: blank(
       z
         .string()
@@ -43,26 +34,10 @@ const schema = z
         .transform((value): Address => getAddress(value))
         .optional(),
     ),
-    /**
-     * The chat's model on the AI Gateway, as "anthropic/claude-sonnet-5.5". Without it there is no chat:
-     * no tab, no button, and its route answers 404. "mock" answers from a script, for the end-to-end test on the fork.
-     */
     CHAT_MODEL: blank(z.string().min(1).optional()),
-    /** The messages a member may send the chat in 24 hours. */
     CHAT_MEMBER_DAILY_LIMIT: blank(z.coerce.number().int().positive().default(30)),
-    /** The messages all members together may send the chat in 24 hours. */
     CHAT_DAILY_LIMIT: blank(z.coerce.number().int().positive().default(150)),
-    /**
-     * The new createFunds the paymaster signs in 24 hours among everyone. A real group creates a fund
-     * or two a day; raise it when many people will create one at once, like the judges on judging day.
-     */
     CREATE_FUND_DAILY_LIMIT: blank(z.coerce.number().int().positive().default(10)),
-    /**
-     * Countries of COUNTRIES to offer on top of the ones the agent's table offers, as a list of codes ("BR", "MX,BR"),
-     * for a local run on the fork to try one before it goes live, as Brazil was tried before it was offered. Empty when
-     * missing; any other value is refused on mainnet and on a Vercel deployment, where it would create real funds in a
-     * country not yet offered.
-     */
     EXTRA_COUNTRIES: blank(
       z
         .string()
@@ -105,14 +80,13 @@ const schema = z
 
 export type Env = z.infer<typeof schema>;
 
-/** Checks a set of variables. A bad value names the variable, never its content. */
+/** A bad value names the variable, never its content. */
 export function parseEnv(source: Record<string, string | undefined>): Env {
   return schema.parse(source);
 }
 
 let cached: Env | undefined;
 
-/** The server's settings, checked once. */
 export function env(): Env {
   cached ??= parseEnv(process.env);
   return cached;

@@ -8,7 +8,6 @@ export type MemberRow = {
   member: Address;
   name: string;
   isMe: boolean;
-  /** What they still owe of this week's fee (memberDues); 0 is "pagó". */
   owed: bigint;
 };
 
@@ -17,25 +16,16 @@ export type FundView = {
   name: string;
   agreedExpense: string;
   closed: boolean;
-  /**
-   * Everything the fund holds, in its currency, its dollars valued at the pool's TWAP (readBalance): version 1's
-   * balanceInWars, version 2's balanceInCurrency.
-   */
   balance: bigint;
-  /** The fund's contract version, and the currency and the dollar it takes (version 1: wARS and USDT). */
   version: FundVersion;
   currency: Address;
   dollar: Address | null;
-  /** What each contribution leaves for the fund's operations, in basis points (FundV2.feeBps): 0 in version 1. */
   feeBps: number;
-  /** The most the contract lets the fund hold, as it counts it (`counted`). */
   balanceCap: bigint;
   /**
    * What the contract counts toward `balanceCap`: version 1's whole balance; version 2's available currency and every
-   * member's pending dollars at their TWAP value, without the dollars sent to it directly, which are nobody's. Never
-   * less than the contract's count: FundV2 floors the value of all the pending dollars at once, and each member's
-   * `pendingValue` is floored on its own, so their sum can be up to a wei low for each member with dollars pending but
-   * one, and that much more is counted.
+   * member's pending dollars, without the dollars sent to it directly, which are nobody's. Never less than the
+   * contract's count.
    */
   counted: bigint;
   weeklyFee: bigint;
@@ -43,13 +33,8 @@ export type FundView = {
   spentThisWeek: bigint;
   leftThisWeek: bigint;
   votesRequired: number;
-  /** The contract's week, counted from 0: (timestamp - startTime) / WEEK. */
   week: bigint;
   rows: MemberRow[];
-  /**
-   * The viewer's own numbers, when they're a member: what they owe of this week's fee, what they paid over it, ahead (when
-   * it's worth saying, AHEAD_SAID_FROM_BPS), and their part if it closed today.
-   */
   me: { owed: bigint; ahead: bigint; share: bigint } | null;
 };
 
@@ -59,7 +44,6 @@ export type FundView = {
  */
 const AHEAD_SAID_FROM_BPS = 100n;
 
-/** The inicio's numbers, from a fund's snapshot and what lives off chain. */
 export function buildFundView({
   snapshot,
   name,
@@ -77,17 +61,15 @@ export function buildFundView({
   agreedExpense: string;
   balance: bigint;
   weeklyFee: bigint;
-  /** The week each member joined, from joinWeeks; founders are left out (week 0). */
   joined: ReadonlyMap<Address, bigint>;
   /**
-   * What each member put in, week by week, by checksummed account (weeklyPaid): what the dues count, net of what was
-   * given back and, in version 1, of what converting their USDT lost.
+   * By checksummed account, week by week: net of what was given back and, in version 1, of what converting their USDT
+   * lost.
    */
   paid: ReadonlyMap<Address, ReadonlyMap<bigint, bigint>>;
-  /** First names by checksummed account; a member without one shows as "Miembro N" ("Member N" in English). */
+  /** By checksummed account. */
   names: ReadonlyMap<Address, string>;
   viewer: Address | null;
-  /** The page's dictionary, for that name. */
   m: Messages;
 }): FundView {
   const me = viewer === null ? null : getAddress(viewer);
@@ -97,7 +79,7 @@ export function buildFundView({
     return { position: i + 1, member: address, name: names.get(address) ?? m.common.member(i + 1), isMe: address === me, owed };
   });
   const mine = rows.find((row) => row.isMe);
-  // Every member's pending dollars at their TWAP value: only version 2 holds them apart until they're converted.
+  // Only version 2 holds a member's dollars apart until they're converted.
   const pending = snapshot.version === 2 ? snapshot.pendingValue.reduce((sum, value) => sum + value, 0n) : 0n;
   // What flooring each member's value apart can leave out of the contract's count (`counted`): a wei for each but one.
   const pendingMembers = snapshot.version === 2 ? snapshot.pendingDollar.filter((dollars) => dollars > 0n).length : 0;
@@ -107,10 +89,9 @@ export function buildFundView({
   if (mine !== undefined) {
     const over = dues[mine.position - 1]!.ahead;
     ahead = over * 10_000n >= weeklyFee * AHEAD_SAID_FROM_BPS ? over : 0n;
-    // Fund._split pays each token in proportion to what each contributed (equal parts if no one did): in pesos, that's
-    // the balance times the member's part. The contract's count, with what was given back still in it in version 1.
-    // FundV2._split first gives each member their own pending dollars back, whole, and splits the rest
-    // that way: the balance less everyone's pending dollars at their TWAP value.
+    // Fund._split pays each token in proportion to what each contributed (equal parts if no one did), by the contract's
+    // count, with what was given back still in it in version 1. FundV2._split first gives each member their own pending
+    // dollars back, whole, and splits the rest that way.
     const i = mine.position - 1;
     const counted = snapshot.contributed[i] ?? 0n;
     const rest = balance > pending ? balance - pending : 0n;

@@ -1,6 +1,5 @@
 import { parseAbi } from "viem";
 
-/** The parts of `Fund` the web reads and members call, beyond @tesoreria/agent's fundAbi (contracts/src/Fund.sol). */
 export const memberFundAbi = parseAbi([
   "function name() view returns (string)",
   "function agreedExpense() view returns (string)",
@@ -19,7 +18,7 @@ export const memberFundAbi = parseAbi([
   "function propose(uint8 action, address a, address b, uint256 amount, string note) returns (uint256 id)",
 ]);
 
-/** Fund.MAX_MEMBERS: the most members a fund has, at creation and after an AddMember. */
+/** Fund.MAX_MEMBERS, at creation and after an AddMember. */
 export const MAX_MEMBERS = 10;
 
 /** `Fund.Action`, in the contract's order, and `GiveBack`, which `FundV2.Action` adds at the end. */
