@@ -11,6 +11,6 @@ test("a browser in English sees the portada in English without touching anything
   await page.getByRole("button", { name: "Español" }).click();
   await expect(page.getByRole("link", { name: "Crear un fondo" })).toBeVisible();
   await open(page, "/crear");
-  await expect(page.getByLabel("Tu nombre")).toBeVisible(); // the cookie outlives the page
+  await expect(page.getByLabel("Tu nombre")).toBeVisible(); // The cookie outlives the page.
   await context.close();
 });

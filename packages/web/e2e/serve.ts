@@ -1,5 +1,3 @@
-// The web against an anvil fork of Celo: anvil on 8548, a throwaway agent, and `next dev` on 3000 with the
-// fork bundler and an in-memory database. For the end-to-end test, and for looking at the web by hand.
 import { type ChildProcess, spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { createRequire } from "node:module";
@@ -15,7 +13,6 @@ const WEB_PORT = 3000;
 const FORK_URLS = (process.env.FORK_URLS ?? "https://forno.celo.org,https://celo-rpc.publicnode.com").split(",");
 const ANVIL = process.env.ANVIL_BIN ?? join(homedir(), ".foundry", "bin", process.platform === "win32" ? "anvil.exe" : "anvil");
 
-/** Whether something already answers on `port`, on either loopback address. */
 async function inUse(port: number): Promise<boolean> {
   const answers = (host: string) =>
     new Promise<boolean>((resolve) => {
@@ -43,8 +40,8 @@ for (const [port, what] of [
   }
 }
 
-// Whatever ends this process ends anvil and next too. On Windows kill() stops only the process itself, and
-// next dev leaves its workers running, so the whole tree goes with taskkill.
+// On Windows kill() stops only the process itself, and next dev leaves its workers running, so the whole tree goes
+// with taskkill.
 const children: ChildProcess[] = [];
 process.on("exit", () => {
   for (const child of children) {
@@ -55,9 +52,8 @@ process.on("exit", () => {
 });
 for (const signal of ["SIGINT", "SIGTERM"] as const) process.on(signal, () => process.exit(0));
 
-// A block every second, like Celo, besides one for each transaction. viem waits for a receipt by watching for new
-// blocks, so on an anvil that only mines transactions a wait that missed its block hangs until the next one: the
-// agent's and the fork bundler's waits did, now and then, until the browser gave up.
+// viem waits for a receipt by watching for new blocks, so on an anvil that only mines transactions a wait that missed
+// its block hangs until the next one.
 const anvil = spawn(
   ANVIL,
   [
@@ -67,7 +63,7 @@ const anvil = spawn(
     "--block-time", "1", "--mixed-mining",
     // Dev accounts from a fresh mnemonic: the default ones have public keys, and on Celo mainnet the first carries an
     // EIP-7702 delegation that sweeps any CELO it receives. The fork copies it, so handleOps paying the fork bundler's
-    // executor emptied it, and the next operation failed for gas (26/10).
+    // executor emptied it, and the next operation failed for gas.
     "--mnemonic-random",
     "--silent",
   ],
@@ -86,13 +82,13 @@ for (let tries = 0; ; tries++) {
   }
 }
 
-// The agent: a throwaway key, with CELO for its gas (the fork signer pays in CELO) and USDT, which act() checks it holds.
 const agentKey = generatePrivateKey();
 const agent = privateKeyToAddress(agentKey);
+// The fork signer pays in CELO, and act() checks that the agent holds USDT.
 await give(agent, { usdt: 5_000_000n });
 console.log(`Celo fork on ${FORK_RPC}; the agent is ${agent}.`);
 
-// Next's own binary, run by this Node: no shell in between, so the process tree above is the whole of it.
+// Next's own binary, run by this Node with no shell in between, so the process tree is the whole of it.
 const nextBin = createRequire(import.meta.url).resolve("next/dist/bin/next");
 const next = spawn(process.execPath, [nextBin, "dev", "--port", String(WEB_PORT)], {
   stdio: "inherit",
@@ -109,9 +105,8 @@ const next = spawn(process.execPath, [nextBin, "dev", "--port", String(WEB_PORT)
     AGENT_PRIVATE_KEY: agentKey,
     // The kill switch, on: on the fork the agent sends (the deployed default is off).
     AGENT_SEND: "on",
-    // Known to the test, which calls the heartbeat to close a week (fund.spec, step 13).
     HEARTBEAT_SECRET,
-    // The chat, with the scripted model: the real one is never asked from a test.
+    // The scripted model: a test never asks the real one.
     CHAT_MODEL: "mock",
   },
 });

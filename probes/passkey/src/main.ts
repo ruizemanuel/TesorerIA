@@ -25,16 +25,16 @@ import {
 import { type SmartAccount, createWebAuthnCredential, toWebAuthnAccount } from "viem/account-abstraction";
 import { celo } from "viem/chains";
 
-const USDT: Address = "0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e"; // 6 decimals
-const WARS: Address = "0x0DC4F92879B7670e5f4e4e6e3c801D229129D90D"; // 18 decimals
-// Tokens the "Return tokens" section can send; the keys are the <select> option values.
+const USDT: Address = "0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e";
+const WARS: Address = "0x0DC4F92879B7670e5f4e4e6e3c801D229129D90D";
+// The keys are the <select> option values.
 const TOKENS = {
   usdt: { address: USDT, decimals: 6 },
   wars: { address: WARS, decimals: 18 },
 } as const;
 const STORAGE_KEY = "tesoreria-probe-credential";
-// "Change key": the new passkey until the Safe holds its key, and the one it replaced, kept rather than dropped.
 const PENDING_KEY = "tesoreria-probe-pending-credential";
+// The passkey a change replaced is kept rather than dropped.
 const PREVIOUS_KEY = "tesoreria-probe-previous-credential";
 
 /** `address` is set once the key changed: the new key no longer gives the Safe's address. */
@@ -47,7 +47,7 @@ let lastOperation: { hash: Hash; sender: Address } | undefined;
 const element = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const setText = (id: string, text: string) => (element(id).textContent = text);
 const accountButtons = ["refresh", "send-test", "return", "change-key"];
-const lockedButtons = new Set<string>(); // stay disabled after their action finishes
+const lockedButtons = new Set<string>();
 
 function showError(error: unknown) {
   setText("error", error instanceof Error ? error.message : String(error));
@@ -158,9 +158,8 @@ onClick("create", async () => {
   // Re-read the storage: another tab may have created a passkey since this page loaded.
   if (loadCredential())
     throw new Error("A passkey is already stored in this browser. Reload the page to use it instead of creating another.");
-  // A random user handle per passkey: ox derives it from the name by default, and an authenticator
-  // replaces the earlier discoverable credential of the same site and user handle, which would
-  // destroy the key behind a funded Safe. The name carries the time to tell passkeys apart.
+  // A random user handle per passkey: ox derives it from the name by default, and an authenticator replaces the
+  // earlier discoverable credential of the same site and user handle, which would destroy the key behind a funded Safe.
   const name = `TesorerIA probe ${new Date().toISOString()}`;
   const { id, publicKey } = await createWebAuthnCredential({
     name,
@@ -188,8 +187,8 @@ onClick("return", async () => {
   await send([tokenTransfer(token.address, destination, amount)]);
 });
 
-// The new passkey is stored as pending before the swap goes out, so a page closed halfway can't lose it: the next
-// "Change key" reuses it, and makes it the current one as soon as the Safe holds its key.
+// The new passkey is stored as pending before the swap goes out, so a page
+// closed halfway can't lose it: the next "Change key" reuses it.
 onClick("change-key", async () => {
   const current = loadCredential();
   if (!current) throw new Error("Create a passkey first.");
@@ -198,7 +197,7 @@ onClick("change-key", async () => {
   let pending = loadCredential(PENDING_KEY);
   if (pending && isSafeKey(await readSafeKey(client, sender.address), pending.publicKey)) return promote(current, pending);
   if (!pending) {
-    const name = `TesorerIA probe ${new Date().toISOString()}`; // a random user handle, as in "Create passkey"
+    const name = `TesorerIA probe ${new Date().toISOString()}`;
     const { id, publicKey } = await createWebAuthnCredential({
       name,
       user: { id: crypto.getRandomValues(new Uint8Array(16)), name },

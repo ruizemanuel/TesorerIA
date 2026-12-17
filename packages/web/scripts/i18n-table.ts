@@ -1,15 +1,3 @@
-// packages/web/scripts/i18n-table.ts
-// Writes i18n-table.html: every sentence of the web in Rioplatense Spanish, in neutral Spanish, in English, in
-// Brazilian Portuguese and in Brazil's English, side by side, for a person to read through before a push.
-// Not committed.
-//
-// A sentence with values is a function, so each one has realistic arguments in ARGS below, in its own parameter
-// order and type, written in each column's format (the same name, the same amount). The Rioplatense and the English
-// columns speak for Argentina, the neutral one for Mexico (it serves Colombia as well, which only the table of formats
-// shows) and the last two for Brazil, so a country's words (its bank account, its token, its clock) come from the
-// column's country. A function with a branch (plural, optional note) has a case per branch. The script fails if a
-// function has no entry, if an entry has the wrong number of arguments, or if any cell comes out with "undefined",
-// "NaN", "[object" or "function" in it, so a change to the dictionaries can't leave the table silently wrong.
 import { writeFileSync } from "node:fs";
 import { createElement, Fragment, isValidElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -22,25 +10,18 @@ import { type Messages, messagesFor } from "../src/lib/i18n/messages";
 const CENT = WARS_UNIT / 100n;
 const BROKEN = /undefined|NaN|\[object|function/;
 
-/** What an example is made of, in one column: its dictionary and country, and the names and amounts the examples share. */
 interface Kit {
   m: Messages;
-  /** The country's words in the column's language: its bank account, its token, its clock. */
   words: CountryWords;
-  /** The amount in pesos, as the screen writes it ("$ 10.000", "$10,000", "ARS 10,000"). */
   pesos(amount: number): string;
   usdt(amount: number): string;
-  /** A part that stands out on screen: the dictionary takes it as a ReactNode. */
   bold(text: string): ReactElement;
-  /** A link on screen. */
   link(text: string): ReactElement;
-  /** What the creator wrote, as the form starts with it: the fund's name, the agreed expense, a note. */
   fund: string;
   expense: string;
   note: string;
 }
 
-/** The note a member wrote, in each language a column is in: a column in another one fails the script. */
 const NOTES: Partial<Record<Locale, string>> = { es: "la pelota nueva", pt: "a bola nova", en: "the new ball" };
 
 function kitFor(m: Messages): Kit {
@@ -59,7 +40,6 @@ function kitFor(m: Messages): Kit {
   };
 }
 
-/** The five columns: Rioplatense with Argentina, neutral with Mexico, English with Argentina, and Brazil's two. */
 const COLUMNS = [
   { name: "rioplatense", kit: kitFor(messagesFor("es", "AR")) },
   { name: "neutro", kit: kitFor(messagesFor("es", "MX")) },
@@ -69,24 +49,20 @@ const COLUMNS = [
 ];
 
 interface Case {
-  /** Which branch this is, when a function has more than one. */
   when?: string;
   args: unknown[];
 }
 const call = (...args: unknown[]): Case => ({ args });
 const when = (label: string, ...args: unknown[]): Case => ({ when: label, args });
 
-/** A Thursday, 10:15 in Buenos Aires (7:15 in Mexico City). */
 const NOW = new Date("2026-10-15T13:15:00Z");
 const NAME = "Ana";
 const OTHER = "Beto";
 const THIRD = "Caro";
-/** Someone who asked to join a live fund. */
 const NEWCOMER = "Lucas";
 const INVITATION_URL = "https://tesoreria.example/invitacion/k3x9";
 const FUND_URL = "https://tesoreria.example/f/0x9A74F670F3c59Ae4B8450fdD477b0461b89D2dfD";
 
-/** Realistic arguments for every function of the dictionaries, by its path. */
 const ARGS: Record<string, (k: Kit) => Case[]> = {
   "meta.publicDescription": ({ fund }) => [call(fund)],
   "meta.invitationTitle": ({ fund }) => [call(fund)],
@@ -266,10 +242,6 @@ const ARGS: Record<string, (k: Kit) => Case[]> = {
 
 const escape = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 
-/**
- * A plain string is escaped; what a function returned as React is rendered, and goes in as the HTML it is; a list, line
- * by line.
- */
 function html(value: unknown, where: string): string {
   if (Array.isArray(value)) return value.map((line) => html(line, where)).join("<br>");
   const text = isValidElement(value) ? renderToStaticMarkup(value) : typeof value === "string" ? escape(value) : null;
@@ -282,7 +254,6 @@ const used = new Set<string>();
 
 const row = (label: string, cells: string[]) => `<tr><td>${label}</td>${cells.map((cell) => `<td>${cell}</td>`).join("")}</tr>`;
 
-/** The rows of one path of the dictionaries, `values` its value in each column, in COLUMNS's order. */
 function said(values: unknown[], path: string): string[] {
   if (values.every((value) => typeof value === "function")) {
     const entry = ARGS[path];
@@ -325,7 +296,6 @@ const sentences = said(
 const stale = Object.keys(ARGS).filter((path) => !used.has(path));
 if (stale.length > 0) throw new Error(`Example arguments for functions that aren't in the dictionaries: ${stale.join(", ")}`);
 
-/** The formats, from the functions the screens use, in each language of each country. */
 const SPEECHES: Array<[name: string, speech: Speech]> = [
   ["Argentina, castellano", messagesFor("es", "AR")],
   ["Argentina, inglés", messagesFor("en", "AR")],

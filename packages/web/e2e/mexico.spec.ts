@@ -18,12 +18,10 @@ import {
   wmxnOf,
 } from "./support";
 
-/** One wMXN, in its 18-decimal units. */
 const U = 10n ** 18n;
 
 const MEXICO_CITY = "America/Mexico_City";
 
-/** `date` on Mexico City's clock: its day, as a number to count days by and as Spanish and English write it, and its time. */
 function onMexicoCityClock(date: Date) {
   const part = (options: Intl.DateTimeFormatOptions) =>
     Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: MEXICO_CITY, ...options }).formatToParts(date).map(({ type, value }) => [type, value]));
@@ -38,14 +36,9 @@ function onMexicoCityClock(date: Date) {
 }
 
 /**
- * When Movimientos says a movement made at `at` happened, on Mexico City's clock and never Buenos Aires's (three hours
- * later): "Hoy, 9:05" ("Today, 9:05") on the server's day, "Ayer, 23:58" on the one before, and only its day, "28/11"
- * ("Nov 28"), when the fork's clock is past the server's day. That last is a full run's: fund.spec moves the fork a
- * week ahead (its step 14), and the web counts days from the server's clock. The web puts a block's time at one block a
- * second back from the latest, which the fork's blocks don't keep to: a block for each transaction puts it a little
- * earlier, and an interval miner that lags puts it later, more the longer the wait since `at` (a minute and a half when
- * the agent's run waits out its once-a-minute limit). So any minute from 2 before `at` to 10 after reads it: still
- * hours away from Buenos Aires's.
+ * The web puts a block's time at one block a second back from the latest: on the fork a block per transaction puts it
+ * earlier, a lagging interval miner later, more the longer the wait, so any minute from 2 before `at` to 10 after reads
+ * it, still hours away from Buenos Aires's.
  */
 function mexicoCityTime(at: Date, locale: "es" | "en"): RegExp {
   const words = locale === "es" ? { today: "Hoy", yesterday: "Ayer" } : { today: "Today", yesterday: "Yesterday" };
@@ -69,21 +62,18 @@ test("a Mexican group creates a wMXN fund, contributes through Ripio's ramp, get
   const beto = await phone(await browser.newContext({ locale: "es-MX" }));
   const caro = await phone(await browser.newContext({ locale: "es-MX" }));
 
-  // 1. Ana opens /crear, which asks where the group is from and starts in Argentina, with its defaults (with no IP to
-  // read, the page's own country), and picks Mexico: the page comes back in neutral Spanish, with Mexico's defaults.
+  // Starts in Argentina, with its defaults: with no IP to read, the page's own country.
   await open(ana, "/crear");
   await expect(ana.getByText("¿De dónde es el grupo?")).toBeVisible();
   await expect(ana.getByLabel("Cuota de cada uno por semana")).toHaveValue("10.000");
   await ana.getByRole("link", { name: "México" }).click();
   await expect(ana).toHaveURL(/\/crear\?country=MX$/);
-  await ana.waitForLoadState("networkidle"); // see open()
+  await ana.waitForLoadState("networkidle");
   await expect(ana.getByRole("link", { name: "México" })).toHaveAttribute("aria-current", "page");
   await expect(ana.getByRole("heading", { name: "Arma el fondo del grupo" })).toBeVisible();
   await expect(ana.getByLabel("Cuota de cada uno por semana")).toHaveValue("100");
   await expect(ana.getByLabel("Tope por semana para ese gasto")).toHaveValue("600");
 
-  // 2. Ana creates her passkey and the fund; Beto and Caro join by the link, which speaks neutral Spanish and Mexico's
-  // pesos. Ana deploys it, 2 votes of 3: a FundV2 in wMXN, with no dollar, the 0.25% fee and Mexico's cap.
   await ana.getByLabel("Tu nombre").fill("Ana");
   await ana.getByLabel("Nombre del fondo").fill("Fútbol de los viernes");
   await ana.getByRole("button", { name: "Crear mi passkey y el fondo" }).click();
@@ -102,12 +92,12 @@ test("a Mexican group creates a wMXN fund, contributes through Ripio's ramp, get
     await expect(page).toHaveURL(/\/f\/borrador\//);
   }
   const anaAccount = await accountOf(ana);
-  await give(anaAccount); // CELO for her Safe's gas: the fork has no paymaster
+  await give(anaAccount); // CELO for her Safe's gas: the fork has no paymaster.
   await ana.reload({ waitUntil: "networkidle" });
   await ana.getByLabel(/Votos necesarios/).selectOption("2");
   await ana.getByRole("button", { name: "Crear fondo" }).click();
   await expect(ana).toHaveURL(/\/f\/0x[0-9a-fA-F]{40}$/);
-  await expect(onScreen(ana, /^falta pagar/)).toHaveCount(3); // the fund's inicio, with nobody paid yet
+  await expect(onScreen(ana, /^falta pagar/)).toHaveCount(3); // The fund's inicio, with nobody paid yet.
   // The fund's pages speak its country, not the visitor's: the fund's layout says so under the page's own html.
   await expect(ana.locator("body > div[lang]")).toHaveAttribute("lang", "es-MX");
   const fund = new URL(ana.url()).pathname;
@@ -117,10 +107,9 @@ test("a Mexican group creates a wMXN fund, contributes through Ripio's ramp, get
   expect(await fundV2(fundAddress).read.feeBps()).toBe(25);
   expect(await fundV2(fundAddress).read.balanceCap()).toBe(5_000n * U);
 
-  // 3. Ana gets her week's wMXN, what credits $100 whole after the fee, written straight into the token's storage: no
-  // pool on the fork holds wMXN to give from. Aportar has no tabs, since the fund takes no USDT, only Ripio's ramp
-  // (there's no Ripio app in Mexico), loading $100.25062… up to the centavo, as Argentina's $ 10.025,07; and her
-  // account's address, with the warning to pick Celo. She contributes it all, to the unit.
+  // Written straight into the token's storage: no pool on the fork holds wMXN to give from. Aportar has no tabs, since
+  // the fund takes no USDT, only Ripio's ramp (there's no Ripio app in Mexico), and it loads $100.25062… up to the
+  // centavo: $100.26.
   await setTokenBalance(WMXN, anaAccount, withFee(100n * U));
   expect(await wmxnOf(anaAccount)).toBe(withFee(100n * U));
   await open(ana, `${fund}?p=aportar`);
@@ -135,7 +124,7 @@ test("a Mexican group creates a wMXN fund, contributes through Ripio's ramp, get
   await expect(aportar.getByRole("tab")).toHaveCount(0);
   await expect(aportar.getByText("Tengo USDT")).toHaveCount(0);
   await expect(aportar.getByText(/app de Ripio/)).toHaveCount(0);
-  // The run after a contribution must end before Ana's expense, which then finds the agent free (agentRunEnds).
+  // The run after a contribution must end before Ana's expense, which then finds the agent free.
   const runAfterContribution = agentRunEnds(ana);
   const beforeContribution = await latestBlock();
   await aportar.getByRole("button", { name: /Aportar \$100\.26/ }).click();
@@ -144,25 +133,20 @@ test("a Mexican group creates a wMXN fund, contributes through Ripio's ramp, get
   expect([202, 429]).toContain(await runAfterContribution);
   expect(await wmxnOf(anaAccount)).toBe(0n);
   expect(await wmxnOf(fundAddress)).toBe(withFee(100n * U));
-  // The inicio's own text speaks the fund's country too, not only its panels (the layout's provider): without
-  // ?aporte=, whose count-up runs in the browser like them, the page itself writes the header's balance on the server.
-  // It's what the fund can pay, net of the fee set aside (balanceInCurrency): $100, with no space after the sign.
+  // Without ?aporte=, whose count-up runs in the browser, the page writes the header's balance on the server, in the
+  // fund's country too. It's what the fund can pay, net of the fee set aside: $100, with no space after the sign.
   await open(ana, fund);
   await expect(onScreen(ana, /^En el fondo$/).locator("xpath=following-sibling::p[1]")).toHaveText("$100");
 
-  // 4. Movimientos tells her contribution as Aportar's button said it, at its time in Mexico City.
   const operations = await operationTimes(anaAccount, beforeContribution);
   expect(operations).toHaveLength(1);
   const contributedAt = operations[0]!;
   await ana.goto(`${fund}/movimientos`);
   const contribution = ana.getByRole("listitem").filter({ hasText: /Ana aportó \$100\.26\./ }).filter({ visible: true });
   // After fund.spec (the default order) the fork is a week ahead of the server, so the web shows only the day and
-  // only Mexico City's date is checked here (run alone, its hour too). The hour in the fund's zone is pinned by
-  // test/timeline-list.test.ts ("when a movement happened, on its fund's clock").
+  // only Mexico City's date is checked here (run alone, its hour too).
   await expect(contribution).toContainText(mexicoCityTime(contributedAt, "es"));
 
-  // 5. Ana enters the agreed expense, $50: the agent pays it back from the fund. The heartbeat then runs over the
-  // Mexican fund too, and Movimientos tells the reimbursement in neutral Spanish.
   await open(ana, `${fund}?p=gasto`);
   const expense = ana.getByRole("dialog", { name: "Cargar un gasto" });
   await expense.getByLabel("Cuánto pagaste").fill("50");
@@ -173,8 +157,6 @@ test("a Mexican group creates a wMXN fund, contributes through Ripio's ramp, get
   await ana.goto(`${fund}/movimientos`);
   await expect(onScreen(ana, /Le devolví \$50 a Ana por la cancha\./)).toBeVisible();
 
-  // 6. Ana passes those $50 on to Ripio. The panel asks for the address Vender con Ripio gives for her CLABE, and has no
-  // Ripio app to deposit in, nor to sell in once passed. A fresh address stands in for Ripio's.
   const ripio = privateKeyToAddress(generatePrivateKey());
   await open(ana, fund);
   await ana.getByRole("link", { name: "Pasar a pesos", exact: true }).click();
@@ -195,7 +177,6 @@ test("a Mexican group creates a wMXN fund, contributes through Ripio's ramp, get
   expect(await wmxnOf(ripio)).toBe(50n * U);
   expect(await wmxnOf(anaAccount)).toBe(0n);
 
-  // 7. In English (EN, from Tu cuenta), Mexico's pesos read "MXN 50", and the times are still Mexico City's.
   await open(ana, `${fund}?p=cuenta`);
   await ana.getByRole("dialog", { name: "Tu cuenta" }).getByRole("button", { name: "English" }).click();
   await expect(ana.getByRole("dialog", { name: "Your account" })).toBeVisible();
@@ -203,6 +184,5 @@ test("a Mexican group creates a wMXN fund, contributes through Ripio's ramp, get
   await open(ana, `${fund}/movimientos`);
   await expect(onScreen(ana, /I paid Ana back MXN\u00a050 for “la cancha”\./)).toBeVisible();
   const contributionInEnglish = ana.getByRole("listitem").filter({ hasText: /Ana contributed MXN\u00a0100\.26\./ }).filter({ visible: true });
-  // As in step 4: after fund.spec only the date is checked, and the unit test pins the hour.
   await expect(contributionInEnglish).toContainText(mexicoCityTime(contributedAt, "en"));
 });

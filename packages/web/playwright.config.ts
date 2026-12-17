@@ -7,8 +7,8 @@ export default defineConfig({
   workers: 1,
   fullyParallel: false,
   use: { baseURL: "http://localhost:3000", trace: "retain-on-failure", locale: "es-AR" },
-  // Phone first: a phone-sized Chromium, where CDP's virtual authenticator works. Playwright's browsers
-  // speak en-US unless told otherwise: the friends' run stays in Spanish.
+  // A phone-sized Chromium, where CDP's virtual authenticator works. Playwright's
+  // browsers speak en-US unless told otherwise: the friends' run stays in Spanish.
   projects: [{ name: "phone", use: { ...devices["Pixel 7"], locale: "es-AR" } }],
   webServer: { command: "node e2e/serve.ts", url: "http://localhost:3000", timeout: 300_000, reuseExistingServer: false },
 });

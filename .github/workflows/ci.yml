@@ -1,12 +1,8 @@
 name: CI
 
-# Runs the tests and the typecheck on every push and pull request. It needs no secrets and no RPC.
-#
-# Left out on purpose, because they need an anvil fork of Celo mainnet (a live RPC) and are slow:
-#   - the contracts' fork tests (contracts/test/fork), which the foundry.toml `ci` profile skips;
-#   - the packages' fork tests (`pnpm test:fork`);
-#   - the Playwright end-to-end test (`pnpm --filter @tesoreria/web test:e2e`).
-# Run those on a developer machine.
+# It needs no secrets and no RPC, so the tests that need an anvil fork of Celo mainnet (a live RPC) and are slow stay out
+# on purpose: the contracts' fork tests (the foundry.toml `ci` profile skips them), the packages' `pnpm test:fork` and
+# the Playwright end-to-end test. Run those on a developer machine.
 on:
   push:
   pull_request:
@@ -68,19 +64,17 @@ jobs:
       - name: Typecheck the wallet
         run: pnpm --filter @tesoreria/wallet typecheck
 
-      # `test` in the agent and the wallet is the unit project only; their fork project is `test:fork`.
       - name: Test the wallet
         run: pnpm --filter @tesoreria/wallet test
 
       - name: Test the agent
         run: pnpm --filter @tesoreria/agent test
 
-      # Its timeouts, set for a shared runner, are in packages/web/vitest.config.ts, so `pnpm test` runs the same anywhere.
       - name: Test the web
         run: pnpm --filter @tesoreria/web test
 
-      # No environment variables: every route is rendered on request, and the settings (src/lib/env.ts) are only read
-      # and validated there, never while building.
+      # No environment variables: every route is rendered on request, and the settings are only read and validated
+      # there, never while building.
       - name: Build the web
         run: pnpm --filter @tesoreria/web build
 
@@ -89,8 +83,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      # contracts/foundry.toml: this profile skips test/fork/*, which needs a Celo mainnet RPC. It is the
-      # unit, fuzz and invariant tests with mocks, no network.
+      # This profile skips test/fork/*, which needs a Celo mainnet RPC.
       FOUNDRY_PROFILE: ci
     steps:
       - uses: actions/checkout@v7

@@ -8,7 +8,6 @@ const config: NextConfig = {
   serverExternalPackages: ["@electric-sql/pglite"],
   // `next dev` would otherwise write an AGENTS.md into the package on every start.
   agentRules: false,
-  // The old address moves to tesoreria.finance.
   redirects: async () => LEGACY_REDIRECTS,
 };
 
