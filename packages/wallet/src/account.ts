@@ -4,27 +4,18 @@ import { type SmartAccount, type WebAuthnAccount, entryPoint07Address } from "vi
 
 export type AccountKind = "safe" | "kernel";
 
-/**
- * A viem client with a `chain` (viem reads it for the nonce key), e.g. a public client
- * for Celo. The account type matches what permissionless accepts.
- */
+/** viem reads `chain` for the nonce key. */
 export type CeloClient = Client<Transport, Chain, JsonRpcAccount | LocalAccount | undefined>;
 
 /**
- * Safe `P256.Verifiers` (uint176) for the passkey signer: the P-256 precompile at 0x100
- * in the top 16 bits, Safe's FCLP256Verifier (0xA86e…5DBA) as fallback in the low 160 bits.
- * Part of the Safe init code, so changing it changes every member's address.
+ * The P-256 precompile (0x100) in the top 16 bits and Safe's FCLP256Verifier as fallback in the low 160.
+ * Part of the Safe init code: changing it changes every member's address.
  */
 export const SAFE_P256_VERIFIERS = "0x0100A86e0054C51E4894D88762a017ECc5E5235f5DBA" as Address;
 
 const entryPoint = { address: entryPoint07Address, version: "0.7" } as const;
 
-/**
- * A member's ERC-4337 smart account (EntryPoint v0.7) owned by a passkey.
- *
- * `address` is the Safe's address when `owner` does not derive it: a Safe whose passkey was changed (see `sendKeyChange`)
- * keeps its address, which its current key no longer gives. A Kernel account ignores it.
- */
+/** A Safe whose passkey was changed keeps its address, which its current key doesn't derive: pass it as `address`. */
 export function createMemberAccount({
   client,
   owner,
@@ -37,7 +28,7 @@ export function createMemberAccount({
   address?: Address;
 }): Promise<SmartAccount> {
   if (kind === "kernel") {
-    // Kernel 0.3.1 with the patched WebAuthn validator; verifies through Daimo's P256Verifier.
+    // 0.3.1 is the Kernel version with the patched WebAuthn validator.
     return toKernelSmartAccount({ client, owners: [owner], version: "0.3.1", entryPoint });
   }
   return toSafeSmartAccount({

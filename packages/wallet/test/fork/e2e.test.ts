@@ -36,16 +36,16 @@ import { ANVIL_RPC_URL } from "../support/anvil.globalSetup";
 import { type FakePasskey, createFakePasskey } from "../support/fakePasskey";
 
 const USDT: Address = "0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e";
-const USDT_HOLDER: Address = "0x5D8ef8B839be522b9E3d60a51EDB5837CD0b2391"; // wARS/USDT pool, impersonated
+const USDT_HOLDER: Address = "0x5D8ef8B839be522b9E3d60a51EDB5837CD0b2391";
 const KERNEL_META_FACTORY = "0xd703aaE79538628d27099B8c4f621bE4CCd142d5";
 const PATCHED_WEBAUTHN_VALIDATOR = "7ab16ff354acb328452f1d445b3ddee9a91e9e69";
 const UNPATCHED_WEBAUTHN_VALIDATORS = ["d990393c", "ba45a2bf"];
 const SAFE_WEBAUTHN_SHARED_SIGNER = "94a4f6affbd8975951142c3999aeab7ecee555c2";
 const SAFE_P256_VERIFIERS_WORD = "0100a86e0054c51e4894d88762a017ecc5e5235f5dba";
-const SAFE_FCL_VERIFIER: Address = "0xA86e0054C51E4894D88762a017ECc5E5235f5DBA"; // Safe's fallback if the precompile fails
+const SAFE_FCL_VERIFIER: Address = "0xA86e0054C51E4894D88762a017ECc5E5235f5DBA";
 const P256_VERIFIER: Record<AccountKind, Address> = {
-  safe: "0x0000000000000000000000000000000000000100", // precompile
-  kernel: "0xc2b78104907F722DABAc4C69f826a522B2754De4", // Daimo P256Verifier
+  safe: "0x0000000000000000000000000000000000000100", // Precompile.
+  kernel: "0xc2b78104907F722DABAc4C69f826a522B2754De4", // Daimo P256Verifier.
 };
 const GAS_LIMITS = { callGasLimit: 500_000n, verificationGasLimit: 2_000_000n, preVerificationGas: 100_000n };
 
@@ -53,8 +53,7 @@ const transport = http(ANVIL_RPC_URL);
 const publicClient = createPublicClient({ chain: celo, transport });
 const testClient = createTestClient({ chain: celo, mode: "anvil", transport });
 const walletClient = createWalletClient({ chain: celo, transport });
-// Production's prepareUserOperation path; with every gas and fee field given it never
-// needs a bundler, and this transport throws if anything tries to reach one.
+// Production's prepareUserOperation path: with every gas and fee field given, it never needs a bundler.
 const bundlerClient = createTaggedBundlerClient({
   client: publicClient,
   transport: custom({
@@ -98,7 +97,6 @@ function handleOpsArgs(userOps: UserOperation<"0.7">[], beneficiary: Address) {
   } as const;
 }
 
-/** Acts as the bundler: submits handleOps from an anvil dev account. */
 async function sendHandleOps(userOp: UserOperation<"0.7">) {
   const [bundler] = await walletClient.getAddresses();
   const hash = await walletClient.writeContract({ account: bundler!, ...handleOpsArgs([userOp], bundler!) });
@@ -125,7 +123,6 @@ async function fund(account: Address) {
   await testClient.stopImpersonatingAccount({ address: USDT_HOLDER });
 }
 
-/** Lowercased addresses of every frame in the transaction's call tree. */
 async function calledAddresses(hash: Hash): Promise<string[]> {
   type Frame = { to?: string; calls?: Frame[] };
   const trace = (await publicClient.request({
@@ -163,10 +160,9 @@ describe.each<AccountKind>(["safe", "kernel"])("%s member account", (kind) => {
   });
 
   it("deploys and runs a tagged batch through EntryPoint v0.7", async () => {
-    await fund(account.address); // 5 USDT arrive before the account exists
+    await fund(account.address);
     const [recipient] = await walletClient.getAddresses();
     const recipientBefore = await usdtBalance(recipient!);
-    // The first operation spends part of those funds, so the batch must actually run.
     const calls = [usdtTransfer(recipient!, 1_000_000n), usdtTransfer(recipient!, 1_000_000n)];
 
     const userOp = await prepare(account, calls);
@@ -209,7 +205,7 @@ describe.each<AccountKind>(["safe", "kernel"])("%s member account", (kind) => {
   it("rejects an operation signed by a different passkey", async () => {
     const impostor = await toAccount(kind, createFakePasskey());
     const userOp = await prepare(account, [usdtTransfer(account.address, 1n)]);
-    userOp.signature = await impostor.signUserOperation(userOp); // signs this account's op hash
+    userOp.signature = await impostor.signUserOperation(userOp); // Signs this account's op hash.
 
     const [bundler] = await walletClient.getAddresses();
     await expect(

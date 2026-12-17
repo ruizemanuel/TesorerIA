@@ -14,8 +14,7 @@ type Vector = {
   factoryDataHash: Hex;
 };
 
-// An uncompressed P-256 point without the 0x04 prefix, derived once from a throwaway test key
-// that was not kept: nothing is signed here.
+// Derived once from a throwaway test key that was not kept: nothing is signed here.
 const TEST_PUBLIC_KEY: Hex =
   "0xc64cf14102e2fefb04776dd590a2b617b9d06e7e2aeb8f62f90ccc2511d2db0a67b555a6706f3b23206c8134f4b7bfc75b7c175189ce09ef650892de0c0a86a8";
 const TEST_CREDENTIAL = { id: "AAECAwQFBgcICQoLDA0ODw", publicKey: TEST_PUBLIC_KEY };
@@ -60,7 +59,7 @@ const testClient = createTestClient({ chain: celo, mode: "anvil", transport });
 describe("account derivation (golden addresses)", () => {
   it.each(VECTORS)("$label account keeps its address, factory and init code", async (vector) => {
     // getFactoryArgs() returns nothing for an account that is already deployed, like the mainnet probe Safe
-    // on this fork. Clear its code on the local anvil so the init code is derived as for a new member.
+    // on this fork.
     await testClient.setCode({ address: vector.address, bytecode: "0x" });
     const account = await createMemberAccount({
       client: publicClient,

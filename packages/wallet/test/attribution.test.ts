@@ -24,7 +24,6 @@ function userOp(sender: Address, suffix: Hex = "0x"): UserOperation<"0.7"> {
   };
 }
 
-/** Stub for the only client method verifyUserOps uses: a handleOps tx carrying `userOps`. */
 function bundleClient(...userOps: UserOperation<"0.7">[]) {
   const input = encodeFunctionData({
     abi: entryPoint07Abi,
@@ -51,7 +50,6 @@ describe("attribution", () => {
   });
 
   it("returns null when the transaction is not a bundle or cannot be read", async () => {
-    // A plain (non-4337) token transfer, even one carrying our suffix.
     const plainTransfer = { getTransaction: async () => ({ input: userOp(OURS, ATTRIBUTION_SUFFIX).callData }) };
     expect(await isUserOpAttributed({ client: plainTransfer, hash: HASH, sender: OURS })).toBeNull();
 

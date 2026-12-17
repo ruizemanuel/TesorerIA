@@ -10,7 +10,7 @@ import {
   sendKeyChange,
 } from "../src/key-change";
 
-// A made-up P-256 point (x ‖ y, 32 + 32 bytes): nothing here is verified on-curve.
+// A made-up P-256 point: nothing here is verified on-curve.
 const X: Hex = `0x${"11".repeat(32)}`;
 const Y: Hex = `0x${"22".repeat(31)}33`;
 const PUBLIC_KEY: Hex = `${X}${Y.slice(2)}`;
@@ -20,7 +20,6 @@ const safe4337Abi = parseAbi([
 ]);
 const signerAbi = parseAbi(["function configure((uint256 x, uint256 y, uint176 verifiers) signer)"]);
 
-/** The call data without the attribution suffix that closes it. */
 function withoutSuffix(callData: Hex): Hex {
   return slice(callData, 0, size(callData) - size(ATTRIBUTION_SUFFIX));
 }
@@ -36,10 +35,10 @@ describe("safeKeyOf", () => {
   });
 
   it("rejects an odd number of hex digits, which viem would still count as 64 bytes", () => {
-    const unpadded = PUBLIC_KEY.slice(0, -1) as Hex; // 127 digits: ceil(127 / 2) = 64 "bytes", but y would shift by a nibble
+    const unpadded = PUBLIC_KEY.slice(0, -1) as Hex;
     expect(() => safeKeyOf(unpadded)).toThrow(/64 bytes/);
     expect(() => keyChangeCallData(unpadded)).toThrow(/64 bytes/);
-    expect(() => safeKeyOf(`${PUBLIC_KEY}0` as Hex)).toThrow(/64 bytes/); // 129 digits
+    expect(() => safeKeyOf(`${PUBLIC_KEY}0` as Hex)).toThrow(/64 bytes/);
   });
 
   it("rejects something that is not hex", () => {
@@ -80,7 +79,7 @@ describe("keyChangeCallData", () => {
     const [to, value, data, operation] = executed.args;
     expect(to).toBe(SAFE_WEBAUTHN_SHARED_SIGNER);
     expect(value).toBe(0n);
-    expect(operation).toBe(1); // delegatecall: configure writes to the Safe's own storage
+    expect(operation).toBe(1); // Delegatecall: configure writes to the Safe's own storage.
 
     const configured = decodeFunctionData({ abi: signerAbi, data });
     expect(configured.functionName).toBe("configure");
@@ -95,7 +94,6 @@ describe("keyChangeCallData", () => {
 describe("sendKeyChange", () => {
   const sender: Address = "0x000000000000000000000000000000000000dEaD";
 
-  /** The smallest account viem's bundler actions will send for: nothing is signed or deployed. */
   const account = {
     address: sender,
     entryPoint: { address: entryPoint07Address, version: "0.7" },
@@ -105,7 +103,6 @@ describe("sendKeyChange", () => {
     signUserOperation: async () => "0x",
   } as unknown as SmartAccount;
 
-  /** A transport that answers the bundler methods and keeps the UserOperation `eth_sendUserOperation` was given. */
   function recordingTransport() {
     const sent: { callData: Hex }[] = [];
     const transport = custom({
@@ -113,7 +110,7 @@ describe("sendKeyChange", () => {
         switch (method) {
           case "eth_estimateUserOperationGas":
             return { callGasLimit: "0x1", verificationGasLimit: "0x1", preVerificationGas: "0x1" };
-          case "eth_getBlockByNumber": // what viem asks for fees when the client has no fee hook
+          case "eth_getBlockByNumber": // What viem asks for fees when the client has no fee hook.
             return { baseFeePerGas: "0x1", number: "0x1", transactions: [] };
           case "eth_maxPriorityFeePerGas":
             return "0x1";
@@ -131,8 +128,8 @@ describe("sendKeyChange", () => {
   }
 
   // viem handles the suffix differently depending on how the client gets its fees. With `userOperation.estimateFeesPerGas`
-  // (as `createPimlicoBundlerClient` has) it hands the callData back as it was given, dropping any suffix it added; without
-  // it, the suffix is added on top. A tagged client has a suffix of its own either way.
+  // it hands the callData back as it was given, dropping any suffix it added; without it, the suffix is added on top. A
+  // tagged client has a suffix of its own either way.
   const feeHook = { estimateFeesPerGas: async () => ({ maxFeePerGas: 1n, maxPriorityFeePerGas: 1n }) };
   const clients = [
     ["a plain client with a fee hook", (transport: Transport) => createBundlerClient({ transport, userOperation: feeHook })],

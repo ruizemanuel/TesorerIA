@@ -7,7 +7,6 @@ const USER_OP: Hash = pad("0x01", { size: 32 });
 const TX: Hash = pad("0x02", { size: 32 });
 const BLOCK = 79_925_582n;
 
-/** A bundler that writes down each step; its operations succeed unless `waitFails` says the wait throws. */
 function fakeBundler(steps: string[], waitFails?: Error) {
   return {
     sendUserOperation: async () => (steps.push("send"), USER_OP),

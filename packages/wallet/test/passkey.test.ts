@@ -7,11 +7,7 @@ import { type FakePasskey, createFakePasskey } from "./support/fakePasskey";
 const RP_ID = "localhost";
 const ORIGIN = "http://localhost";
 
-/**
- * A `getFn` that asks the authenticator again until the DER signature it answers with has an `r` or `s` shorter
- * than 32 bytes, which happens to about 1 signature in 256 (the integer then starts with a zero byte). The
- * counter in the authenticator data changes on every ask, so each try signs something new.
- */
+/** The counter in the authenticator data changes on every ask, so each try signs something new. */
 function withShortDer(passkey: FakePasskey, part: "r" | "s"): FakePasskey["getFn"] {
   return async (options) => {
     for (let attempt = 0; attempt < 5_000; attempt++) {
@@ -30,7 +26,6 @@ describe("passkey login", () => {
   it("accepts an assertion signed by the member's passkey for this site", async () => {
     const passkey = createFakePasskey();
     const assertion = await signPasskeyChallenge({ challenge, rpId: RP_ID, getFn: passkey.getFn });
-    // No credentialId asked for: the one the authenticator answered with comes back.
     expect(assertion.credentialId).toBe(passkey.credential.id);
     const ok = verifyPasskeyAssertion({ assertion, publicKey: passkey.credential.publicKey, challenge, rpId: RP_ID, origin: ORIGIN });
     expect(ok).toBe(true);
@@ -74,14 +69,13 @@ describe("readAttestation", () => {
   // id length (2) || id (16) || COSE key, which opens with the ten bytes a5 01 02 03 26 20 01 21 58 20 and then x.
   const FLAGS = 32;
   const COSE_KEY = 71;
-  const COSE_KTY = COSE_KEY + 2; // 02: EC2
-  const COSE_ALG = COSE_KEY + 4; // 26: -7, ES256
-  const COSE_CRV = COSE_KEY + 6; // 01: P-256
+  const COSE_KTY = COSE_KEY + 2;
+  const COSE_ALG = COSE_KEY + 4;
+  const COSE_CRV = COSE_KEY + 6;
   const COSE_X = COSE_KEY + 10;
 
   type AttestationObject = { fmt: string; attStmt: Record<string, unknown>; authData: Uint8Array };
 
-  /** The same attestation with its authenticator data (and, if given, other top-level fields) replaced. */
   function rewrite(
     attestationObject: Hex.Hex,
     change: (authData: Uint8Array) => Uint8Array,
@@ -91,17 +85,14 @@ describe("readAttestation", () => {
     return Cbor.encode({ ...decoded, ...fields, authData: change(decoded.authData) });
   }
 
-  /** The authenticator data with one byte set to `value`. */
   const setByte = (index: number, value: number) => (authData: Uint8Array) => {
     const changed = authData.slice();
     changed[index] = value;
     return changed;
   };
 
-  /** The authenticator data with its COSE key replaced by `key`. */
   const withKey = (key: Uint8Array) => (authData: Uint8Array) => Bytes.concat(authData.slice(0, COSE_KEY), key);
 
-  // A COSE key written by hand, in the order and with the sizes given.
   const entry = (...bytes: number[]) => Uint8Array.of(...bytes);
   const coordinate = (label: number, value: Uint8Array) => Bytes.concat(entry(label, 0x58, value.length), value);
   const coseKey = (...parts: Uint8Array[]) => Bytes.concat(entry(0xa0 + parts.length), ...parts);
@@ -168,7 +159,7 @@ describe("readAttestation", () => {
   it("reads the key when extension data follows it, as when the browser asks for credProtect on its own", () => {
     const passkey = createFakePasskey({ rpId: SITE, origin: `https://${SITE}` });
     const { attestationObject } = passkey.attest({ challenge });
-    // 0xc5 is UP | UV | AT | ED, and the extensions are a CBOR map after the key: credProtect's output, level 2.
+    // 0xc5 is UP | UV | AT | ED, and the extensions are a CBOR map after the key.
     const extended = rewrite(attestationObject, (authData) =>
       Bytes.concat(setByte(FLAGS, 0xc5)(authData), Bytes.fromHex(Cbor.encode({ credProtect: 2 }))),
     );
@@ -182,9 +173,9 @@ describe("readAttestation", () => {
 
   it("refuses a key that is not ES256 on P-256", () => {
     const { attestationObject } = createFakePasskey().attest({ challenge });
-    expect(() => readAttestation(rewrite(attestationObject, setByte(COSE_ALG, 0x27)))).toThrow(/ES256/); // alg -8
-    expect(() => readAttestation(rewrite(attestationObject, setByte(COSE_KTY, 0x01)))).toThrow(/ES256/); // OKP, not EC2
-    expect(() => readAttestation(rewrite(attestationObject, setByte(COSE_CRV, 0x02)))).toThrow(/ES256/); // P-384
+    expect(() => readAttestation(rewrite(attestationObject, setByte(COSE_ALG, 0x27)))).toThrow(/ES256/); // alg -8.
+    expect(() => readAttestation(rewrite(attestationObject, setByte(COSE_KTY, 0x01)))).toThrow(/ES256/); // OKP, not EC2.
+    expect(() => readAttestation(rewrite(attestationObject, setByte(COSE_CRV, 0x02)))).toThrow(/ES256/); // P-384.
   });
 
   it("refuses a coordinate that is not 32 bytes", () => {

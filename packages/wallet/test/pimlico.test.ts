@@ -66,7 +66,6 @@ const USER_OPERATION_RECEIPT = {
   },
 };
 
-// Error(string) revert data, as a bundler reports it for a UserOperation whose call reverted.
 const REVERT_REASON = encodeErrorResult({
   abi: [{ type: "error", name: "Error", inputs: [{ name: "message", type: "string" }] }],
   errorName: "Error",
@@ -75,7 +74,6 @@ const REVERT_REASON = encodeErrorResult({
 
 type RpcCall = { method: string; params: any };
 
-/** Mock of Pimlico's bundler + ERC-7677 paymaster endpoint that records every request. */
 function mockPimlico(userOperationReceipt: object = USER_OPERATION_RECEIPT) {
   const requests: RpcCall[] = [];
   const transport = custom({
@@ -120,7 +118,6 @@ function mockPimlico(userOperationReceipt: object = USER_OPERATION_RECEIPT) {
   return { transport, requests, find };
 }
 
-/** Public client of a deployed account (the only call the flow makes to it is eth_getCode). */
 function mockPublicClient() {
   return createPublicClient({
     chain: celo,
@@ -133,7 +130,6 @@ function mockPublicClient() {
   });
 }
 
-/** Stub smart account that records the callData it signs. */
 async function stubAccount(client: ReturnType<typeof mockPublicClient>) {
   const batchAbi = parseAbi(["function executeBatch((address to, uint256 value, bytes data)[] calls)"]);
   const signed: Hex[] = [];
@@ -196,7 +192,7 @@ describe("Pimlico bundler client", () => {
 
     const result = await sendTaggedCalls({ bundlerClient, account, calls });
 
-    const callData = concat([await account.encodeCalls(calls), ATTRIBUTION_SUFFIX]); // suffix exactly once, at the end
+    const callData = concat([await account.encodeCalls(calls), ATTRIBUTION_SUFFIX]);
     for (const method of [
       "pm_getPaymasterStubData",
       "eth_estimateUserOperationGas",
@@ -237,7 +233,6 @@ describe("Pimlico bundler client", () => {
     const pimlico = mockPimlico();
     const client = mockPublicClient();
     const { account, signed } = await stubAccount(client);
-    // The wiring of createPimlicoBundlerClient on a plain viem client: no dataSuffix.
     const pimlicoClient = createPimlicoClient({
       transport: pimlico.transport,
       entryPoint: { address: entryPoint07Address, version: "0.7" },
@@ -254,7 +249,7 @@ describe("Pimlico bundler client", () => {
 
     await sendTaggedCalls({ bundlerClient, account, calls });
 
-    const callData = concat([await account.encodeCalls(calls), ATTRIBUTION_SUFFIX]); // suffix exactly once, at the end
+    const callData = concat([await account.encodeCalls(calls), ATTRIBUTION_SUFFIX]);
     for (const method of [
       "pm_getPaymasterStubData",
       "eth_estimateUserOperationGas",
@@ -299,7 +294,6 @@ describe("Pimlico API key redaction", () => {
     vi.unstubAllGlobals();
   });
 
-  /** Runs a request through the real http transport against a stubbed `fetch` and returns what it throws. */
   async function failedRequest(respond: () => Response) {
     const fetchMock = vi.fn(async () => respond());
     vi.stubGlobal("fetch", fetchMock);

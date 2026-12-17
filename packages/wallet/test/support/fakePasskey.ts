@@ -8,25 +8,12 @@ type RequestOptions = Parameters<GetFn>[0];
 export type FakePasskey = {
   credential: { id: string; publicKey: Hex };
   getFn: GetFn;
-  /** Stands in for `navigator.credentials.create`: the two parts of a registration the server reads. */
   attest: (options: { challenge: Hex; rpId?: string; origin?: string }) => {
     attestationObject: Hex;
     clientDataJSON: string;
   };
 };
 
-/**
- * In-memory P-256 authenticator for tests. `getFn` stands in for
- * `navigator.credentials.get` and returns a real-format WebAuthn assertion:
- * authenticatorData = sha256(rpId) || flags (UP|UV) || signCount,
- * clientDataJSON = {"type":"webauthn.get","challenge":<b64url>,"origin":...,"crossOrigin":false},
- * signature = DER(low-s ECDSA P-256 over sha256(authenticatorData || sha256(clientDataJSON))).
- *
- * `attest` stands in for registration (`navigator.credentials.create`): the attestationObject is CBOR with
- * fmt "none" and authData = sha256(rpId) || flags (UP|UV|AT) || signCount 0 || 16 zero bytes (aaguid) ||
- * id length || id || the COSE key, written byte by byte as an authenticator does, and the clientDataJSON is a
- * "webauthn.create" one. `rpId` and `origin` default to the ones the passkey was made for.
- */
 export function createFakePasskey({
   rpId = "localhost",
   origin = "http://localhost",
@@ -51,7 +38,7 @@ export function createFakePasskey({
     signCount += 1;
     const authenticatorData = Bytes.concat(
       Hash.sha256(Bytes.fromString(rpId)),
-      Uint8Array.of(0x05), // UP | UV
+      Uint8Array.of(0x05), // UP | UV.
       Bytes.fromNumber(signCount, { size: 4 }),
     );
     const clientDataJSON = Bytes.fromString(
@@ -65,7 +52,7 @@ export function createFakePasskey({
     const { r, s } = P256.sign({
       payload: Bytes.concat(authenticatorData, Hash.sha256(clientDataJSON)),
       privateKey,
-      hash: true, // ECDSA over sha256(payload); ox signs with lowS: true
+      hash: true, // ECDSA over sha256(payload); ox signs with lowS: true.
     });
 
     return {
@@ -87,12 +74,12 @@ export function createFakePasskey({
     const key = Bytes.fromHex(publicKey);
     const authData = Bytes.concat(
       Hash.sha256(Bytes.fromString(attestedRpId)),
-      Uint8Array.of(0x45), // UP | UV | AT
-      new Uint8Array(4), // signCount
-      new Uint8Array(16), // aaguid
+      Uint8Array.of(0x45), // UP | UV | AT.
+      new Uint8Array(4),
+      new Uint8Array(16),
       Bytes.fromNumber(rawId.length, { size: 2 }),
       rawId,
-      // COSE_Key { 1: 2 (EC2), 3: -7 (ES256), -1: 1 (P-256), -2: x, -3: y }
+      // COSE_Key { 1: 2 (EC2), 3: -7 (ES256), -1: 1 (P-256), -2: x, -3: y }.
       Uint8Array.of(0xa5, 0x01, 0x02, 0x03, 0x26, 0x20, 0x01, 0x21, 0x58, 0x20),
       key.slice(0, 32),
       Uint8Array.of(0x22, 0x58, 0x20),

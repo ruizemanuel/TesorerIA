@@ -36,7 +36,6 @@ function userOp(sender: Address, suffix: Hex): UserOperation<"0.7"> {
   };
 }
 
-/** A handleOps transaction in the JSON-RPC shape: another project's tagged operation first, then ours. */
 function sharedBundle() {
   const input = encodeFunctionData({
     abi: entryPoint07Abi,
@@ -59,7 +58,6 @@ function sharedBundle() {
   };
 }
 
-/** A CIP-64 transaction (gas paid in USDT) that `from` sent itself, in the JSON-RPC shape. */
 function eoaTransaction(from: Address, input: Hex) {
   return {
     hash: HASH,
@@ -83,11 +81,6 @@ function eoaTransaction(from: Address, input: Hex) {
 
 type Run = { code: number; stdout: string; stderr: string; port: number; requests: string[]; unexpected: string[] };
 
-/**
- * Runs the script as a child process against a local JSON-RPC stub that answers only
- * eth_getTransactionByHash for HASH on SECRET_PATH (with `transaction`, or null for "not
- * indexed yet") and records anything else as unexpected.
- */
 async function runScript(args: string[], transaction: object | null, nodeArgs: string[] = []): Promise<Run> {
   const requests: string[] = [];
   const unexpected: string[] = [];
@@ -126,7 +119,6 @@ async function runScript(args: string[], transaction: object | null, nodeArgs: s
   }
 }
 
-/** The endpoint's URL, host and path (which stands in for an API key) never reach the output. */
 function expectEndpointHidden({ stdout, stderr, port }: Run) {
   for (const output of [stdout, stderr]) {
     expect(output).not.toContain(`127.0.0.1:${port}`);

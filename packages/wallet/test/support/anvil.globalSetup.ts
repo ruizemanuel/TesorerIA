@@ -25,7 +25,6 @@ async function isUp(): Promise<boolean> {
   }
 }
 
-/** Vitest global setup: forks Celo mainnet into a local anvil and stops it afterwards. */
 export default async function setup() {
   if (await isUp()) throw new Error(`Port ${ANVIL_PORT} is already in use; stop that node first.`);
 
@@ -33,16 +32,16 @@ export default async function setup() {
     ANVIL_BIN,
     [
       ...FORK_URLS.flatMap((url) => ["--fork-url", url]),
-      "--timeout", "10000", // per remote request (default 45 s); a stalled endpoint fails over sooner
+      "--timeout", "10000", // Per remote request (default 45 s); a stalled endpoint fails over sooner.
       "--port", String(ANVIL_PORT),
       // A block every second, like Celo, besides one for each transaction: viem waits for a receipt by watching for
       // new blocks, so on an anvil that only mines transactions a wait that missed its block hangs until the next one.
       "--block-time", "1", "--mixed-mining",
       // Dev accounts from a fresh mnemonic: the default ones have public keys, and on Celo mainnet the first carries
       // an EIP-7702 delegation that sweeps any CELO it receives. The fork copies it, so handleOps paying the bundler's
-      // executor emptied it (26/10).
+      // executor would empty it.
       "--mnemonic-random",
-      "--silent", // keeps anvil's dev-account banner out of the test output
+      "--silent",
     ],
     { stdio: ["ignore", "ignore", "pipe"] },
   );

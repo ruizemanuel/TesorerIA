@@ -22,9 +22,8 @@ import { ANVIL_RPC_URL } from "../support/anvil.globalSetup";
 import { createFakePasskey } from "../support/fakePasskey";
 
 const USDT: Address = "0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e";
-const USDT_HOLDER: Address = "0x5D8ef8B839be522b9E3d60a51EDB5837CD0b2391"; // wARS/USDT pool, impersonated
-// TesorerIA's deployed FundFactory (the same address as FUND_FACTORY in @tesoreria/agent, which depends on this
-// package and so can't be imported here).
+const USDT_HOLDER: Address = "0x5D8ef8B839be522b9E3d60a51EDB5837CD0b2391";
+// The same address as FUND_FACTORY in @tesoreria/agent, which depends on this package and so can't be imported here.
 const FUND_FACTORY: Address = "0xdF3B0d9edCA58Aac7c9Db4F2931f3559daf82020";
 const fundFactoryAbi = parseAbi([
   "function fundCount() view returns (uint256)",
@@ -37,7 +36,6 @@ const publicClient = createPublicClient({ chain: celo, transport });
 const testClient = createTestClient({ chain: celo, mode: "anvil", transport });
 const walletClient = createWalletClient({ chain: celo, transport });
 
-/** The web's own bundler client, pointed at the fork bundler instead of Pimlico. */
 function webBundlerClient() {
   return createPimlicoBundlerClient({
     client: publicClient,
@@ -82,7 +80,7 @@ describe("the fork bundler", () => {
   it("has gas for the creator's first operation: deploys the Safe and a whole fund with FundFactory.createFund", async () => {
     const owner = toWebAuthnAccount({ ...createFakePasskey(), rpId: "localhost" });
     const account = await createMemberAccount({ client: publicClient, owner });
-    await testClient.setBalance({ address: account.address, value: parseEther("10") }); // what the web's fork accounts get
+    await testClient.setBalance({ address: account.address, value: parseEther("10") }); // What the web's fork accounts get.
     const members = [account.address, ...[1, 2].map(() => privateKeyToAddress(generatePrivateKey()))];
     const before = await publicClient.readContract({ address: FUND_FACTORY, abi: fundFactoryAbi, functionName: "fundCount" });
 
@@ -110,7 +108,7 @@ describe("the fork bundler", () => {
     expect(created[0]?.args.creator).toBe(account.address);
     const fund = created[0]?.args.fund as Address;
     const code = await publicClient.getCode({ address: fund });
-    expect(code?.length).toBeGreaterThan(2 + 2 * 10_000); // the ~14.7 KB runtime, not an empty account
+    expect(code?.length).toBeGreaterThan(2 + 2 * 10_000); // The ~14.7 KB runtime, not an empty account.
     expect(await publicClient.readContract({ address: FUND_FACTORY, abi: fundFactoryAbi, functionName: "fundCount" })).toBe(
       before + 1n,
     );

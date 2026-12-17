@@ -1,12 +1,3 @@
-// Reads a Celo transaction and prints its ERC-8021 attribution: the verifyTx result and,
-// for an EntryPoint handleOps bundle, every UserOperation with its codes. Read-only.
-//
-// Usage: node scripts/verify-tx.mjs <txHash> [sender] [--code <code>]
-//   RPC: https://forno.celo.org, or the CELO_RPC_URL environment variable (never printed).
-//   With [sender], prints ATTRIBUTED / NOT ATTRIBUTED / UNKNOWN for that sender and
-//   exits 0 / 1 / 2. The sender is a UserOperation's account in a bundle, or the account
-//   that sent any other transaction (the agent's wallet, for example).
-//   --code defaults to TesorerIA's celo_fbe4d00a2cb4. Bad arguments exit 64.
 import { fromDataSuffix, verifyTx, verifyUserOps } from "@celo/attribution-tags";
 import { createPublicClient, http, isAddress, isHash } from "viem";
 import { celo } from "viem/chains";
@@ -64,7 +55,6 @@ async function main() {
 
   if (sender === undefined) return 0;
   if (userOps === null) {
-    // Not a bundle: the sender is whoever sent the transaction itself.
     const tx = await client.getTransaction({ hash }).catch(() => null);
     if (tx === null) {
       console.log(

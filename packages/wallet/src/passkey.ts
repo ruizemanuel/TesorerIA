@@ -1,20 +1,17 @@
 import { Base64, Bytes, Cbor, Hash, Hex, P256, PublicKey, Signature, WebAuthnP256 } from "ox";
 
-/** What the browser sends after signing the server's challenge with a passkey: the login ceremony. */
 export type PasskeyAssertion = {
-  /** The credential the person picked, base64url: the server looks its public key up by it. */
   credentialId: string;
   authenticatorData: Hex.Hex;
   clientDataJSON: string;
-  /** r ‖ s, 64 bytes, with the low s (the same normalization ox applies). */
   signature: Hex.Hex;
 };
 
 type GetFn = NonNullable<WebAuthnP256.sign.Options["getFn"]>;
 
 /**
- * Signs the server's `challenge` with a passkey (browser). Without `credentialId` the browser lets the person
- * pick any of this site's passkeys, which is how a second phone with a synced passkey logs in.
+ * Without `credentialId` the browser lets the person pick any of this site's passkeys, which is how a second phone
+ * with a synced passkey logs in.
  */
 export async function signPasskeyChallenge({
   challenge,
@@ -29,7 +26,7 @@ export async function signPasskeyChallenge({
 }): Promise<PasskeyAssertion> {
   const { metadata, raw } = await WebAuthnP256.sign({ challenge, credentialId, rpId, getFn });
   // Not ox's own `signature`: it reads the DER at fixed offsets, assuming r is 32 bytes, so the 1 in 256
-  // signatures whose r starts with a zero byte come back wrong (ox 0.11.3). The DER is parsed properly here.
+  // signatures whose r starts with a zero byte come back wrong (ox 0.11.3).
   const der = new Uint8Array((raw.response as unknown as { signature: ArrayBuffer }).signature);
   const { r, s } = P256.noble.Signature.fromDER(der).normalizeS();
   return {
@@ -41,9 +38,8 @@ export async function signPasskeyChallenge({
 }
 
 /**
- * Checks a login assertion on the server. ox's `verify` checks the flags, the challenge and the P-256
- * signature, but not where the ceremony ran: this also checks the origin, that it was a `get`, and that the
- * authenticator signed for `rpId`. User verification (fingerprint, face or PIN) is required.
+ * ox's `verify` checks the flags, the challenge and the P-256 signature, but not where the ceremony ran: the origin,
+ * that it was a `get`, and that the authenticator signed for `rpId`.
  */
 export function verifyPasskeyAssertion({
   assertion,
@@ -53,11 +49,9 @@ export function verifyPasskeyAssertion({
   origin,
 }: {
   assertion: PasskeyAssertion;
-  /** Uncompressed P-256 key as viem's createWebAuthnCredential returns it: 0x + x ‖ y, without the 04 prefix. */
   publicKey: Hex.Hex;
   challenge: Hex.Hex;
   rpId: string;
-  /** The page's full origin, port included: http://localhost:3000 in development. */
   origin: string;
 }): boolean {
   let client: { type?: unknown; challenge?: unknown; origin?: unknown; crossOrigin?: unknown };
@@ -83,17 +77,14 @@ export function verifyPasskeyAssertion({
       },
     });
   } catch {
-    return false; // a malformed key or signature
+    return false;
   }
 }
 
-/** What a new passkey's registration leaves, as the authenticator reports it in the attestation. */
 export type Attestation = {
-  /** The new credential's id, base64url without padding, the form a login assertion's `credentialId` has. */
+  /** base64url without padding: the form a login assertion's `credentialId` has. */
   credentialId: string;
-  /** Uncompressed P-256 key as viem's createWebAuthnCredential returns it: 0x + x ‖ y, without the 04 prefix. */
   publicKey: Hex.Hex;
-  /** sha256 of the RP ID the authenticator registered the passkey for. */
   rpIdHash: Hex.Hex;
   userVerified: boolean;
 };
@@ -108,14 +99,9 @@ const ID_LENGTH_OFFSET = 53;
 const ID_OFFSET = 55;
 
 /**
- * Reads the public key of a passkey that was just created, from the `attestationObject` its authenticator answered
- * with. The key comes from here and never from a field the browser fills in: a Safe has one owner and no recovery,
- * so a wrong key locks its funds for good. The attestation statement is not checked (`fmt` and `attStmt` can be
- * anything): the key is only trusted after its owner signs in with it. Throws if the data has no attested
- * credential, or holds a key that is not ES256 on P-256.
- *
- * Extension data (flag ED) is taken: the browser may ask for one on its own (credProtect, for a passkey that lives
- * on the device or a security key), and with the statement unchecked, refusing it would keep nothing out.
+ * The key comes from here, never from a field the browser fills in: a Safe has one owner and no recovery, so a wrong
+ * key locks its funds for good. The statement is not checked: the key is only trusted after its owner signs in with it.
+ * Extension data the browser may ask for on its own (credProtect) is taken: refusing it would keep nothing out.
  */
 export function readAttestation(attestationObject: Hex.Hex): Attestation {
   const authData = (decodeCbor(attestationObject, "attestation") as { authData?: unknown } | null)?.authData;
@@ -141,10 +127,6 @@ export function readAttestation(attestationObject: Hex.Hex): Attestation {
   };
 }
 
-/**
- * x ‖ y of an ES256 COSE key (map: 1 kty, 3 alg, -1 crv, -2 x, -3 y), read from the map whatever its key order. The
- * key is the first CBOR item of `bytes`; the extensions map follows it when `extensions` (flag ED) says so.
- */
 function readCoseKey(bytes: Uint8Array, extensions: boolean): Hex.Hex {
   const key = decodeCbor(bytes, "credential public key") as Record<string, unknown> | null;
   // ox's decoder stops after the first item and ignores what follows it. Without extension data nothing may follow

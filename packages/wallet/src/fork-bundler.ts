@@ -11,31 +11,25 @@ import {
 import { celo } from "viem/chains";
 
 /**
- * Fixed gas limits. The call limit has room for `FundFactory.createFund`: the Fund's ~14.7 KB of runtime
- * costs ~2.95M gas in code deposit alone. It has room for `FundFactoryV2.createFund` too: with the Safe's deployment,
- * it used up to 4.33M gas on the fork (19/11/2026). The verification limit is generous for a Safe's first operation
- * (deploy + batch used ~543k on mainnet). The prefund is these limits times the fee, a few CELO at most.
+ * The call limit has room for `FundFactoryV2.createFund` with the Safe's deployment, which used up to 4.33M gas on the
+ * fork, and the verification limit for a Safe's first operation (deploy + batch used ~543k on mainnet). The prefund is
+ * these limits times the fee, a few CELO at most.
  */
 const GAS_LIMITS = { callGasLimit: 8_000_000n, verificationGasLimit: 2_000_000n, preVerificationGas: 100_000n };
 
 /**
- * How long a request to the fork may take: as long as /api/bundler gives Pimlico. On a fork that hasn't read yet the
- * state an operation touches, anvil fetches it from the forked chain before it answers: a first createFund on
- * FundFactoryV2, with the Safe's deployment and the pool's history check, took 11 s on 19/11/2026, past viem's default 10 s.
+ * As long as /api/bundler gives Pimlico, and past viem's default 10 s: on a cold fork, anvil fetches the state an
+ * operation touches from the forked chain before it answers, and a first `FundFactoryV2.createFund` with the Safe's
+ * deployment took 11 s.
  */
 const FORK_TIMEOUT_MS = 30_000;
 
-/**
- * A stand-in for Pimlico on an anvil fork of Celo, for the web's end-to-end tests and local runs: it answers
- * the JSON-RPC methods viem and Pimlico's client use, and runs each UserOperation with `handleOps` from one
- * of anvil's unlocked accounts. There is no paymaster: an account pays its gas with its own CELO, which
- * the tests give it with `anvil_setBalance`. Never point it at a real network.
- */
+/** Never point it at a real network. */
 export function createForkBundler({ rpcUrl }: { rpcUrl: string }) {
   const transport = http(rpcUrl, { timeout: FORK_TIMEOUT_MS });
   const publicClient = createPublicClient({ chain: celo, transport });
   const walletClient = createWalletClient({ chain: celo, transport });
-  const sent = new Map<Hash, Hash>(); // userOpHash → transaction hash
+  const sent = new Map<Hash, Hash>();
 
   async function request({ method, params = [] }: { method: string; params?: unknown[] }): Promise<unknown> {
     switch (method) {
@@ -45,7 +39,7 @@ export function createForkBundler({ rpcUrl }: { rpcUrl: string }) {
         return [entryPoint07Address];
       case "pm_getPaymasterStubData":
       case "pm_getPaymasterData":
-        return {}; // no paymaster: the account pays with its own CELO
+        return {}; // No paymaster: the account pays with its own CELO.
       case "pimlico_getUserOperationGasPrice": {
         const { baseFeePerGas } = await publicClient.getBlock();
         const fee = {

@@ -18,11 +18,7 @@ const USER_OPERATION: RpcUserOperation<"0.7"> = {
   signature: "0x",
 };
 
-/**
- * A fork that answers eth_sendTransaction after `delayMs`: anvil does, on a fork that hasn't read yet the state the
- * operation touches. It counts the eth_sendTransactions it got. Like fetch, a request whose signal aborts (viem's
- * timeout) fails with an AbortError.
- */
+/** Like fetch, a request whose signal aborts (viem's timeout) fails with an AbortError. */
 function slowFork(delayMs: number) {
   const fork = { sends: 0 };
   vi.stubGlobal("fetch", async (_url: string, init: { body: string; signal?: AbortSignal | null }) => {
