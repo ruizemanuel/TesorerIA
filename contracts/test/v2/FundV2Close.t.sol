@@ -247,7 +247,7 @@ contract FundV2CloseTest is BaseFundV2Test {
         fund.distributeRemainder();
     }
 
-    // ---------------------------------------------------------------- Rounding and the fee owed (Review Focus 2)
+    // ---------------------------------------------------------------- Rounding and the fee owed
     function testFuzz_closeNeverTouchesFeeOwed(
         uint96 a,
         uint96 b,

@@ -35,7 +35,7 @@ contract FundCloseTest is BaseFundTest {
         for (uint256 i; i < 5; ++i) assertEq(wars.balanceOf(members[i]), 1_000e18);
     }
 
-    // Review Focus 1: what reaches the contract directly is credited to no one and is split by contribution.
+    // What reaches the contract directly is credited to no one and is split by contribution.
     function test_directTransferIsSplitByContribution() public {
         _contributeWars(members[0], 30_000e18);
         _contributeWars(members[1], 10_000e18);

@@ -153,7 +153,7 @@ contract FundV2ForkTest is Test {
         assertEq(factory.fundCount(), 0);
     }
 
-    /// What `createFund` costs with the real factory and the real pool, for the bundler (plan B): measured with the
+    /// What `createFund` costs with the real factory and the real pool, for the bundler: measured with the
     /// pool cold, as it is on the first call of a transaction.
     function test_createFundGas() public {
         FundV2.Params memory p = _params(WARS, USDT, WARS_POOL);

@@ -170,7 +170,7 @@ contract FundGovernanceTest is BaseFundTest {
         fund.execute(id);
     }
 
-    // Review Focus 4: execution uses the current N.
+    // Execution uses the current N.
     function test_executeUsesTheCurrentVotesRequired() public {
         uint256 payment = _propose(members[0], Fund.Action.Pay, members[2], 1_000e18);
         _castVotes(payment, 1, 3); // 3 votes: enough with N = 3
@@ -182,7 +182,7 @@ contract FundGovernanceTest is BaseFundTest {
         assertEq(wars.balanceOf(members[2]), 1_000e18);
     }
 
-    // Review Focus 2: if the recipient is no longer a member, the payment reverts.
+    // If the recipient is no longer a member, the payment reverts.
     function test_paymentToARemovedMemberReverts() public {
         uint256 payment = _propose(members[0], Fund.Action.Pay, members[2], 1_000e18);
         _castVotes(payment, 1, 2);
@@ -192,7 +192,7 @@ contract FundGovernanceTest is BaseFundTest {
         fund.execute(payment);
     }
 
-    // Review Focus 5: once the agent is fired, its functions revert and the group keeps operating.
+    // Once the agent is fired, its functions revert and the group keeps operating.
     function test_firedAgentCannotOperate() public {
         _pass(Fund.Action.SetAgent, address(0), address(0), 0);
         assertEq(fund.agent(), address(0));

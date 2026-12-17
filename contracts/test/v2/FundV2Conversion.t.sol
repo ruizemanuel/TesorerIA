@@ -144,7 +144,7 @@ contract FundV2ConversionTest is BaseFundV2Test {
         assertEq(currency.balanceOf(address(fund)), credited + fund.feeOwed() + dust);
     }
 
-    /// Review focus: what is credited plus what is set aside as the fee never exceeds what the swap delivered.
+    /// What is credited plus what is set aside as the fee never exceeds what the swap delivered.
     function testFuzz_convertSplitNeverExceedsOut(uint256 a0, uint256 a1, uint256 a2) public {
         a0 = bound(a0, 1, 1_000e6);
         a1 = bound(a1, 1, 1_000e6);

@@ -1,4 +1,4 @@
-# The agent's clock (spec, 8.3): a Cloudflare Worker whose Cron Trigger calls /api/agent/heartbeat every 15 minutes.
+# The agent's clock: a Cloudflare Worker whose Cron Trigger calls /api/agent/heartbeat every 15 minutes.
 # GitHub Actions' schedule is best effort (runs come hours late, or never), so this is the clock, and
 # .github/workflows/heartbeat.yml stays as a backup and for manual runs. Two runs at once are safe: the agent holds a
 # database lock, and the second one answers 202.
