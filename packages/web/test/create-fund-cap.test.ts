@@ -3,19 +3,19 @@ import { claimCreateFundNonce, createFundRoom } from "../src/lib/create-fund-cap
 import { createFundNonces } from "../src/lib/db/schema";
 import { addUser, testDb } from "./support/db";
 
-describe("createFundRoom: whether the paymaster would sign a createFund on a nonce, without claiming it (M5)", () => {
+describe("createFundRoom: whether the paymaster would sign a createFund on a nonce, without claiming it", () => {
   it("says which cap stops a new nonce: the creator's 3, ever, or the day's among everyone", async () => {
     const db = await testDb();
     const [ana, bea] = [await addUser(db, "Ana"), await addUser(db, "Bea")];
     expect(await createFundRoom(db, ana.id, 0n, 4)).toBe("ok");
     for (const nonce of [0n, 1n, 2n]) await claimCreateFundNonce(db, ana.id, nonce, 4);
     expect(await createFundRoom(db, ana.id, 3n, 4)).toBe("account");
-    expect(await createFundRoom(db, ana.id, 2n, 4)).toBe("ok"); // already signed: signing it again can't make it land twice
+    expect(await createFundRoom(db, ana.id, 2n, 4)).toBe("ok"); // Already signed: signing it again can't make it land twice.
     await claimCreateFundNonce(db, bea.id, 0n, 4);
     expect(await createFundRoom(db, bea.id, 1n, 4)).toBe("day");
     expect(await createFundRoom(db, bea.id, 0n, 4)).toBe("ok");
-    expect(await createFundRoom(db, bea.id, 1n, 5)).toBe("ok"); // a higher limit lets it through at once
-    expect(await db.$count(createFundNonces)).toBe(4); // it claims nothing
+    expect(await createFundRoom(db, bea.id, 1n, 5)).toBe("ok"); // A higher limit lets it through at once.
+    expect(await db.$count(createFundNonces)).toBe(4); // It claims nothing.
   });
 
   it("names the creator's own cap when both are reached: the day's would send them back tomorrow for nothing", async () => {

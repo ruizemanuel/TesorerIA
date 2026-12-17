@@ -35,17 +35,16 @@ const FAST = 5_000_000_000n;
 const OP: Hash = pad("0x01", { size: 32 });
 const PAYMASTER: Address = getAddress("0x00000000000000000000000000000000000fa575");
 const fee = { maxFeePerGas: numberToHex(FAST), maxPriorityFeePerGas: numberToHex(1_000_000_000n) };
-/** The operations the sponsored flow sends, in the order viem sends them. */
+/** In the order viem sends them. */
 const WITH_OPERATION = ["pm_getPaymasterStubData", "eth_estimateUserOperationGas", "pm_getPaymasterData", "eth_sendUserOperation"];
 
 const PROXY_CREATION_CODE = toFunctionSelector("proxyCreationCode()");
 const entryPointNonceAbi = parseAbi(["function getNonce(address sender, uint192 key) view returns (uint256)"]);
 
-/** Celo's node, as little of it as a counterfactual Safe's first operation reads. */
 const node = custom({
   async request({ method, params }: { method: string; params?: unknown }) {
     if (method === "eth_chainId") return numberToHex(celo.id);
-    if (method === "eth_getCode") return "0x"; // not deployed yet
+    if (method === "eth_getCode") return "0x";
     if (method === "eth_call") {
       const { data } = (params as [{ data: Hex }])[0];
       // The factory's proxy bytecode: any bytes will do, only the account's address depends on it.
@@ -60,7 +59,6 @@ const node = custom({
 
 type Forwarded = { method: string; params: unknown[] };
 
-/** What Pimlico answers to `method` when it sponsors the operation. */
 function sponsoring(method: string, params: unknown) {
   const creating = JSON.stringify(params).toLowerCase().includes(FUND_FACTORY.slice(2).toLowerCase());
   switch (method) {
@@ -77,7 +75,7 @@ function sponsoring(method: string, params: unknown) {
       };
     case "eth_estimateUserOperationGas":
       return {
-        callGasLimit: numberToHex(creating ? 5_000_000n : 300_000n), // createFund deploys a whole Fund
+        callGasLimit: numberToHex(creating ? 5_000_000n : 300_000n), // createFund deploys a whole Fund.
         verificationGasLimit: numberToHex(700_000n),
         preVerificationGas: numberToHex(80_000n),
         paymasterVerificationGasLimit: numberToHex(40_000n),
@@ -93,10 +91,6 @@ function sponsoring(method: string, params: unknown) {
   throw new Error(`unexpected bundler RPC: ${method}`);
 }
 
-/**
- * /api/bundler without the HTTP, for `user`: each request is checked as the route checks it, kept in `forwarded`
- * once it passes, and answered as Pimlico would.
- */
 function gate(db: Db, user: Parameters<typeof authorizeBundlerRequest>[1], forwarded: Forwarded[]) {
   return custom({
     async request({ method, params }: { method: string; params?: unknown }) {
@@ -108,7 +102,6 @@ function gate(db: Db, user: Parameters<typeof authorizeBundlerRequest>[1], forwa
   });
 }
 
-/** The requests in `forwarded` that carry an operation, which the paymaster pays for. */
 const withOperation = (forwarded: Forwarded[]) => forwarded.filter(({ params }) => typeof params[0] === "object" && params[0] !== null);
 
 describe("the requests viem really sends for a sponsored operation", () => {
@@ -117,7 +110,6 @@ describe("the requests viem really sends for a sponsored operation", () => {
     const passkey = createFakePasskey();
     const account = await createMemberAccount({ client, owner: toWebAuthnAccount({ ...passkey, rpId: "localhost" }) });
 
-    // Ana is creating a fund (deployCall froze it), and is in a live one: every call she can make is hers to make.
     const db = await testDb();
     const ana = await addUser(db, "Ana", account.address);
     const draft = await createDraft(db, ana.id, { name: "Fútbol", agreedExpense: "la cancha", weeklyFee: 10_000n * WARS, weeklyCap: 60_000n * WARS }, es);
@@ -134,7 +126,6 @@ describe("the requests viem really sends for a sponsored operation", () => {
     const forwarded: Forwarded[] = [];
     const bundler = createPimlicoBundlerClient({ client, transport: gate(db, user, forwarded), sponsorshipPolicyId: "set by the server" });
 
-    // Every call shape the web sends: deploy-form's createFund, Aportar's two on each version, and VoteButton's two (lib/vote.ts).
     const shapes: Record<string, Call[]> = {
       createFund: [deploy.call],
       "contribute wARS": contributeCalls({ fund, version: 1, token: "wars", amount: 10_000n * WARS, currency: WARS_TOKEN, dollar: USDT }),
@@ -147,7 +138,7 @@ describe("the requests viem really sends for a sponsored operation", () => {
     };
     for (const [shape, calls] of Object.entries(shapes)) {
       forwarded.length = 0;
-      // As the web sends them (client/wallet.ts): a createFund on nonce key 0, anything else on a fresh key viem picks.
+      // A createFund goes on nonce key 0, anything else on a fresh key viem picks.
       const nonce = shape === "createFund" ? await account.getNonce!({ key: 0n }) : undefined;
       expect(await bundler.sendUserOperation({ account, calls, nonce }), shape).toBe(OP);
 
@@ -173,26 +164,25 @@ describe("the requests viem really sends for a sponsored operation", () => {
     const active = createFakePasskey();
     const account = await createMemberAccount({ client, owner: toWebAuthnAccount({ ...active, rpId: "localhost" }) });
     const db = await testDb();
-    const ema = await addUser(db, "Ema", account.address); // in no fund, creating none
+    const ema = await addUser(db, "Ema", account.address); // In no fund, creating none.
     const pending = createFakePasskey().credential.publicKey;
     const forwarded: Forwarded[] = [];
     const bundlerFor = (keyChangeKey: Hex | null) =>
       createPimlicoBundlerClient({ client, transport: gate(db, { id: ema.id, account: account.address, keyChangeKey }, forwarded), sponsorshipPolicyId: "set by the server" });
 
-    // As the page sends it: through sendKeyChange, with the client the page uses, and waiting for its receipt.
     const result = await sendKeyChange({ bundlerClient: bundlerFor(pending), account, publicKey: pending, timeout: 5_000 });
     expect(result).toMatchObject({ userOpHash: OP, success: true });
 
     expect(withOperation(forwarded).map(({ method }) => method)).toEqual(WITH_OPERATION);
     for (const { method, params } of withOperation(forwarded)) {
       const userOp = params[0] as { callData: Hex; factory?: Address; factoryData?: Hex };
-      expect(userOp.callData, method).toBe(keyChangeCallData(pending)); // the tag once: what the gate decodes is what viem sends
+      expect(userOp.callData, method).toBe(keyChangeCallData(pending)); // The tag once: what the gate decodes is what viem sends.
       // The first operation deploys the Safe, with its old key, before it changes it.
       expect(isAddress(userOp.factory ?? "", { strict: false }), method).toBe(true);
       expect(userOp.factoryData?.length, method).toBeGreaterThan(2);
       if (method.startsWith("pm_")) expect(params[3], method).toEqual({ sponsorshipPolicyId: POLICY });
     }
-    expect(forwarded.map(({ method }) => method)).toContain("eth_getUserOperationReceipt"); // read in no fund
+    expect(forwarded.map(({ method }) => method)).toContain("eth_getUserOperationReceipt");
     // What /api/bundler records it under before it goes out is EntryPoint v0.7's hash of the operation viem really sends.
     const sent = forwarded.find(({ method }) => method === "eth_sendUserOperation")?.params[0] as RpcOperation;
     expect(sent.paymaster).toBe(PAYMASTER);
@@ -238,7 +228,6 @@ describe("a vote the paymaster's policy refuses for its cap per account", () => 
         }
         return Response.json({ jsonrpc: "2.0", id, result: sponsoring(method, params) });
       });
-      // As the page makes it (memberBundlerClient): Pimlico's client, over HTTP to /api/bundler.
       const bundler = createPimlicoBundlerClient({ client, transport: http("https://tesoreria.test/api/bundler"), sponsorshipPolicyId: "set by the server" });
 
       const caught = await bundler

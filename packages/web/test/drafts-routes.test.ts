@@ -13,7 +13,6 @@ import { PENDING_FOR_MS, recordOperation } from "../src/lib/operations";
 import { addUser, testDb } from "./support/db";
 import { WARS } from "./support/fixtures";
 
-// The routes as the server runs them, with the session and the database standing in.
 const state = vi.hoisted(() => ({
   user: null as CurrentUser | null,
   db: null as unknown,
@@ -23,7 +22,6 @@ const state = vi.hoisted(() => ({
   colombiaOff: false,
 }));
 vi.mock("../src/lib/current-user", () => ({ currentUser: async () => state.user }));
-// The agent's table, with Mexico, Brazil or Colombia turned off while state says so: the country a test refuses.
 vi.mock("@tesoreria/agent", async (importOriginal) =>
   (await import("./support/offered")).withOfferedSwitch(await importOriginal(), () => ({
     ...(state.mexicoOff ? { wMXN: false } : {}),
@@ -31,9 +29,7 @@ vi.mock("@tesoreria/agent", async (importOriginal) =>
     ...(state.colombiaOff ? { wCOP: false } : {}),
   })),
 );
-// The server's settings as it reads them from its variables, read again each time so a test can turn a country on
-// (mockEnv): a local run on the fork, and EXTRA_COUNTRIES through the real parser. A fixed base, not the shell's
-// variables, so an EXTRA_COUNTRIES exported there can't turn a country on behind a test.
+// A fixed base, not the shell's variables, so an EXTRA_COUNTRIES exported there can't turn a country on behind a test.
 vi.mock("../src/lib/env", async (importOriginal) => {
   const { parseEnv } = await importOriginal<typeof import("../src/lib/env")>();
   const base = { CHAIN_MODE: "fork", RP_ID: "localhost", ORIGIN: "http://localhost:3000", SESSION_SECRET: "a-session-secret-for-tests-only-0123456789" };
@@ -46,7 +42,7 @@ vi.mock("../src/lib/db/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../src/lib/db/client")>()),
   getDb: async () => state.db,
 }));
-// Celo, where every account's EntryPoint nonce is 5, and no operation has landed.
+// Every account's EntryPoint nonce is 5, and no operation has landed.
 vi.mock("../src/lib/chain", () => ({ celoClient: () => ({ readContract: async () => 5n }), userOperationFinder: () => async () => null }));
 
 type Handler = (request: Request, context: { params: Promise<Record<string, string>> }) => Promise<Response>;
@@ -64,7 +60,6 @@ const json = (body: unknown, method = "POST") =>
 const params = (values: Record<string, string>) => ({ params: Promise.resolve(values) });
 const asUser = (user: { id: string; name: string; account: string }): CurrentUser => ({ id: user.id, name: user.name, account: getAddress(user.account) });
 const DRAFT = { name: "Fútbol de los jueves", agreedExpense: "la cancha", weeklyFee: "10.000", weeklyCap: "60.000" };
-/** Each country's currency: what a draft keeps its money in. */
 const [ARS, MXN, BRL] = [COUNTRIES.AR.currency.token, COUNTRIES.MX.currency.token, COUNTRIES.BR.currency.token];
 /** wCOP, written out: what a Colombian draft keeps its money in, whatever the table of countries says. */
 const COP = getAddress("0x8a1D45e102e886510e891d2Ec656a708991e2D76");
@@ -92,8 +87,6 @@ beforeAll(async () => {
 });
 beforeEach(() => {
   state.user = people[0]!;
-  // Mexico, Brazil and Colombia on, as the agent's table has them: a draft asks for one (country), and a request from
-  // there (x-vercel-ip-country) sees it.
   state.mexicoOff = false;
   state.brazilOff = false;
   state.colombiaOff = false;
@@ -328,7 +321,6 @@ describe("in the language of the request", () => {
 });
 
 describe("in the draft's country, and outside one in the IP's", () => {
-  /** A browser in Mexico: Vercel says so in x-vercel-ip-country, and Mexico is offered. */
   const fromMexico = (body: unknown) =>
     new Request("http://localhost:3000/api", { method: "POST", headers: { "content-type": "application/json", "x-vercel-ip-country": "MX" }, body: JSON.stringify(body) });
   const answer = async (response: Response) => ({ status: response.status, ...((await response.json()) as { error?: string }) });
@@ -369,7 +361,7 @@ describe("in the draft's country, and outside one in the IP's", () => {
     state.user = people[0]!;
     expect((await deploy(json({ votesRequired: 2 }), params({ id }))).status).toBe(200);
     // The browser says Spanish and its cookie too, and the page of Brazil speaks Portuguese and English: it's English,
-    // the Brazilian one that says reais (the same messages the invitation page picks: i18n-server.test.ts).
+    // the Brazilian one that says reais.
     const spanish = (body: unknown) =>
       new Request("http://localhost:3000/api", {
         method: "POST",
@@ -431,7 +423,6 @@ describe("in the draft's country, and outside one in the IP's", () => {
   });
 
   it("reads a new draft's amounts as the country it's for writes them: the one its form sends, not the IP's", async () => {
-    // /crear sends the country the group is from (country), and its form writes the amounts the way that country does.
     const mexican = { ...DRAFT, country: "MX" };
     expect(await answer(await createDraftRoute(fromMexico(mexican)))).toEqual({
       status: 400,
@@ -455,7 +446,7 @@ describe("in the draft's country, and outside one in the IP's", () => {
     const created = await createDraftRoute(json({ ...DRAFT, country: "MX", weeklyFee: "100", weeklyCap: "600" }));
     const { id } = (await created.json()) as { id: string };
     state.mexicoOff = true;
-    // Off now: a new Mexican draft is refused, and this one still goes on.
+    // Off: a new Mexican draft is refused, and this one still goes on.
     expect((await createDraftRoute(json({ ...DRAFT, country: "MX", weeklyFee: "100", weeklyCap: "600" }))).status).toBe(400);
     const { inviteCode } = (await draftById(db, id))!;
     for (const person of people.slice(1)) {

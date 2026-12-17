@@ -14,7 +14,6 @@ import { fakeSession } from "./support/session";
 const RP_ID = "tesoreria.finance";
 const ORIGIN = "https://tesoreria.finance";
 
-// The routes as the server runs them, with the session, the database, the settings and the chain standing in.
 const state = vi.hoisted(() => ({ db: null as unknown, session: null as unknown }));
 vi.mock("../src/lib/db/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../src/lib/db/client")>()),
@@ -65,7 +64,6 @@ describe("POST /api/auth/register", () => {
   });
 
   it("answers a page that still posts the key itself with the bad-passkey message, not a malformed-request one", async () => {
-    // A tab opened before the deploy: `publicKey` from the browser, and no attestation to read it from.
     const passkey = createFakePasskey({ rpId: RP_ID, origin: ORIGIN });
     const { clientDataJSON } = passkey.attest({ challenge: issueChallenge(session) });
     const before = (await db.select().from(users)).length;

@@ -11,9 +11,8 @@ import { messagesFor } from "../src/lib/i18n/messages";
 import { en, es } from "./support/messages";
 
 /**
- * The Spanish instructions as they are since December 14 (weekly dues): the text of October 13, when the group's chat
- * went live, plus the weekly dues' rule and example, which went live after it. A literal copy, so a change to the
- * Spanish prompt can never slip in with the English one. BRIEF_TAG is written out here on purpose.
+ * A literal copy, so a change to the Spanish prompt can never slip in with the English one. BRIEF_TAG is written out
+ * here on purpose.
  */
 const SPANISH_INSTRUCTIONS_OF_DECEMBER_14 = `You are the agent of a group's fund in TesorerIA: its treasurer. You follow rules that a contract enforces, and you can't change them. From this chat you never move money: you answer, and at most you show the member a card to load an expense.
 
@@ -45,9 +44,8 @@ Examples:
 - "Pagué las pelotas nuevas." → "¿Cuánto pagaste?"`;
 
 /**
- * The English instructions as they are since December 14 (weekly dues): the text of October 29 plus the weekly dues'
- * rule and example, which went live after it. A literal copy, so the instructions of Argentina's funds can't change by
- * a byte when another country's are added. BRIEF_TAG is written out.
+ * A literal copy, so the instructions of Argentina's funds can't change by a byte when another country's are added.
+ * BRIEF_TAG is written out.
  */
 const ENGLISH_INSTRUCTIONS_OF_DECEMBER_14 = `You are the agent of a group's fund in TesorerIA: its treasurer. You follow rules that a contract enforces, and you can't change them. From this chat you never move money: you answer, and at most you show the member a card to load an expense.
 
@@ -154,7 +152,7 @@ describe("readChatRequest: the length of the member's message and the parts a me
   it("refuses on the agent's message every part but its text, reasoning, step markers and the one tool's card", async () => {
     const source = { type: "source-url" as const, sourceId: "s", url: "https://example.com" };
     const file = { type: "file" as const, mediaType: "image/png", url: "data:image/png;base64,AAAA" };
-    // The provider's own record of an answer never reaches the panel (toAnswerStream), so it's never taken back.
+    // The provider's own record of an answer never reaches the panel, so it's never taken back.
     const record = { type: "custom" as const, kind: "anthropic.message_start" as const };
     for (const part of [source, file, record]) {
       const message = { id: `m${++n}`, role: "assistant" as const, parts: [{ type: "text" as const, text: "Hola" }, part] };
@@ -398,7 +396,6 @@ describe("chatCall: what the route and the check script both send", () => {
   });
 });
 
-/** What changes from the Spanish instructions to the English ones, and nothing else: the language, and what is said in it. */
 const WHAT_THE_LANGUAGE_CHANGES: Array<[spanish: string, english: string]> = [
   [
     `- In Rioplatense Spanish, with voseo, warm and plain, like a friend who keeps the group's money. About what you did, in first person ("Le devolví $ 45.000 a Ana").`,
@@ -423,10 +420,6 @@ const WHAT_THE_LANGUAGE_CHANGES: Array<[spanish: string, english: string]> = [
   [`- "Pagué las pelotas nuevas." → "¿Cuánto pagaste?"`, `- "I paid for the new balls." → "How much did you pay?"`],
 ];
 
-/**
- * What changes from the Rioplatense instructions to the neutral ones, and nothing else: how the model
- * speaks, the sentences it says, and the amounts as a Mexican screen writes them. Every rule stays word for word.
- */
 const WHAT_THE_NEUTRAL_CHANGES: Array<[rioplatense: string, neutral: string]> = [
   [
     `- In Rioplatense Spanish, with voseo, warm and plain, like a friend who keeps the group's money. About what you did, in first person ("Le devolví $ 45.000 a Ana").`,
@@ -447,11 +440,6 @@ const WHAT_THE_NEUTRAL_CHANGES: Array<[rioplatense: string, neutral: string]> = 
   ],
 ];
 
-/**
- * What changes from the Rioplatense instructions to the Portuguese ones, and nothing else: how the model
- * speaks, the sentences it says with the names of pt.tsx's screens and buttons, and the amounts as a Brazilian screen
- * writes them. Every rule stays word for word.
- */
 const WHAT_THE_PORTUGUESE_CHANGES: Array<[rioplatense: string, portuguese: string]> = [
   [
     `- In Rioplatense Spanish, with voseo, warm and plain, like a friend who keeps the group's money. About what you did, in first person ("Le devolví $ 45.000 a Ana").`,
@@ -481,10 +469,9 @@ const WHAT_THE_PORTUGUESE_CHANGES: Array<[rioplatense: string, portuguese: strin
   ],
 ];
 
-/** Each piece's every occurrence in `text` replaced, after checking it is there exactly once. */
 function changed(text: string, changes: Array<[from: string, to: string]>): string {
   for (const [from, to] of changes) {
-    expect(text.split(from), from).toHaveLength(2); // it is there, once
+    expect(text.split(from), from).toHaveLength(2);
     text = text.replace(from, () => to);
   }
   return text;
@@ -492,7 +479,7 @@ function changed(text: string, changes: Array<[from: string, to: string]>): stri
 
 describe("chatInstructions: one fixed variant per language and country", () => {
   it("keeps Argentina's instructions byte for byte", () => {
-    expect(chatInstructions("es", COUNTRIES.AR)).toBe(SPANISH_INSTRUCTIONS_OF_DECEMBER_14); // a literal copy, pasted into the test
+    expect(chatInstructions("es", COUNTRIES.AR)).toBe(SPANISH_INSTRUCTIONS_OF_DECEMBER_14);
     expect(chatInstructions("en", COUNTRIES.AR)).toBe(ENGLISH_INSTRUCTIONS_OF_DECEMBER_14);
   });
 
@@ -636,7 +623,7 @@ describe("chatInstructions: one fixed variant per language and country", () => {
     for (const country of [COUNTRIES.AR, COUNTRIES.MX, COUNTRIES.BR, COUNTRIES.CO]) {
       for (const locale of languagesOf(country)) {
         const text = chatInstructions(locale, country);
-        expect(text.split(rule), `${country.code} ${locale}`).toHaveLength(2); // the rule is there, once
+        expect(text.split(rule), `${country.code} ${locale}`).toHaveLength(2);
         // It ends the paragraph that says where the fund's facts are, which is the second one.
         const paragraph = text.split("\n\n")[1] ?? "";
         expect(paragraph, `${country.code} ${locale}`).toContain(`<${BRIEF_TAG}> block`);

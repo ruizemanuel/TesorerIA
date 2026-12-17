@@ -53,10 +53,9 @@ describe("a weekly cap against the fund's cap", () => {
     expect(fundCapProblem(5_000n * WARS_UNIT, m)).toBeNull();
     expect(fundCapProblem(6_000n * WARS_UNIT, m)).toBe(m.checks.capAboveFundCap("$5,000"));
     expect(fundCapProblem(6_000n * WARS_UNIT, m)).toBe("El tope semanal no puede superar el tope del fondo, de $5,000.");
-    // The form reads it the Mexican way, and checks it against the same cap before the passkey is made.
     const read = readDraft({ ...DRAFT, weeklyFee: "100", weeklyCap: "5,000.01" }, m);
     expect(read).toEqual({ ok: false, error: m.checks.capAboveFundCap("$5,000") });
-    // An Argentine one is still checked against wARS's.
+    // An Argentine one is checked against wARS's.
     expect(fundCapProblem(6_000n * WARS_UNIT, es)).toBeNull();
   });
 
@@ -67,13 +66,11 @@ describe("a weekly cap against the fund's cap", () => {
     expect(fundCapProblem(1_500n * WARS_UNIT, m)).toBeNull();
     expect(fundCapProblem(2_000n * WARS_UNIT, m)).toBe(m.checks.capAboveFundCap(`R$${NBSP}1.500`));
     expect(fundCapProblem(2_000n * WARS_UNIT, m)).toBe(`O limite semanal não pode passar do limite do fundo, de R$${NBSP}1.500.`);
-    // The form reads it the Brazilian way, and checks it against the same cap before the passkey is made.
     const read = readDraft({ ...DRAFT, weeklyFee: "30", weeklyCap: "1.500,01" }, m);
     expect(read).toEqual({ ok: false, error: m.checks.capAboveFundCap(`R$${NBSP}1.500`) });
-    // The same cap, in the Brazilian English.
     const mEn = messagesFor("en", "BR");
     expect(fundCapProblem(2_000n * WARS_UNIT, mEn)).toBe(`The weekly cap can't be above the fund's cap of BRL${NBSP}1,500.`);
-    // An Argentine one is still checked against wARS's.
+    // An Argentine one is checked against wARS's.
     expect(fundCapProblem(2_000n * WARS_UNIT, es)).toBeNull();
   });
 
@@ -84,13 +81,12 @@ describe("a weekly cap against the fund's cap", () => {
     expect(fundCapProblem(900_000n * WARS_UNIT, m)).toBeNull();
     expect(fundCapProblem(1_000_000n * WARS_UNIT, m)).toBe(m.checks.capAboveFundCap(`$${NBSP}900.000`));
     expect(fundCapProblem(1_000_000n * WARS_UNIT, m)).toBe(`El tope semanal no puede superar el tope del fondo, de $${NBSP}900.000.`);
-    // The form reads it the Colombian way (as Argentina does), and checks it against the same cap before the passkey is made.
     const read = readDraft({ ...DRAFT, weeklyFee: "20.000", weeklyCap: "900.000,01" }, m);
     expect(read).toEqual({ ok: false, error: m.checks.capAboveFundCap(`$${NBSP}900.000`) });
     // The same cap, in English, which writes Colombia's pesos as COP.
     const mEn = messagesFor("en", "CO");
     expect(fundCapProblem(1_000_000n * WARS_UNIT, mEn)).toBe(`The weekly cap can't be above the fund's cap of COP${NBSP}900,000.`);
-    // A cap wCOP takes is above wARS's: an Argentine one is still checked against wARS's.
+    // A cap wCOP takes is above wARS's: an Argentine one is checked against wARS's.
     expect(fundCapProblem(600_000n * WARS_UNIT, m)).toBeNull();
     expect(fundCapProblem(600_000n * WARS_UNIT, es)).toBe(es.checks.capAboveFundCap(`$${NBSP}450.000`));
   });

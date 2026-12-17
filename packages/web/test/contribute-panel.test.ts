@@ -9,14 +9,12 @@ import { LocaleProvider } from "../src/lib/i18n/client";
 import type { Locale } from "../src/lib/i18n/locales";
 import { messagesFor } from "../src/lib/i18n/messages";
 
-// The panel asks Next's router for its refresh; nothing here navigates.
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace() {}, refresh() {} }) }));
 
 const FUND = getAddress("0x00000000000000000000000000000000000f00d1");
 const ME = getAddress("0x2F8218c7cF6d822091EDe24Db9c46B0324c21A6F");
 const UNIT = 10n ** 18n;
 
-/** Aportar, as its first render shows it, for a fund of `country` that takes `dollar` (or none). */
 function render(country: CountryCode, dollar: typeof USDT | null, locale: Locale = "es") {
   const panel = createElement(ContributePanel, {
     fund: FUND,

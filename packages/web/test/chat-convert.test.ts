@@ -57,7 +57,6 @@ const answers = (text: string) =>
 let n = 0;
 const user = (text: string): ChatUIMessage => ({ id: `u${++n}`, role: "user", parts: [{ type: "text", text }] });
 
-/** One answer as the browser ends up holding it: the route's call and stream, read the way useChat reads them, in `m`. */
 async function answerAs(model: LanguageModel, conversation: ChatUIMessage[], m: Messages = es): Promise<ChatUIMessage> {
   const call = chatCall({ model, brief: "<estado_del_fondo>…</estado_del_fondo>", locale: m.locale, country: m.country });
   const result = streamText({ ...call, messages: await toModelMessages(conversation, m.country) });
@@ -131,7 +130,6 @@ describe("the browser's round trip: an answer with signed thinking and a card, t
   });
 });
 
-/** A model that proposes a card with `amount`, and nothing else. */
 const proposes = (amount: string) => {
   const input = JSON.stringify({ kind: "other", amount, note: "Pelotas" });
   return new MockLanguageModelV4({

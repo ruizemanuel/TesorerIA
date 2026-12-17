@@ -20,7 +20,6 @@ import { es } from "./support/messages";
 import { safeCallData } from "./support/safe";
 import { fakeSession } from "./support/session";
 
-// The route as the server runs it, with the session and the database standing in, and Pimlico's answer faked.
 const KEY = "pim_test_key_8b1f";
 const POLICY = "sp_server_policy";
 const state = vi.hoisted(() => ({
@@ -41,7 +40,6 @@ vi.mock("../src/lib/operations", async (importOriginal) => {
   const real = await importOriginal<typeof import("../src/lib/operations")>();
   return {
     ...real,
-    // With `recordFails`, what a database that is down does.
     recordOperation: async (...args: Parameters<typeof real.recordOperation>) => {
       if (state.recordFails) throw new Error("the database is down");
       return real.recordOperation(...args);
@@ -52,7 +50,6 @@ vi.mock("../src/lib/db/lock", async (importOriginal) => {
   const real = await importOriginal<typeof import("../src/lib/db/lock")>();
   return {
     ...real,
-    // With `beforeLock`, what happens elsewhere while a request is on its way to the lock.
     withLock: async (...args: Parameters<typeof real.withLock>) => {
       await state.beforeLock?.();
       return real.withLock(...args);
@@ -62,7 +59,6 @@ vi.mock("../src/lib/db/lock", async (importOriginal) => {
 vi.mock("../src/lib/agent-address", async (importOriginal) => {
   const real = await importOriginal<typeof import("../src/lib/agent-address")>();
   return {
-    // With `agentKeyIsWrong`, what the real one does on mainnet when AGENT_PRIVATE_KEY isn't AGENT_ADDRESS's key.
     agentAddress: () => {
       if (state.agentKeyIsWrong) throw new Error("AGENT_PRIVATE_KEY is not the key of AGENT_ADDRESS");
       return real.agentAddress();
@@ -71,8 +67,7 @@ vi.mock("../src/lib/agent-address", async (importOriginal) => {
 });
 
 const CELO = numberToHex(42220);
-const FUND: Address = randomAccount(); // the member's live fund
-/** An operation from `sender`: by default, contributing to the member's fund, as Aportar sends it. */
+const FUND: Address = randomAccount();
 const op = (sender: string, callData: string = safeCallData(contributeCalls({ fund: FUND, version: 1, token: "wars", amount: 10n ** 18n, currency: WARS_TOKEN, dollar: USDT }))) => ({
   sender,
   nonce: "0x0",
@@ -94,7 +89,7 @@ beforeAll(async () => {
   vi.stubEnv("DATABASE_URL", "memory");
   vi.stubEnv("PIMLICO_API_KEY", KEY);
   vi.stubEnv("PIMLICO_SPONSORSHIP_POLICY_ID", POLICY);
-  vi.stubEnv("AGENT_PRIVATE_KEY", ""); // so the server's agent is AGENT_ADDRESS, the one the createFunds below name
+  vi.stubEnv("AGENT_PRIVATE_KEY", ""); // So the server's agent is AGENT_ADDRESS, the one the createFunds below name.
   const db: Db = await testDb();
   state.db = db;
   const ana = await addUser(db, "Ana");
@@ -105,17 +100,16 @@ beforeAll(async () => {
   ({ POST } = await import("../src/app/api/bundler/route"));
   ({ POST: recordRoute } = await import("../src/app/api/operations/route"));
 });
-const FAST = 5_000_000_000n; // Pimlico's "fast" maxFeePerGas in these tests: 5 gwei
+const FAST = 5_000_000_000n;
 const priceAnswer = () => {
   const fee = { maxFeePerGas: numberToHex(FAST), maxPriorityFeePerGas: numberToHex(1_000_000_000n) };
   return Response.json({ jsonrpc: "2.0", id: 1, result: { slow: fee, standard: fee, fast: fee } });
 };
-/** The methods Pimlico was asked, in order. */
 const asked = () => pimlico.mock.calls.map(([, init]) => (JSON.parse(init.body as string) as { method: string }).method);
 
 beforeEach(() => {
   state.user = member;
-  state.session = fakeSession(); // no key change ready
+  state.session = fakeSession();
   vi.stubGlobal("fetch", pimlico);
   pimlico.mockImplementation(async (_url, init) =>
     (JSON.parse(init.body as string) as { method: string }).method === "pimlico_getUserOperationGasPrice"
@@ -208,7 +202,7 @@ describe("POST /api/bundler", () => {
       ...op(member.account),
       maxFeePerGas: numberToHex(2n * FAST),
       maxPriorityFeePerGas: numberToHex(1_000_000_000n),
-      callGasLimit: numberToHex(1_000_000n), // 2M in all, the ceiling for anything but a createFund
+      callGasLimit: numberToHex(1_000_000n), // 2M in all, the ceiling for anything but a createFund.
       verificationGasLimit: numberToHex(900_000n),
       preVerificationGas: numberToHex(100_000n),
       ...change,
@@ -230,7 +224,7 @@ describe("POST /api/bundler", () => {
             : Response.json({ id: 5, error: { code: -32602, message }, jsonrpc: "2.0" }),
         );
       const logged = vi.spyOn(console, "warn").mockImplementation(() => {});
-      refusing("sponsorshipPolicy perUserMaximumOpCount reached"); // as on 14/11/2026
+      refusing("sponsorshipPolicy perUserMaximumOpCount reached"); // As on 14/11/2026.
       const response = await sign(sponsored());
       expect(await response.json()).toEqual({ id: 5, error: { code: -32602, message: "sponsorshipPolicy perUserMaximumOpCount reached" }, jsonrpc: "2.0" });
       expect(logged.mock.calls).toEqual([["/api/bundler: Pimlico refused to sponsor an operation, its policy is over a cap: perUserMaximumOpCount"]]);
@@ -263,22 +257,19 @@ describe("POST /api/bundler", () => {
         expect(response.status).toBe(502);
         expect(await response.text()).not.toContain(KEY);
       }
-      expect(pimlico).toHaveBeenCalledTimes(unreadable.length); // only ever the price
+      expect(pimlico).toHaveBeenCalledTimes(unreadable.length); // Only ever the price.
     });
   });
 
-  // Each version's createFund is sponsored on its own factory: v1's (funds already frozen with it) and v2's (what new funds take).
   describe.each([
     { version: 1, factory: FUND_FACTORY, abi: fundFactoryAbi },
     { version: 2, factory: FUND_FACTORY_V2, abi: fundFactoryV2Abi },
   ] as { version: FundVersion; factory: Address; abi: typeof fundFactoryAbi | typeof fundFactoryV2Abi }[])("a createFund of a v$version fund", ({ version, factory, abi }) => {
     let creator: CurrentUser;
-    /** The calldata deployCall built for each of the creator's two frozen drafts, and for one opened again since. */
     let futbol: Hex;
     let asado: Hex;
     let reopened: Hex;
 
-    /** A draft `creatorId` made, with three more people, frozen by deployCall with this version, 2 votes and the server's agent. */
     async function frozen(db: Db, creatorId: string, name: string) {
       const created = await createDraft(db, creatorId, { name, agreedExpense: "la cancha", weeklyFee: 10_000n * WARS, weeklyCap: 60_000n * WARS }, es);
       if (!created.ok) throw new Error(created.error);
@@ -299,13 +290,11 @@ describe("POST /api/bundler", () => {
       reopened = open.data;
     });
 
-    /** The settings a createFund's data carries. */
     const createFundParams = (data: Hex) => {
       const decoded = decodeFunctionData({ abi, data });
       if (decoded.functionName !== "createFund") throw new Error(`Not a createFund: ${decoded.functionName}`);
       return decoded.args[0];
     };
-    /** `data`'s createFund with one of its settings changed. */
     const changed = (data: Hex, change: Partial<ReturnType<typeof createFundParams>>): Hex =>
       encodeFunctionData({ abi, functionName: "createFund", args: [{ ...createFundParams(data), ...change }] as never });
     const stub = (data: Hex) =>
@@ -334,7 +323,7 @@ describe("POST /api/bundler", () => {
       expect(pimlico).not.toHaveBeenCalled();
     });
 
-    it("refuses a createFund when the agent's address can't be read, and asks Pimlico nothing (M3)", async () => {
+    it("refuses a createFund when the agent's address can't be read, and asks Pimlico nothing", async () => {
       state.user = creator;
       state.agentKeyIsWrong = true;
       const logged = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -346,11 +335,10 @@ describe("POST /api/bundler", () => {
   });
 
   describe("a key change", () => {
-    /** Someone in no fund, with the old site's passkey active and a new one pending. */
     let changer: CurrentUser;
     let pending: Hex;
     let pendingId: string;
-    const SENT: Hex = `0x${"5e".repeat(32)}`; // the hash Pimlico gives the operation it accepts
+    const SENT: Hex = `0x${"5e".repeat(32)}`;
 
     beforeAll(async () => {
       const db = state.db as Db;
@@ -367,14 +355,12 @@ describe("POST /api/bundler", () => {
       pendingId = fresh.credential.id;
     });
 
-    /** The changer's session, which made or proved the passkey `keyChange` names (the pending one, by default), or none. */
     function sessionFor(keyChange: string | null = pendingId): Session {
       const session = fakeSession();
       session.userId = changer.id;
       session.keyChange = keyChange ?? undefined;
       return session;
     }
-    /** A key change operation from `sender` (the changer, by default), as their page signs it, with `change` made to it. */
     const operation = (callData: Hex, change: Record<string, unknown> = {}, sender: Address = changer.account) =>
       ({
         ...op(sender, callData),
@@ -392,13 +378,10 @@ describe("POST /api/bundler", () => {
     /** Another nonce for each operation, so that no two tests send the same one. */
     let nonces = 0;
     const fresh = () => ({ nonce: numberToHex(++nonces) });
-    /** The hash EntryPoint v0.7 gives the changer's key change to `key` with `change`: the one a bundler answers with. */
     const hashOf = (key: Hex, change: Record<string, unknown>) => entryPointHash(operation(keyChangeCallData(key), change));
-    /** What a bundler answers a send it takes, and one it refuses. */
     const accepting = (hash: Hex) => async () => Response.json({ jsonrpc: "2.0", id: 5, result: hash });
     const refusing = (message: string) => async () => Response.json({ jsonrpc: "2.0", id: 5, error: { code: -32500, message } });
     const SPONSORED = ["pm_getPaymasterStubData", "eth_estimateUserOperationGas", "pm_getPaymasterData", "eth_sendUserOperation"];
-    /** The key change operations the database keeps under this hash. */
     const recorded = (userOpHash: Hex) => (state.db as Db).select().from(operations).where(eq(operations.userOpHash, userOpHash));
 
     it("sponsors the key change to this session's pending key, for someone in no fund", async () => {
@@ -431,7 +414,7 @@ describe("POST /api/bundler", () => {
       for (const session of [sessionFor(null), sessionFor("another-passkey")]) {
         state.session = session;
         for (const method of SPONSORED) expect((await send(method, keyChangeCallData(pending))).status, `${method}: ${session.keyChange}`).toBe(403);
-        expect((await call(rpc("eth_getUserOperationReceipt", [SENT]))).status).toBe(403); // and, in no fund, nothing to read
+        expect((await call(rpc("eth_getUserOperationReceipt", [SENT]))).status).toBe(403); // And, in no fund, nothing to read.
       }
       expect(pimlico).not.toHaveBeenCalled();
     });
@@ -481,7 +464,7 @@ describe("POST /api/bundler", () => {
       const hash = hashOf(pending, change);
       let whenSent: unknown[] = [];
       pimlico.mockImplementation(async () => {
-        whenSent = await recorded(hash); // what the database had as the bundler got it
+        whenSent = await recorded(hash); // What the database had as the bundler got it.
         return accepting(hash)();
       });
       expect(await (await send("eth_sendUserOperation", keyChangeCallData(pending), change)).json()).toEqual({ jsonrpc: "2.0", id: 5, result: hash });
@@ -508,7 +491,7 @@ describe("POST /api/bundler", () => {
       pimlico.mockImplementation(refusing("AA23 reverted"));
       const response = await send("eth_sendUserOperation", keyChangeCallData(pending), change);
       expect(response.status).toBe(200);
-      expect(await response.json()).toMatchObject({ error: { message: "AA23 reverted" } }); // the bundler's answer, as it came
+      expect(await response.json()).toMatchObject({ error: { message: "AA23 reverted" } });
       expect(await recorded(hashOf(pending, change))).toEqual([expect.objectContaining({ kind: "key-change", success: false })]);
       // Estimating or stubbing it records nothing; nor does a member's contribution, which is the page's to record.
       for (const method of ["pm_getPaymasterStubData", "eth_estimateUserOperationGas"]) {
@@ -573,7 +556,6 @@ describe("POST /api/bundler", () => {
       expect(pimlico).not.toHaveBeenCalled();
       expect(await recorded(hashOf(pending, change))).toEqual([]);
 
-      // Free again, the same send goes out.
       await releaseLock(db, keyChangeLock(changer.id), "a start on another phone");
       pimlico.mockImplementation(accepting(hashOf(pending, change)));
       expect((await send("eth_sendUserOperation", keyChangeCallData(pending), change)).status).toBe(200);

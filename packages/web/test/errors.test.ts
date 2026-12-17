@@ -39,7 +39,7 @@ describe("userMessage", () => {
     vi.stubGlobal("fetch", async () => Response.json({ error: "Probá de nuevo en un rato." }, { status: 503 }));
     const caught = await apiFor("AR").post("/api/auth/key", {}).catch((error: unknown) => error);
     expect(caught).toBeInstanceOf(RefusedError);
-    expect(caught).toBeInstanceOf(UserFacingError); // and it is shown like any other
+    expect(caught).toBeInstanceOf(UserFacingError); // And it is shown like any other.
     expect((caught as RefusedError).status).toBe(503);
     expect(userMessage(caught, es)).toBe("Probá de nuevo en un rato.");
   });
@@ -82,8 +82,8 @@ describe("userMessage", () => {
   });
 
   describe("when the paymaster's policy is over one of its caps", () => {
-    // What viem throws for a JSON-RPC error answered with a 200 (as Pimlico's refusal reaches the page through
-    // /api/bundler), and for one answered with another status.
+    // What viem throws for a JSON-RPC error answered with a 200, which is how Pimlico's refusal arrives, and for one
+    // answered with another status.
     const refused = (message: string, status = 200) => {
       const error = { code: -32602, message };
       const url = "https://tesoreria.test/api/bundler";
@@ -102,12 +102,12 @@ describe("userMessage", () => {
           "Your account reached the monthly limit of operations TesorerIA pays for. No money moved. Write to us and we'll unblock it.",
         );
       }
-      // Only perUserMaximumOpCount has been seen: any other cap whose name says it's per account reads the same.
+      // Only perUserMaximumOpCount is known: any other cap whose name says it's per account reads the same.
       expect(userMessage(refused("sponsorshipPolicy perUserMaximumSpending reached"), es)).toBe(ACCOUNT);
     });
 
     it("tells the person it's TesorerIA's cap, for any cap that isn't per account", () => {
-      // Names on the pattern of the one seen; Pimlico's own for these caps are not documented.
+      // Names on the pattern of the known one; Pimlico's own for these caps aren't documented.
       for (const cap of ["globalMaximumOpCount", "globalMaximumSpending"]) {
         expect(userMessage(refused(`sponsorshipPolicy ${cap} reached`), es), cap).toBe(EVERYONE);
         expect(userMessage(refused(`sponsorshipPolicy ${cap} reached`, 400), en), cap).toBe(

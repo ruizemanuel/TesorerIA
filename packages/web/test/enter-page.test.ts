@@ -8,8 +8,6 @@ import { createDraft } from "../src/lib/funds";
 import { messagesFor } from "../src/lib/i18n/messages";
 import { WARS, addLiveFund, addUser, randomAccount, testDb } from "./support/db";
 
-// Entrar as the server renders it for someone without a session: the request's headers, the database, and Next's
-// router (the language switch and the button ask it for things only once they're clicked).
 const state = vi.hoisted(() => ({
   db: null as unknown,
   dbError: null as Error | null,
@@ -48,10 +46,8 @@ vi.mock("../src/lib/current-user", () => ({ currentUser: async () => null }));
 const { default: EnterPage, generateMetadata } = await import("../src/app/entrar/page");
 
 const search = (next?: string) => ({ searchParams: Promise.resolve(next === undefined ? {} : { next }) });
-/** The page's markup, with the apostrophes React escapes as the page shows them. */
 const page = async (next?: string) => renderToStaticMarkup((await EnterPage(search(next))) as ReactElement).replaceAll("&#x27;", "'");
 const metadata = (next?: string) => generateMetadata(search(next));
-/** The `lang` of the page's main, and the languages its switch offers, with a star on the one it's in. */
 const langOf = (markup: string) => /<main lang="([^"]+)"/.exec(markup)?.[1];
 const switchOf = (markup: string) =>
   [...markup.matchAll(/aria-label="([^"]+)" aria-pressed="(true|false)"/g)].map(([, name, on]) => `${name}${on === "true" ? "*" : ""}`);
@@ -143,13 +139,11 @@ describe("Entrar, on the way to a fund", () => {
 });
 
 /**
- * Anywhere else Entrar is the page it was: the visitor's country, which the root layout already speaks (its provider and
- * <html lang>), so its main says no language of its own, and its title is the only metadata it sets.
+ * Anywhere else Entrar is the visitor's country, which the root layout already speaks (its provider and <html lang>), so
+ * its main says no language of its own, and its title is the only metadata it sets.
  */
-describe("Entrar, anywhere else: the visitor's country, as before", () => {
-  /** A page that leads to no fund, to a fund no one has, to something that isn't one, or to a draft that doesn't exist. */
+describe("Entrar, anywhere else: the visitor's country", () => {
   const elsewhere = [undefined, "/", "/crear", `/f/${randomAccount()}`, "/f/nope", `/f/borrador/${crypto.randomUUID()}`, "/f/borrador/nope"];
-  /** The title and nothing else: the site's own description and preview stay, the visitor's. */
   const titleOnly = (metadata: Metadata) => {
     expect(Object.keys(metadata)).toEqual(["title"]);
     return metadata.title;

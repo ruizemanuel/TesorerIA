@@ -10,7 +10,6 @@ const NAMES = new Map<Address, string>([
 ]);
 const FEE = 10_000n * WARS;
 
-/** The view of `snapshot(change)` with a weekly fee of FEE: `paid` is what each member put in, week by week (weeklyPaid). */
 function view(
   change: Parameters<typeof snapshot>[0] = {},
   viewer: Address | null = ANA,
@@ -82,7 +81,7 @@ describe("buildFundView", () => {
     expect(ahead(10_100n * WARS)).toBe(100n * WARS);
     expect(ahead(10_099n * WARS)).toBe(0n);
     expect(ahead(10_000n * WARS)).toBe(0n);
-    expect(ahead(9_000n * WARS)).toBe(0n); // owes instead
+    expect(ahead(9_000n * WARS)).toBe(0n); // Owes instead.
   });
 
   it("takes a week below what was asked as not put in, while your part stays the contract's", () => {
@@ -102,7 +101,7 @@ describe("buildFundView", () => {
         ANA,
         { paid: weeks([[ANA, 0n, 10_030n * WARS - loss]]) },
       ).me;
-    expect(after((2_407n * WARS) / 100n)).toMatchObject({ owed: 0n, ahead: 0n }); // 0,24 %, the worst measured
+    expect(after((2_407n * WARS) / 100n)).toMatchObject({ owed: 0n, ahead: 0n }); // 0,24 %, the worst measured.
     expect(after(100n * WARS)).toMatchObject({ owed: 70n * WARS, ahead: 0n });
   });
 

@@ -21,10 +21,9 @@ import { en, es } from "./support/messages";
 import { fakeSession } from "./support/session";
 
 const RP_ID = "localhost";
-const ORIGIN = "http://localhost"; // what the fake authenticator puts in clientDataJSON
+const ORIGIN = "http://localhost"; // What the fake authenticator puts in clientDataJSON.
 const NOW = 1_791_640_000_000;
 
-/** Like the real one, a different account per public key; no RPC. */
 const deriveAccount: DeriveAccount = async ({ publicKey }) => getAddress(slice(keccak256(publicKey), 12));
 
 function creation(challenge: Hex, origin = ORIGIN, type = "webauthn.create") {
@@ -37,10 +36,6 @@ beforeAll(async () => {
   db = await testDb();
 });
 
-/**
- * The passkey as another authenticator reports it: the same key, with its attested data changed. The fake makes a
- * well-formed attestation; this is how a test gets one that is not.
- */
 function altered(passkey: FakePasskey, change: (authData: Uint8Array) => Uint8Array, id = passkey.credential.id): FakePasskey {
   return {
     ...passkey,
@@ -53,12 +48,11 @@ function altered(passkey: FakePasskey, change: (authData: Uint8Array) => Uint8Ar
   };
 }
 
-// authenticator data: rpIdHash (32) ‖ flags (1) ‖ signCount (4) ‖ aaguid (16) ‖ id length (2) ‖ id ‖ COSE key
+// Authenticator data: rpIdHash (32) ‖ flags (1) ‖ signCount (4) ‖ aaguid (16) ‖ id length (2) ‖ id ‖ COSE key.
 const FLAGS = 32;
 const ID_LENGTH = 53;
-const KEY = 71; // after a 16-byte credential id, which is the fake's
+const KEY = 71; // After a 16-byte credential id, which is the fake's.
 
-/** Another credential id for the same key, in the attestation as well as in the passkey. */
 function underAnotherId(passkey: FakePasskey, id = Base64.fromBytes(Bytes.random(16), { url: true, pad: false })): FakePasskey {
   const rawId = Base64.toBytes(id);
   return altered(passkey, (authData) => Bytes.concat(authData.slice(0, ID_LENGTH), Bytes.fromNumber(rawId.length, { size: 2 }), rawId, authData.slice(KEY)), id);
@@ -83,7 +77,6 @@ async function register(
   return { result, session, passkey };
 }
 
-/** Stores a passkey row as it is found in the database: with the site it belongs to, and as old, pending or retired as the case needs. */
 async function addPasskey(passkey: FakePasskey, { rpId, state, userId }: { rpId: string; state?: "active" | "pending" | "retired"; userId?: string }) {
   const id = userId ?? (await addUser(db, "Ema")).id;
   await db.insert(credentials).values({
@@ -97,10 +90,7 @@ async function addPasskey(passkey: FakePasskey, { rpId, state, userId }: { rpId:
   return id;
 }
 
-/**
- * The shared database, but its "is it taken?" lookups find nothing, as if two registrations raced between the
- * check and the insert. With `failing`, inserts into that table throw `error` as a database outage would.
- */
+/** Its "is it taken?" lookups find nothing, as if two registrations raced between the check and the insert. */
 function racing(failing?: { table: typeof users | typeof credentials; error: Error }): Db {
   const nothing = { from: () => ({ where: async () => [] }) };
   const outage = (error: Error) => ({
@@ -138,7 +128,7 @@ describe("registerMember", () => {
 
   it("takes the public key from the attestation, not from the browser", async () => {
     const passkey = createFakePasskey();
-    const browsers = createFakePasskey().credential.publicKey; // what a page could say in its JSON
+    const browsers = createFakePasskey().credential.publicKey;
     const { result } = await register(passkey, { input: { publicKey: browsers } as Partial<Registration> });
     expect(result.ok).toBe(true);
     const [row] = await db.select().from(credentials).where(eq(credentials.id, passkey.credential.id));
@@ -156,7 +146,6 @@ describe("registerMember", () => {
     expect(refused.session.userId).toBeUndefined();
     expect(await db.select().from(credentials).where(eq(credentials.id, old.credential.id))).toEqual([]);
     expect(await countUsers()).toBe(before);
-    // Control: a passkey made for the site the server registers for is kept, with that site.
     const made = createFakePasskey({ rpId: "tesoreria.finance" });
     expect((await register(made, { rpId: "tesoreria.finance" })).result.ok).toBe(true);
     const [row] = await db.select().from(credentials).where(eq(credentials.id, made.credential.id));
@@ -177,7 +166,6 @@ describe("registerMember", () => {
   });
 
   it("refuses a registration without attestationObject with badPasskey", async () => {
-    // What a page whose JavaScript predates the attestation sends: its key in `publicKey`, and nothing to read it from.
     const stale = { publicKey: createFakePasskey().credential.publicKey, attestationObject: undefined } as Partial<Registration>;
     const refused = await register(createFakePasskey(), { input: stale });
     expect(refused.result).toEqual({ ok: false, status: 400, error: es.auth.badPasskey });
@@ -368,7 +356,7 @@ describe("logIn", () => {
     const wrongSite = await attempt(member);
     expect(wrongSite.result).toMatchObject({ ok: false, status: 401 });
     expect(wrongSite.session.userId).toBeUndefined();
-    // Control: the row and the authenticator agree, and the server's own RP_ID has nothing to do with it.
+    // The row and the authenticator agree, and the server's own RP_ID has nothing to do with it.
     const foreign = createFakePasskey({ rpId: "tesoreria.example" });
     await addPasskey(foreign, { rpId: "tesoreria.example" });
     expect((await attempt(foreign, "tesoreria.example")).result.ok).toBe(true);

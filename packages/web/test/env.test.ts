@@ -8,7 +8,6 @@ const base = {
   DATABASE_URL: "memory",
 };
 
-/** What parsing says went wrong, or "" if it parsed. */
 function problem(source: Record<string, string | undefined>): string {
   try {
     parseEnv(source);
@@ -142,7 +141,7 @@ describe("parseEnv", () => {
     expect(problem({ ...base, CHAT_DAILY_LIMIT: "1.5" })).toMatch(/CHAT_DAILY_LIMIT/);
   });
 
-  it("caps the createFunds sponsored in 24 hours among everyone at 10 unless told otherwise, as a whole number above zero (M4)", () => {
+  it("caps the createFunds sponsored in 24 hours among everyone at 10 unless told otherwise, as a whole number above zero", () => {
     expect(parseEnv(base).CREATE_FUND_DAILY_LIMIT).toBe(10);
     expect(parseEnv({ ...base, CREATE_FUND_DAILY_LIMIT: "" }).CREATE_FUND_DAILY_LIMIT).toBe(10);
     expect(parseEnv({ ...base, CREATE_FUND_DAILY_LIMIT: "40" }).CREATE_FUND_DAILY_LIMIT).toBe(40);
@@ -172,7 +171,7 @@ describe("parseEnv", () => {
     expect(parseEnv({ ...base, CHAIN_MODE: "fork", CHAT_MODEL: "mock" }).CHAT_MODEL).toBe("mock");
   });
 
-  it("doesn't know BLOCKSCOUT_API_KEY any more", () => {
+  it("doesn't know BLOCKSCOUT_API_KEY", () => {
     expect(parseEnv({ ...base, BLOCKSCOUT_API_KEY: "proapi_x" })).not.toHaveProperty("BLOCKSCOUT_API_KEY");
   });
 });

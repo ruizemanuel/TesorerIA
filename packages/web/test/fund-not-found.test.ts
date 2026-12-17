@@ -4,8 +4,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { COUNTRIES } from "../src/lib/countries";
 import { addLiveFund, addUser, randomAccount, testDb } from "./support/db";
 
-// A fund's 404 as the server renders it, inside the fund's layout: the visitor's country by their IP, the database, and
-// Next's router (the providers and the language switch ask it for things only once something's clicked).
 const state = vi.hoisted(() => ({ db: null as unknown, ip: null as string | null }));
 vi.mock("next/headers", () => ({
   cookies: async () => ({ get: () => undefined }),
@@ -25,7 +23,6 @@ vi.mock("../src/lib/db/client", async (importOriginal) => ({
 const { default: FundLayout } = await import("../src/app/f/[address]/layout");
 const { default: FundNotFound } = await import("../src/app/f/[address]/not-found");
 
-/** What a fund's page that calls notFound() shows at `address`: the fund's 404 inside the fund's layout. */
 async function notFoundAt(address: string) {
   const tree = await FundLayout({ children: createElement(FundNotFound), params: Promise.resolve({ address }) });
   const markup = renderToStaticMarkup(tree as ReactElement).replaceAll("&#x27;", "'");

@@ -15,7 +15,7 @@ describe("fundChatTransport", () => {
     const fund = "0x00000000000000000000000000000000000f00d1";
     await fundChatTransport(fund, () => "MX")
       .sendMessages({ trigger: "submit-message", chatId: fund, messageId: undefined, messages: [], abortSignal: undefined })
-      .catch(() => {}); // the 401 itself is the chat's to show
+      .catch(() => {}); // The 401 itself is the chat's to show.
     expect(asks.map(({ url, headers }) => [url, headers.get("x-page-country")])).toEqual([[`/api/funds/${fund}/chat`, "MX"]]);
   });
 
@@ -26,12 +26,12 @@ describe("fundChatTransport", () => {
       return new Response(null, { status: 401 });
     });
     const fund = "0x00000000000000000000000000000000000f00d1";
-    let country: "AR" | "MX" = "AR"; // the IP's, while the fund's row couldn't be read
+    let country: "AR" | "MX" = "AR"; // The IP's, while the fund's row couldn't be read.
     const transport = fundChatTransport(fund, () => country);
     const send = () =>
       transport.sendMessages({ trigger: "submit-message", chatId: fund, messageId: undefined, messages: [], abortSignal: undefined }).catch(() => {});
     await send();
-    country = "MX"; // the fund's, once a refresh read it
+    country = "MX"; // The fund's, once a refresh read it.
     await send();
     expect(sent).toEqual(["AR", "MX"]);
   });

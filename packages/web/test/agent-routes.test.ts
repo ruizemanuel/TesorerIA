@@ -9,7 +9,6 @@ import { fakeAgent } from "./support/agent";
 import { addLiveFund, addUser, testDb } from "./support/db";
 import { ANA, BETO, FUND, USDT_UNIT, snapshot } from "./support/fixtures";
 
-// The routes as the server runs them, with the session, the database, the settings and the agent's chain standing in.
 const SECRET = "h".repeat(64);
 const state = vi.hoisted(() => ({
   user: null as CurrentUser | null,
@@ -58,7 +57,6 @@ const beat = (authorization?: string) =>
   heartbeat.POST(new Request("http://localhost:3000/api/agent/heartbeat", { method: "POST", headers: authorization === undefined ? {} : { authorization } }));
 const afterContribution = (headers: Record<string, string> = {}) =>
   run.POST(new Request("http://localhost:3000/api/agent/run", { method: "POST", headers }));
-/** An agent that can't be built, as when AGENT_PRIVATE_KEY is not set. */
 const noKey: MakeContext = async () => {
   throw new Error("AGENT_PRIVATE_KEY is not set");
 };
@@ -92,7 +90,7 @@ describe("POST /api/agent/heartbeat", () => {
     expect(quiet.status).toBe(200);
     expect(await quiet.json()).toEqual({ ran: true, decisions: {} });
 
-    // USDT waiting in the fund: the agent decides about it (here it can't price it, so it is blocked, and says so).
+    // The agent can't price the USDT waiting in the fund, so it blocks.
     state.makeContext = fakeAgent({ snapshot: () => snapshot({ dollarBalance: 1_000n * USDT_UNIT }) }).makeContext;
     const busy = await beat(`Bearer ${SECRET}`);
     expect(busy.status).toBe(200);
@@ -172,7 +170,7 @@ describe("POST /api/agent/run", () => {
   });
 
   it("counts Retry-After from when the run that took the minute started, rounded up", async () => {
-    // Another member's run took it 22 s ago (the route's cooldown lock, by its name).
+    // Another member's run took the minute 22 s ago.
     await acquireLock(db, "agent-run-cooldown", "another member's run", 38_000);
     const response = await afterContribution();
     expect(response.status).toBe(429);

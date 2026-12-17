@@ -13,7 +13,6 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
-/** /crear's form as the page renders it: inside a LocaleProvider with the country chosen. */
 function render(country: CountryCode, offered: readonly CountryCode[], locale: Locale = "es") {
   return renderToStaticMarkup(
     createElement(LocaleProvider, { locale, country, children: createElement(CreateFundForm, { loggedIn: true, country, offered }) }),
@@ -25,7 +24,6 @@ describe("CreateFundForm", () => {
     const html = render("AR", ["AR"]);
     expect(html).not.toContain("¿De dónde es el grupo?");
     expect(html).not.toContain("/crear?country=");
-    // Argentina's defaults, as the form always started.
     expect(html).toContain('value="10.000"');
     expect(html).toContain('value="60.000"');
   });
@@ -43,7 +41,6 @@ describe("CreateFundForm", () => {
 
   it("proposes Brazil's defaults on a Brazilian page, and lists Brasil with the others when it's offered", () => {
     const html = render("BR", ["AR", "MX", "BR"], "pt");
-    // Brazil's, written its way: R$ 30 a week and a R$ 180 cap, with no Spanish around it.
     expect(html).toContain('value="30"');
     expect(html).toContain('value="180"');
     expect(html).toContain("De onde é o grupo?");
@@ -52,7 +49,6 @@ describe("CreateFundForm", () => {
     expect(html).toMatch(/<a href="\/crear\?country=MX"[^>]*>México<\/a>/);
     expect(html).toMatch(/<a href="\/crear\?country=BR" aria-current="page"[^>]*>Brasil<\/a>/);
     expect(html).not.toMatch(/country=(AR|MX)" aria-current/);
-    // A page of Brazil in English keeps the same defaults, and names the country in English.
     const en = render("BR", ["AR", "MX", "BR"], "en");
     expect(en).toContain("Where is the group from?");
     expect(en).toMatch(/<a href="\/crear\?country=BR" aria-current="page"[^>]*>Brazil<\/a>/);
@@ -65,7 +61,6 @@ describe("CreateFundForm", () => {
 
   it("proposes Colombia's defaults on a Colombian page, and lists Colombia last with the others when it's offered", () => {
     const html = render("CO", ["AR", "MX", "BR", "CO"], "es");
-    // Colombia's, written its way: $ 20.000 a week and a $ 120.000 cap, in neutral Spanish with no voseo around it.
     expect(html).toContain('value="20.000"');
     expect(html).toContain('value="120.000"');
     expect(html).toContain("¿De dónde es el grupo?");
@@ -77,7 +72,6 @@ describe("CreateFundForm", () => {
     expect(html).not.toMatch(/country=(AR|MX|BR)" aria-current/);
     // The four in the order of the table, Colombia at the end.
     expect([...html.matchAll(/href="\/crear\?country=(\w\w)"/g)].map((link) => link[1])).toEqual(["AR", "MX", "BR", "CO"]);
-    // A page of Colombia in English keeps the same defaults, and names the country in English.
     const en = render("CO", ["AR", "MX", "BR", "CO"], "en");
     expect(en).toContain("Where is the group from?");
     expect(en).toMatch(/<a href="\/crear\?country=CO" aria-current="page"[^>]*>Colombia<\/a>/);

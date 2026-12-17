@@ -78,7 +78,7 @@ describe("reserveChatMessage: the chat's daily caps", () => {
     expect(batches).toHaveLength(2);
     const [[lock, insert, read], [otherLock]] = batches as [{ sql: string; params: unknown[] }[], { sql: string; params: unknown[] }[]];
     expect(lock).toEqual({ sql: "select pg_advisory_xact_lock($1)", params: [CHAT_RESERVE_LOCK] });
-    expect(otherLock).toEqual(lock); // the same key for another person
+    expect(otherLock).toEqual(lock); // The same key for another person.
     expect(batches[0]).toHaveLength(3);
     expect(insert!.sql).toMatch(/^insert into "chat_messages"/);
     expect(read!.sql).toMatch(/^select .* from "users"/);

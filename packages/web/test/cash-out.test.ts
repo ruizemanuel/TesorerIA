@@ -9,23 +9,18 @@ import { en, es } from "./support/messages";
 
 const ACCOUNT = getAddress("0x2F8218c7cF6d822091EDe24Db9c46B0324c21A6F");
 const FUND = getAddress("0x00000000000000000000000000000000000f00d1");
-/** A Mexican fund: its currency is wMXN and it has no dollar. */
 const MX_FUND = getAddress("0x00000000000000000000000000000000000f00d2");
 const WMXN = COUNTRIES.MX.currency.token;
-/** Anvil's second account: it stands in for a Ripio deposit address. */
 const RIPIO = getAddress("0x70997970C51812dc3A010C7d01b50e0d17dc79C8");
-/** Anvil's third: another Ripio deposit address. */
 const OTHER = getAddress("0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC");
 const ours = { account: ACCOUNT, fund: FUND };
-/** RIPIO with one capital turned small: the checksum no longer matches. */
+/** RIPIO with one capital turned small: the checksum doesn't match. */
 const MISTYPED = RIPIO.replace("C51812", "c51812");
 const wars = currencyOf(WARS)!;
 const wmxn = currencyOf(WMXN)!;
-/** A Brazilian fund: its currency is wBRL and it has no dollar. */
 const BR_FUND = getAddress("0x00000000000000000000000000000000000f00d3");
 const WBRL = COUNTRIES.BR.currency.token;
 const wbrl = currencyOf(WBRL)!;
-/** A Colombian fund: its currency is wCOP and it has no dollar. */
 const CO_FUND = getAddress("0x00000000000000000000000000000000000f00d4");
 const WCOP = getAddress("0x8a1D45e102e886510e891d2Ec656a708991e2D76");
 const wcop = currencyOf(WCOP)!;
@@ -148,7 +143,7 @@ describe("readCashOutAmount", () => {
   it("takes an amount typed as the field shows all of it as all of it, though the field rounded it", () => {
     expect(formatMoney(held, es)).toBe("$ 45.000,01");
     expect(readCashOutAmount("45.000,01", held, es)).toEqual({ ok: true, amount: held });
-    const justUnder = 45_000n * WARS_UNIT + 4n * 10n ** 15n; // $ 45.000,004 shows as $ 45.000
+    const justUnder = 45_000n * WARS_UNIT + 4n * 10n ** 15n; // $ 45.000,004 shows as $ 45.000.
     expect(readCashOutAmount("45.000", justUnder, es)).toEqual({ ok: true, amount: justUnder });
   });
 
@@ -188,7 +183,6 @@ describe("readCashOutAmount", () => {
     const intro = m.cashOut.sellIntro(wordsOf(m).bankAccount);
     expect(intro).toContain("cuenta bancaria o llave Bre-B");
     expect(intro).not.toMatch(/CBU|CVU|CLABE|Pix|alias|app de Ripio/);
-    // In English, the bank account or Bre-B key, and the pesos that reach the bank.
     const en = messagesFor("en", "CO");
     expect(en.cashOut.sellIntro(wordsOf(en).bankAccount)).toContain("bank account or Bre-B key");
     expect(en.cashOut.sellIntro(wordsOf(en).bankAccount)).not.toMatch(/CBU|CVU|CLABE|Pix|reais/i);
@@ -199,7 +193,6 @@ describe("readCashOutAmount", () => {
     const sellIntro = m.cashOut.sellIntro(wordsOf(m).bankAccount);
     expect(sellIntro).toContain("chave Pix");
     expect(sellIntro).not.toMatch(/CBU|CVU|CLABE|alias/);
-    // In English, the Pix key, and the reais that reach the bank (en-reais).
     const en = messagesFor("en", "BR");
     expect(en.cashOut.sellIntro(wordsOf(en).bankAccount)).toContain("Pix key");
     expect(en.cashOut.sellIntro(wordsOf(en).bankAccount)).toContain("reais");
@@ -217,7 +210,7 @@ describe("readCashOutAmount", () => {
 
 describe("Pasar a pesos in English", () => {
   it("takes the field's own amount as all of it, in English too", () => {
-    const held = 45_000n * WARS_UNIT + 5n * 10n ** 15n; // shows as ARS 45,000.01
+    const held = 45_000n * WARS_UNIT + 5n * 10n ** 15n; // Shows as ARS 45,000.01.
     expect(readCashOutAmount("45,000.01", held, en)).toEqual({ ok: true, amount: held });
     expect(cashOutProblem("0x1234", { account: ACCOUNT, fund: FUND }, en)).toBe(en.cashOut.badAddress);
   });
@@ -240,7 +233,7 @@ describe("the Ripio address this browser remembers", () => {
     const items = new Map(Object.entries(initial));
     return { items, getItem: (key: string) => items.get(key) ?? null, setItem: (key: string, value: string) => void items.set(key, value) };
   };
-  /** What an earlier version kept, for wARS, before there was one address per currency. */
+  /** The key without a currency: its address is wARS's. */
   const OLD_KEY = `tesoreria:ripio:${ACCOUNT.toLowerCase()}`;
   const keyOf = (token: string) => `${OLD_KEY}:${token.toLowerCase()}`;
 
@@ -266,7 +259,7 @@ describe("the Ripio address this browser remembers", () => {
     const storage = memory({ [OLD_KEY]: RIPIO });
     rememberRipioAddress(storage, ACCOUNT, WARS, OTHER);
     expect(storage.items.get(keyOf(WARS))).toBe(OTHER);
-    expect(storage.items.get(OLD_KEY)).toBe(RIPIO); // the old key is left as it was
+    expect(storage.items.get(OLD_KEY)).toBe(RIPIO); // The old key is left as it was.
     expect(rememberedRipioAddress(storage, ACCOUNT, WARS)).toBe(OTHER);
   });
 

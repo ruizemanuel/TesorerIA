@@ -15,7 +15,6 @@ import { AGENT, ANA, BETO, BLOCK, CARO, FUND, WARS, event, snapshot } from "./su
 import { en, es } from "./support/messages";
 
 const always = (status: "success" | "reverted" | "pending") => async () => status;
-/** No agent transaction is waiting to be mined. */
 const idle = async () => false;
 
 async function setup() {
@@ -115,7 +114,6 @@ describe("statusAfter", () => {
   });
 });
 
-/** Back in the queue only once the run's lock could have expired: what settleSent waits for. */
 async function lockExpired(db: Db, id: string) {
   await db.update(expenses).set({ updatedAt: new Date(Date.now() - AGENT_LOCK_TTL_MS - 1_000) }).where(eq(expenses.id, id));
 }
@@ -130,7 +128,7 @@ describe("runAgent", () => {
     const { makeContext, sent } = fakeAgent({
       snapshot: () => snapshot({ spentThisWeek: mined ? 45_000n * WARS : 0n }),
       events: () => (mined ? [paid] : []),
-      sendError: () => (sent.length === 1 ? new Error("already known") : undefined), // the first send went out all the same
+      sendError: () => (sent.length === 1 ? new Error("already known") : undefined), // The first send went out all the same.
     });
     const inFlight = async () => !mined;
 
@@ -219,7 +217,7 @@ describe("runAgent", () => {
     const short = await load(db, ana, fund.id, { clientKey: "k3" });
     await runAgent(db, makeContext, { expenseId: short.id, txStatus: always("success"), inFlight: idle });
     expect((await statusOf(db, short.id)).status).toBe("waiting");
-    currencyBalance = 90_000n * WARS; // a contribution arrived
+    currencyBalance = 90_000n * WARS;
     await runAgent(db, makeContext, { txStatus: always("success"), inFlight: idle });
     expect((await statusOf(db, short.id)).status).toBe("reimbursed");
   });
@@ -267,7 +265,7 @@ describe("runAgent", () => {
     const { db, ana, fund } = await setup();
     const agreed = await load(db, ana, fund.id);
     const earlier = await load(db, ana, fund.id, { clientKey: "k2", amount: 10_000n * WARS });
-    await db.update(expenses).set({ status: "waiting" }).where(eq(expenses.id, earlier.id)); // it waited for pesos before
+    await db.update(expenses).set({ status: "waiting" }).where(eq(expenses.id, earlier.id));
     const other = await load(db, ana, fund.id, { clientKey: "k3", kind: "other", note: "la pelota nueva" });
 
     const off = fakeAgent({ snapshot: () => snapshot(), send: false });

@@ -34,7 +34,6 @@ describe("runAgent: the week summaries", () => {
     const { makeContext } = fakeAgent({ snapshot: () => snapshot({ dollarBalance: 1_000n * USDT_UNIT }) });
     return { db, makeContext, ana, fundId: fund.id };
   }
-  /** An agreed expense waiting for the agent: the queue's work, which the summaries must never delay. */
   async function queueExpense(db: Awaited<ReturnType<typeof testDb>>, userId: string, fundId: string) {
     const result = await submitExpense(db, { userId, fundId, input: { clientKey: "k1", kind: "agreed", amount: 45_000n * WARS, note: "la cancha del jueves" }, m: es });
     if (!result.ok) throw new Error(result.error);
@@ -64,7 +63,6 @@ describe("runAgent: the week summaries", () => {
       throw new Error("Blockscout answered HTTP 429");
     };
     const run = await runAgent(db, makeContext, { ...options, heartbeat: true, afterHeartbeat: failing });
-    // The conversion and the queued expense both count, and both are saved.
     expect(run).toMatchObject({ ran: true, decisions: [{ kind: "blocked" }, { kind: "reimburse" }] });
     expect(await db.select().from(decisions)).toHaveLength(2);
     expect(await statusOf(db, id)).toBe("reimbursed");
@@ -190,7 +188,7 @@ describe("runAgent: the agent's weekly proposals and the give-backs of a v2 fund
     expect(statusAfter({ kind: "propose-give-back", reason: "r", tx: SENT_HASH, status: "reverted" }, "new")).toBe("blocked");
     expect(statusAfter({ kind: "wait", reason: "r", code: "proposal-quota" }, "new")).toBe("quota");
     expect(statusAfter({ kind: "wait", reason: "The fund doesn't hold enough wARS yet" }, "quota")).toBe("waiting");
-    // What isn't an expense's decision is blocked, each kind by name.
+    // What isn't an expense's decision is blocked.
     for (const kind of ["convert", "pay-fee", "skip", "blocked"] as const) expect(statusAfter({ kind, reason: "r" }, "new")).toBe("blocked");
   });
 });

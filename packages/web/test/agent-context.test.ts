@@ -8,8 +8,6 @@ import { funds } from "../src/lib/db/schema";
 import { addLiveFund, addUser, testDb } from "./support/db";
 import { ANA, BLOCK, FUND, WARS, event, snapshot } from "./support/fixtures";
 
-// The real view reads the chain; this one stands in for it and keeps what agentContext asked it for.
-// `events` is the history as Blockscout gives it, and `node` as the node does, for a hole (completeHistory).
 const view = vi.hoisted(() => ({ options: [] as { fromBlock?: bigint }[], spent: 0n, events: [] as FundEvent[], node: [] as FundEvent[] }));
 vi.mock("@tesoreria/agent", async (importOriginal) => {
   const original = await importOriginal<typeof import("@tesoreria/agent")>();
@@ -56,10 +54,8 @@ vi.mock("../src/lib/chain", async (importOriginal) => {
 
 const AGENT_KEY = generatePrivateKey();
 const LATER = getAddress("0x00000000000000000000000000000000000f00d2");
-/** A fund someone else created with the factory, naming our agent. */
 const FOREIGN = getAddress("0x00000000000000000000000000000000000f00d3");
 
-/** agentContext as the server loads it, with AGENT_SEND as given (unset: the deployed default). */
 async function load(send?: "on" | "off") {
   vi.resetModules();
   vi.stubEnv("AGENT_SEND", send ?? "");
@@ -99,7 +95,7 @@ describe("agentContext", () => {
 
   it("never decides on a history with a hole in it", async () => {
     const ctx = await (await load())(db);
-    view.spent = 45_000n * WARS; // the contract counts a reimbursement this week
+    view.spent = 45_000n * WARS; // The contract counts a reimbursement this week.
     view.events = [];
     view.node = [];
     await ctx.chain.fund({ address: FUND, version: 1 });
@@ -110,7 +106,7 @@ describe("agentContext", () => {
   });
 
   it("fills a hole in the history from the node before deciding on it", async () => {
-    // 3/11: Blockscout's logs by address were a day behind while its block number was current.
+    // Blockscout's logs by address can be a day behind while its block number is current.
     const ctx = await (await load())(db);
     view.spent = 45_000n * WARS;
     const reimbursement = event("Reimbursement", { member: ANA, amount: 45_000n * WARS, ref: `0x${"ab".repeat(32)}`, week: 2n }, BLOCK - 10n);
@@ -133,7 +129,7 @@ describe("agentInFlight", () => {
     const { agentInFlight } = await import("../src/lib/agent-context");
     expect(await agentInFlight()).toBe(false);
     expect(nonces.asked).toEqual([privateKeyToAddress(AGENT_KEY), privateKeyToAddress(AGENT_KEY)]);
-    nonces.pending = 8; // sent, not mined
+    nonces.pending = 8;
     expect(await agentInFlight()).toBe(true);
     nonces.pending = 7;
     nonces.down = true;

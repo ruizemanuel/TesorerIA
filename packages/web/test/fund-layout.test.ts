@@ -4,8 +4,6 @@ import { COUNTRIES } from "../src/lib/countries";
 import { LocaleProvider } from "../src/lib/i18n/client";
 import { addLiveFund, addUser, randomAccount, testDb } from "./support/db";
 
-// The layout as the server renders it: the visitor's country by their IP, and the database, which stands in and can
-// fail as a slow or busy one does.
 const state = vi.hoisted(() => ({ db: null as unknown, dbError: null as Error | null, ip: null as string | null }));
 vi.mock("next/headers", () => ({
   cookies: async () => ({ get: () => undefined }),
@@ -28,7 +26,6 @@ const { default: FundLayout } = await import("../src/app/f/[address]/layout");
 
 type Props = { children?: ReactNode; country?: string; lang?: string };
 
-/** Whether `node` has `target` somewhere below it, through each element's children. */
 function holds(node: ReactNode, target: ReactNode): boolean {
   if (node === target) return true;
   if (Array.isArray(node)) return node.some((child) => holds(child, target));
@@ -78,7 +75,7 @@ describe("the fund's layout", () => {
   });
 
   it("speaks the visitor's country to the pages of an address no fund has, as the root layout does", async () => {
-    // Their pages answer 404 (f/[address]/not-found.tsx), in this country: Mexico's, not Argentina's.
+    // Their pages answer 404, in this country: Mexico's, not Argentina's.
     state.ip = "MX";
     const tree = await render(randomAccount());
     expect(tree.props.country).toBe("MX");
@@ -97,11 +94,11 @@ describe("the fund's layout", () => {
   });
 
   it("still renders its pages when the database can't answer, in the root's country, and logs it", async () => {
-    // The page's own read meets the same trouble inside the fund's error boundary (error.tsx), which retries by itself.
+    // The page's own read meets the same trouble inside the fund's error boundary, which retries by itself.
     state.dbError = new Error("the database took too long");
     const address = randomAccount();
     const tree = await render(address);
-    expect(tree.props.country).toBe("AR"); // what the root layout speaks to this visitor: no IP, Argentina
+    expect(tree.props.country).toBe("AR"); // What the root layout speaks to this visitor: no IP, Argentina.
     expect((tree.props.children as ReactElement<Props>).props.lang).toBe("es-AR");
     expect(holds(tree, PAGE)).toBe(true);
     expect(errors.mock.calls).toEqual([[`The fund's layout could not read the country of ${address}: the database took too long`]]);

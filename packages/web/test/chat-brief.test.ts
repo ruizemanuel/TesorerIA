@@ -17,8 +17,8 @@ const names = new Map([
 const FEE = 10_000n * WARS;
 
 /**
- * What each put in, week by week (weeklyPaid), as the fixture's `contributed` adds it up by week 2: Ana and Caro paid
- * every week's fee, and Beto weeks 0 and 1 only, so he owes week 2's.
+ * As the fixture's `contributed` adds it up by week 2: Ana and Caro paid every week's fee, and Beto weeks 0 and 1
+ * only, so he owes week 2's.
  */
 const PAID = weeks([
   [ANA, 0n, FEE],
@@ -68,9 +68,7 @@ const item = (n: number, change: Partial<TimelineItem> = {}): TimelineItem => ({
 });
 
 /**
- * The Spanish brief as it is since December 14 (weekly dues), for the fixture below: the text of October 14 with the
- * line of who didn't pay the week saying what is left to pay of the week's fee, which went live after it. A literal
- * copy, so moving its sentences into the dictionary can't change a word of what the group's model reads.
+ * A literal copy, so moving its sentences into the dictionary can't change a word of what the group's model reads.
  * Amounts carry a no-break space, which is written here as a plain one and swapped in where the test uses it.
  */
 const SPANISH_BRIEF_OF_DECEMBER_14 = `<estado_del_fondo>
@@ -173,7 +171,6 @@ describe("fundBrief: what the model reads of the fund", () => {
   });
 });
 
-/** The same fund as the one above, with names and notes that have no accents, as the page of `m` shows it. */
 function screenIn(
   m: Messages,
   {
@@ -186,11 +183,10 @@ function screenIn(
   }: Partial<{
     timeline: TimelineItem[];
     contributed: bigint[];
-    /** What each put in, week by week, as `contributed` adds it up. */
     paid: ReadonlyMap<typeof ANA, ReadonlyMap<bigint, bigint>>;
     viewer: typeof ANA;
     closed: boolean;
-    /** A version 2 fund's fee; 0 is a version 1 fund, as the fixture's. */
+    /** 0 is a version 1 fund, as the fixture's. */
     feeBps: number;
   }> = {},
 ): FundScreen {
@@ -211,10 +207,7 @@ function screenIn(
 
 const ARS = (pesos: number) => formatMoney(BigInt(pesos) * WARS, en);
 
-/**
- * The English brief of the same fixture, as the page in English shows it to the model: the same lines, the
- * same amounts, the screen's own sentences. Amounts carry a no-break space, written here as a plain one.
- */
+/** Amounts carry a no-break space, written here as a plain one. */
 const ENGLISH_BRIEF = `<estado_del_fondo>
 It's Saturday, October 10, 2026 at 12:00, Argentina time. The fund is in week 3.
 Fund: Thursday football. Balance: ARS 80,000.
@@ -375,7 +368,7 @@ describe("fundBrief of a Mexican fund", () => {
   it("tells the model the fund's own time", () => {
     const brief = fundBrief(screenIn(mx), "Ana", new Date("2026-11-19T16:00:00Z"), mx);
     expect(brief).toContain("hora de Ciudad de México");
-    expect(brief).toContain("10:00"); // 16:00 UTC is 10:00 in Mexico City
+    expect(brief).toContain("10:00"); // 16:00 UTC is 10:00 in Mexico City.
     expect(brief.split("\n")[1]).toBe("Ahora es jueves, 19 de noviembre de 2026, 10:00, hora de Ciudad de México. El fondo va en su semana 3.");
   });
 
@@ -393,7 +386,7 @@ describe("fundBrief of a Brazilian fund", () => {
   it("tells the model the fund's own time in Portuguese", () => {
     const brief = fundBrief(screenIn(br), "Ana", new Date("2026-11-19T13:00:00Z"), br);
     expect(brief).toContain("horário de Brasília");
-    expect(brief).toContain("10:00"); // 13:00 UTC is 10:00 in Brasília
+    expect(brief).toContain("10:00"); // 13:00 UTC is 10:00 in Brasília.
   });
 
   it("tells it in English, with Brasília's clock too", () => {
@@ -407,7 +400,7 @@ describe("fundBrief of a Brazilian fund", () => {
     const brief = fundBrief(screenIn(br), "Ana", NOW, br);
     expect(brief).toContain(`Saldo: R$${NBSP}80.000.`);
     expect(brief).toContain(`2. Beto: falta pagar R$${NBSP}10.000.`);
-    expect(brief).not.toMatch(/(?<!R)\$/); // every dollar sign belongs to an "R$"
+    expect(brief).not.toMatch(/(?<!R)\$/); // Every dollar sign belongs to an "R$".
     expect(brief).not.toContain("ARS");
     const english = messagesFor("en", "BR");
     expect(fundBrief(screenIn(english), "Ana", NOW, english)).toContain(`BRL${NBSP}80,000`);
@@ -420,7 +413,7 @@ describe("fundBrief of a Colombian fund", () => {
   it("tells the model the fund's own time in Colombia", () => {
     const brief = fundBrief(screenIn(co), "Ana", new Date("2026-11-19T15:00:00Z"), co);
     expect(brief).toContain("hora de Colombia");
-    expect(brief).toContain("10:00"); // 15:00 UTC is 10:00 in Bogotá, which has no daylight saving time
+    expect(brief).toContain("10:00"); // 15:00 UTC is 10:00 in Bogotá, which has no daylight saving time.
     expect(brief.split("\n")[1]).toBe("Ahora es jueves, 19 de noviembre de 2026, 10:00, hora de Colombia. El fondo va en su semana 3.");
   });
 
@@ -435,7 +428,7 @@ describe("fundBrief of a Colombian fund", () => {
     const brief = fundBrief(screenIn(co), "Ana", NOW, co);
     expect(brief).toContain(`Saldo: $${NBSP}80.000.`);
     expect(brief).toContain(`2. Beto: falta pagar $${NBSP}10.000.`);
-    expect(brief).not.toMatch(/\$\d/); // a dollar sign is always followed by the no-break space
+    expect(brief).not.toMatch(/\$\d/); // A dollar sign is always followed by the no-break space.
     expect(brief).not.toContain("ARS");
     const english = messagesFor("en", "CO");
     expect(fundBrief(screenIn(english), "Ana", NOW, english)).toContain(`COP${NBSP}80,000`);

@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-/** The route's answers, in order: 202 when it ran, or 429 with Retry-After (absent when `retryAfter` is null). */
 type Answer = { status: 202 } | { status: 429; retryAfter: string | null } | "network down";
 
 let answers: Answer[];
@@ -66,9 +65,9 @@ describe("askAgentToRun: the run after a member's operation", () => {
       { status: 429, retryAfter: "28" },
       { status: 202 },
     ];
-    await askAgentToRun(); // a contribution
+    await askAgentToRun();
     await vi.advanceTimersByTimeAsync(10_000);
-    await askAgentToRun(); // a vote, 10 s later
+    await askAgentToRun();
     expect(fetch).toHaveBeenCalledTimes(2);
     await vi.advanceTimersByTimeAsync(5 * 60_000);
     expect(fetch).toHaveBeenCalledTimes(3);

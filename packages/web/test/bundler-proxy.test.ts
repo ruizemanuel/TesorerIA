@@ -45,17 +45,12 @@ const OTHER = getAddress("0x6BE3c1eB63A4edbc6C23c281F93F81B14eF3a671");
 const FUND = getAddress("0x00000000000000000000000000000000000F00D5");
 const FUND_V2 = getAddress("0x00000000000000000000000000000000000F00D6");
 const FUND_BRL = getAddress("0x00000000000000000000000000000000000F00D7");
-/** wBRL: a currency the table gives no dollar. */
 const WBRL = CURRENCIES.find((currency) => currency.symbol === "wBRL")!.token;
-/** A live v1 fund: wARS, and USDT as its dollar. */
 const V1_FUND: LiveFund = { address: FUND, version: 1, currency: WARS, dollar: USDT };
-/** A live v2 fund in wARS, which takes USDT in too. */
 const V2_FUND: LiveFund = { address: FUND_V2, version: 2, currency: WARS, dollar: USDT };
-/** A live v2 fund in wBRL, which has no dollar. */
 const BRL_FUND: LiveFund = { address: FUND_BRL, version: 2, currency: WBRL, dollar: null };
 const CELO = numberToHex(42220);
 const POLICY = "sp_server";
-/** The new createFund nonces the paymaster signs in a day among everyone: CREATE_FUND_DAILY_LIMIT's default. */
 const DAILY_LIMIT = 10;
 const rpc = (method: string, params: unknown[] = []) => ({ jsonrpc: "2.0", id: 1, method, params });
 const SPONSORED = ["pm_getPaymasterStubData", "eth_estimateUserOperationGas", "pm_getPaymasterData", "eth_sendUserOperation"];
@@ -70,29 +65,22 @@ const createFundCall = (members: Address[] = [ME, OTHER, randomAccount()]): Call
     args: [{ name: "Fútbol", members, votesRequired: 2, agent: AGENT, agreedExpense: "la cancha", weeklyCap: 1n, balanceCap: 1n }],
   }),
 });
-/** A createFund as `frozenCreateFunds` gives it: the factory it goes to, and its calldata. */
 const frozen = (call: Call): { to: Address; data: Hex } => ({ to: call.to, data: call.data! });
-/** Aportar's calls as a v1 fund takes them (contributeWars or contributeUsdt), to any fund: a v2 fund refuses them. */
 const contribute = (fund: Address, token: "wars" | "usdt" = "wars") => contributeCalls({ fund, version: 1, token, amount: 10n ** 18n, currency: WARS, dollar: USDT });
 const op = (sender: string, callData: string = safeCallData(contribute(FUND))) => ({ sender, nonce: "0x0", callData });
 
-/** The settings a createFund's data carries. */
 function createFundParams(data: Hex) {
   const decoded = decodeFunctionData({ abi: fundFactoryAbi, data });
   if (decoded.functionName !== "createFund") throw new Error(`Not a createFund: ${decoded.functionName}`);
   return decoded.args[0];
 }
 
-/** `call`'s createFund with some of its settings changed. */
 function changed(call: Call, change: Partial<ReturnType<typeof createFundParams>>): Call {
   const params = { ...createFundParams(call.data!), ...change };
   return { to: FUND_FACTORY, data: encodeFunctionData({ abi: fundFactoryAbi, functionName: "createFund", args: [params] }) };
 }
 
-/**
- * A draft `creatorId` made, with three more people (so 2 and 3 votes both make a valid fund), frozen by deployCall
- * with 2 votes and AGENT: the createFund it handed the creator to sign.
- */
+/** With three more people, 2 and 3 votes both make a valid fund. */
 async function frozenDraft(db: Db, creatorId: string, name: string, version: FundVersion = 1) {
   const created = await createDraft(db, creatorId, { name, agreedExpense: "la cancha", weeklyFee: 10_000n * WARS_UNIT, weeklyCap: 60_000n * WARS_UNIT }, es);
   if (!created.ok) throw new Error(created.error);
@@ -158,7 +146,7 @@ describe("operationCalls", () => {
     expect(operationCalls(safeCallData([approve], false))).toEqual([approve]);
     expect(operationCalls(concat([execute(approve.to, 0n, approve.data, 0, "executeUserOp"), ATTRIBUTION_SUFFIX]))).toEqual([approve]);
     expect(operationCalls(safeCallData([approve, contributeWars]))).toEqual([approve, contributeWars]);
-    expect(operationCalls(safeCallData([{ to: FUND, value: 5n }]))).toEqual([{ to: FUND, value: 5n, data: "0x" }]); // read as is: checkCalls refuses the value
+    expect(operationCalls(safeCallData([{ to: FUND, value: 5n }]))).toEqual([{ to: FUND, value: 5n, data: "0x" }]); // Read as is: checkCalls refuses the value.
   });
 
   it("reads nothing it can't be sure runs as it reads it", () => {
@@ -188,14 +176,13 @@ describe("keyChangeCallKey", () => {
     "function configure((uint256 x, uint256 y, uint176 verifiers) signer)",
     "function getConfiguration(address account) view returns ((uint256 x, uint256 y, uint176 verifiers) signer)",
   ]);
-  /** The shared signer's `configure` with the passkey's key, and with these verifiers. */
   const configure = (verifiers = BigInt(SAFE_P256_VERIFIERS)) =>
     encodeFunctionData({ abi: signerAbi, functionName: "configure", args: [{ ...safeKeyOf(PUBLIC_KEY), verifiers }] });
   const tag = (data: Hex) => concat([data, ATTRIBUTION_SUFFIX]);
 
   it("reads the passkey's key out of the key change keyChangeCallData builds, tagged or not", () => {
     expect(keyChangeCallKey(keyChangeCallData(PUBLIC_KEY))).toBe(PUBLIC_KEY.toLowerCase());
-    expect(keyChangeCallKey(tag(execute(SIGNER, 0n, configure(), 1)))).toBe(PUBLIC_KEY.toLowerCase()); // the same, by hand
+    expect(keyChangeCallKey(tag(execute(SIGNER, 0n, configure(), 1)))).toBe(PUBLIC_KEY.toLowerCase());
     expect(keyChangeCallKey(execute(SIGNER, 0n, configure(), 1))).toBe(PUBLIC_KEY.toLowerCase());
   });
 
@@ -293,7 +280,6 @@ describe("checkCalls", () => {
       "contributeDollar on a v1 fund": [approve(USDT, FUND), v2Call(FUND, "contributeDollar")],
     };
     for (const [why, calls] of Object.entries(cases)) expect(checkCalls(calls, sponsorship), why).toMatchObject({ ok: false, status: 403 });
-    // Each version's own calls still go through, side by side.
     expect(checkCalls(asRead(contribute(FUND, "usdt")), sponsorship)).toEqual(allowed);
     expect(checkCalls([approve(WARS, FUND_V2), v2Call(FUND_V2, "contribute")], sponsorship)).toEqual(allowed);
   });
@@ -404,7 +390,6 @@ describe("checkCalls", () => {
       "the add-member proposal that is sponsored alone, in a batch with a contribution": [proposeV2(ProposalAction.AddMember, LUCAS), ...contribution],
     };
     for (const [why, calls] of Object.entries(cases)) expect(checkCalls(calls, sponsorship), why).toMatchObject({ ok: false, status: 403 });
-    // The one propose that goes through, alone, is the add-member one.
     expect(checkCalls([proposeV2(ProposalAction.AddMember, LUCAS)], sponsorship)).toEqual(allowed);
   });
 
@@ -477,16 +462,15 @@ describe("checkCalls", () => {
     const toV2 = { to: FUND_FACTORY_V2, data: creating.data! };
     const frozenForV2 = { liveFunds: [], createFundCalls: [toV2], joinRequests: [] };
     expect(checkCalls(asRead([toV2]), frozenForV2)).toEqual({ ok: true, createsFund: true });
-    // The same bytes to the factory they weren't frozen for, in both directions.
     expect(checkCalls(asRead([creating]), frozenForV2)).toMatchObject({ ok: false, status: 403, error: expect.stringContaining("createFund") });
     expect(checkCalls(asRead([toV2]), creator)).toMatchObject({ ok: false, status: 403, error: expect.stringContaining("createFund") });
     expect(checkCalls(asRead([toV2]), member)).toMatchObject({ ok: false, status: 403 });
   });
 });
 
-const FAST = 5_000_000_000n; // Pimlico's current "fast" maxFeePerGas: 5 gwei
+const FAST = 5_000_000_000n;
 const hex = (value: bigint) => numberToHex(value);
-/** A prepared operation as viem sends it to pm_getPaymasterData, its limits adding up to `total`, unless changed. */
+/** Its limits add up to `total`, unless changed. */
 const sponsored = (sender: string, change: Record<string, unknown> = {}, total = MAX_OPERATION_GAS, callData?: string) => ({
   ...op(sender, callData),
   maxFeePerGas: hex(MAX_FEE_MULTIPLE * FAST),
@@ -558,10 +542,9 @@ describe("checkBundlerAnswer", () => {
 describe("a key change's send", () => {
   const PUBLIC_KEY = createFakePasskey().credential.publicKey;
   const asked = (method: string, callData: string): BundlerRequest => ({ jsonrpc: "2.0", id: 1, method, params: [op(ME, callData), entryPoint07Address] });
-  /** A key change as viem sends it for a Safe not yet deployed: with its factory, the paymaster's fields and its signature. */
   const sent: RpcOperation = {
     sender: ME,
-    nonce: numberToHex((7n << 64n) | 3n), // a key of viem's, sequence 3
+    nonce: numberToHex((7n << 64n) | 3n), // A key of viem's, sequence 3.
     factory: getAddress("0x4e1DCf7AD4e460CfD30791CCC4F9c8a4f820ec67"),
     factoryData: "0x1688f0b9000000000000000000000000",
     callData: keyChangeCallData(PUBLIC_KEY),
@@ -619,13 +602,10 @@ describe("a key change's send", () => {
 });
 
 describe("authorizeBundlerRequest", () => {
-  /** What the route gives: the account checksummed (`currentUser`), and no key change ready unless one is given. */
   const asUser = (user: { id: string; account: string }, keyChangeKey: Hex | null = null) => ({ id: user.id, account: getAddress(user.account), keyChangeKey });
   const price = async () => FAST;
-  /** The server's agent, as `agentAddress` gives it. */
   const agent = () => AGENT;
 
-  /** A stranger; someone only in a draft; a live fund's member; and the creator of a fund being created. */
   async function people() {
     const db: Db = await testDb();
     const stranger = await addUser(db, "Stranger");
@@ -665,7 +645,7 @@ describe("authorizeBundlerRequest", () => {
 
   it("sponsors a key change only to the key it's given, in any case, within the 2M ceiling, with no fund and no agent", async () => {
     const db: Db = await testDb();
-    const ema = await addUser(db, "Ema"); // in no fund, creating none
+    const ema = await addUser(db, "Ema");
     const KEY = createFakePasskey().credential.publicKey;
     const unread = vi.fn((): Address => {
       throw new Error("A key change needs no agent");
@@ -698,12 +678,12 @@ describe("authorizeBundlerRequest", () => {
     const { db, juan, ana, anaCreate } = await people();
     const reads = vi.fn(price);
     const cases: [{ id: string; account: string; name: string }, Hex][] = [
-      [juan, safeCallData([anaCreate])], // not creating a fund: Ana's exact call is still Ana's
-      [ana, safeCallData(contribute(FUND))], // not in a live fund
-      [ana, safeCallData([anaCreate, ...contribute(FUND)])], // createFund, but not alone
-      [juan, safeCallData(contribute(OTHER))], // someone else's fund
+      [juan, safeCallData([anaCreate])], // Not creating a fund: Ana's exact call is still Ana's.
+      [ana, safeCallData(contribute(FUND))], // Not in a live fund.
+      [ana, safeCallData([anaCreate, ...contribute(FUND)])], // createFund, but not alone.
+      [juan, safeCallData(contribute(OTHER))], // Someone else's fund.
       [juan, safeCallData([{ to: USDT, data: encodeFunctionData({ abi: erc20Abi, functionName: "transfer", args: [OTHER, 1n] }) }])],
-      [juan, concat([execute(OTHER, 0n, multiSend(contribute(FUND)), 1), ATTRIBUTION_SUFFIX])], // a delegatecall elsewhere
+      [juan, concat([execute(OTHER, 0n, multiSend(contribute(FUND)), 1), ATTRIBUTION_SUFFIX])], // A delegatecall elsewhere.
     ];
     for (const [person, callData] of cases) {
       for (const method of SPONSORED) {
@@ -765,9 +745,9 @@ describe("authorizeBundlerRequest", () => {
 
     reads.mockClear();
     const answers = await Promise.all([
-      authorizeBundlerRequest(db, null, sponsor(), POLICY, reads, agent, DAILY_LIMIT), // logged out
-      authorizeBundlerRequest(db, asUser(juan), request("pm_getPaymasterData", sponsored(OTHER)), POLICY, reads, agent, DAILY_LIMIT), // someone else's operation
-      authorizeBundlerRequest(db, asUser(juan), rpc("eth_chainId"), POLICY, reads, agent, DAILY_LIMIT), // nothing is sponsored
+      authorizeBundlerRequest(db, null, sponsor(), POLICY, reads, agent, DAILY_LIMIT), // Logged out.
+      authorizeBundlerRequest(db, asUser(juan), request("pm_getPaymasterData", sponsored(OTHER)), POLICY, reads, agent, DAILY_LIMIT), // Someone else's operation.
+      authorizeBundlerRequest(db, asUser(juan), rpc("eth_chainId"), POLICY, reads, agent, DAILY_LIMIT), // Nothing is sponsored.
       // The send itself isn't what the paymaster signs: its fees are fixed by then (and checked when it signed).
       authorizeBundlerRequest(db, asUser(juan), request("eth_sendUserOperation", sponsored(juan.account, high)), POLICY, reads, agent, DAILY_LIMIT),
     ]);
@@ -810,7 +790,7 @@ describe("authorizeBundlerRequest", () => {
       expect(reading, person.name).toMatchObject({ ok: true });
     }
     expect(badKey).not.toHaveBeenCalled();
-    // Ana's createFund names the agent, so it can't be checked without it: it's refused, and the error is logged (M3).
+    // Ana's createFund names the agent, so it can't be checked without it: it's refused, and the error is logged.
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     const create = request("pm_getPaymasterStubData", sponsored(ana.account, {}, MAX_OPERATION_GAS, safeCallData([anaCreate])));
     expect(await authorizeBundlerRequest(db, asUser(ana), create, POLICY, price, badKey, DAILY_LIMIT)).toMatchObject({ ok: false, status: 403 });
@@ -819,7 +799,6 @@ describe("authorizeBundlerRequest", () => {
   });
 
   describe("the only createFund it sponsors: the one deployCall built for the creator's frozen draft", () => {
-    /** Each sponsored method's answer to `person` sending `calls`, with `server` as the server's agent. */
     const answers = (db: Db, person: { id: string; account: string }, calls: Call[], server: () => Address = agent) =>
       Promise.all(
         SPONSORED.map((method) =>
@@ -855,7 +834,7 @@ describe("authorizeBundlerRequest", () => {
     it("refuses the call of a draft that is open again (`draft`), not being created", async () => {
       const db = await testDb();
       const ana = await addUser(db, "Ana");
-      await addLiveFund(db, { creatorId: ana.id, address: FUND, members: [ana.id] }); // sponsored for her live fund, so the call itself is what's refused
+      await addLiveFund(db, { creatorId: ana.id, address: FUND, members: [ana.id] }); // Sponsored for her live fund, so the call itself is what's refused.
       const { fundId, call } = await frozenDraft(db, ana.id, "Fútbol");
       expect(await cancelDeploy(db, { fundId, userId: ana.id, m: es })).toEqual({ ok: true, reopened: true });
       for (const answer of await answers(db, ana, [call])) expect(answer).toMatchObject(refused);
@@ -871,7 +850,7 @@ describe("authorizeBundlerRequest", () => {
         throw new Error("Nothing being created needs the agent");
       };
       expect(await frozenCreateFunds(db, ana.id, unread)).toEqual([]);
-      for (const answer of await answers(db, ana, [call])) expect(answer).toMatchObject(refused); // a member of it now, so the call is what's refused
+      for (const answer of await answers(db, ana, [call])) expect(answer).toMatchObject(refused); // A member of it, so the call is what's refused.
     });
 
     it("gives each draft's call with its members in the order they joined, and by id at the same instant, as deployCall does", async () => {
@@ -915,7 +894,6 @@ describe("authorizeBundlerRequest", () => {
       const { call } = await frozenDraft(db, ana.id, "Fútbol", 2);
       expect(call.to).toBe(FUND_FACTORY_V2);
       for (const answer of await answers(db, ana, [call])) expect(answer).toMatchObject(allowed);
-      // The same bytes to the v1 factory, to any other address, and with one term of the v2 fund changed.
       for (const to of [FUND_FACTORY, OTHER]) {
         for (const answer of await answers(db, ana, [{ ...call, to }])) expect(answer, to).toMatchObject({ ok: false, status: 403 });
       }
@@ -936,7 +914,7 @@ describe("authorizeBundlerRequest", () => {
     it("sponsors a v1 fund's, a v2 fund's in wARS (with its dollar) and a v2 fund's in wBRL (with none), each its own and no other's", async () => {
       const db = await testDb();
       const ana = await addUser(db, "Ana");
-      const beto = await addUser(db, "Beto"); // a member of the v1 fund only
+      const beto = await addUser(db, "Beto");
       await addLiveFund(db, { creatorId: ana.id, address: FUND, members: [ana.id, beto.id] });
       await addLiveFund(db, { creatorId: ana.id, address: FUND_V2, members: [ana.id], version: 2 });
       await addLiveFund(db, { creatorId: ana.id, address: FUND_BRL, members: [ana.id], version: 2, currency: WBRL });
@@ -975,12 +953,10 @@ describe("authorizeBundlerRequest", () => {
   });
 
   describe("a creator's createFund: on nonce key 0, and at most MAX_CREATE_FUND_NONCES nonces signed, ever", () => {
-    /** Someone creating a fund, and the createFund deployCall built for their frozen draft. */
     async function creator(db: Db, name: string) {
       const person = await addUser(db, name);
       return { person, call: (await frozenDraft(db, person.id, `${name}'s`)).call };
     }
-    /** `method` with `person`'s createFund `call` on EntryPoint nonce `nonce`, a quantity or whatever a browser could send. */
     const createFund = (method: string, person: { account: string }, call: Call, nonce: unknown) =>
       request(method, sponsored(person.account, { nonce: typeof nonce === "bigint" ? hex(nonce) : nonce }, MAX_CREATE_FUND_GAS, safeCallData([call])));
     const sign = (db: Db, { person, call }: Awaited<ReturnType<typeof creator>>, nonce: bigint, fast: typeof price | null = price, limit = DAILY_LIMIT) =>
@@ -1042,7 +1018,7 @@ describe("authorizeBundlerRequest", () => {
           expect(await ask(method, nonce), `${method}: ${String(nonce)}`).toMatchObject({ ok: false, status: 400 });
         }
       }
-      for (const nonce of [0n, 1n, 2n]) expect(await sign(db, ana, nonce), `nonce ${nonce}`).toMatchObject(signed); // none of those used one up
+      for (const nonce of [0n, 1n, 2n]) expect(await sign(db, ana, nonce), `nonce ${nonce}`).toMatchObject(signed); // None of those used one up.
     });
 
     it("counts per creator: another one still gets their own first nonce signed", async () => {
@@ -1061,7 +1037,7 @@ describe("authorizeBundlerRequest", () => {
       expect(await sign(db, ana, 3n, null)).toEqual(capped());
     });
 
-    it("signs at most the day's limit of new nonces among everyone, and one already signed again (M4)", async () => {
+    it("signs at most the day's limit of new nonces among everyone, and one already signed again", async () => {
       const db = await testDb();
       const creators = [await creator(db, "Ana"), await creator(db, "Bea"), await creator(db, "Ceci"), await creator(db, "Dani")];
       let claimed = 0;
@@ -1074,7 +1050,7 @@ describe("authorizeBundlerRequest", () => {
       }
       const late = await creator(db, "Eli");
       expect(await sign(db, late, 0n)).toEqual(capped());
-      expect(await sign(db, creators[0]!, 0n)).toMatchObject(signed); // already signed: it can't land twice
+      expect(await sign(db, creators[0]!, 0n)).toMatchObject(signed); // Already signed: it can't land twice.
       // A day later, the day's count starts over.
       await db.update(createFundNonces).set({ createdAt: new Date(Date.now() - 86_400_000 - 60_000) });
       expect(await sign(db, late, 0n)).toMatchObject(signed);
@@ -1089,7 +1065,7 @@ describe("authorizeBundlerRequest", () => {
       expect(await sign(db, ceci, 0n, price, 3)).toMatchObject(signed);
     });
 
-    it("still signs a creator's contribution to their live fund when the agent's address can't be read, but not their createFund (M3)", async () => {
+    it("still signs a creator's contribution to their live fund when the agent's address can't be read, but not their createFund", async () => {
       const db = await testDb();
       const ana = await creator(db, "Ana");
       await addLiveFund(db, { creatorId: ana.person.id, address: FUND, members: [ana.person.id] });
@@ -1129,7 +1105,7 @@ describe("authorizeBundlerRequest", () => {
       expect(await db.$count(createFundNonces)).toBe(0);
     });
 
-    it("takes the one lock every claim shares first in the batch Neon runs, whoever claims (M4)", async () => {
+    it("takes the one lock every claim shares first in the batch Neon runs, whoever claims", async () => {
       // Neon's HTTP driver is faked at the client: what's checked is the batch drizzle builds for it, which PGlite never runs.
       const batches: { sql: string; params: unknown[] }[][] = [];
       const client = Object.assign((sql: string, params: unknown[]) => ({ sql, params }), {
@@ -1140,20 +1116,20 @@ describe("authorizeBundlerRequest", () => {
       });
       const neon = drizzleNeon({ client: client as never, schema }) as unknown as Db;
       for (const userId of ["11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"]) {
-        expect(await claimCreateFundNonce(neon, userId, 0n, DAILY_LIMIT)).toBe(false); // the fake has no rows to answer with
+        expect(await claimCreateFundNonce(neon, userId, 0n, DAILY_LIMIT)).toBe(false); // The fake has no rows to answer with.
       }
       expect(batches).toHaveLength(2);
       const [[lock, insert, read], [otherLock]] = batches as [{ sql: string; params: unknown[] }[], { sql: string; params: unknown[] }[]];
       expect(lock).toEqual({ sql: "select pg_advisory_xact_lock($1)", params: [expect.any(Number)] });
-      expect(otherLock).toEqual(lock); // the same key for another person
+      expect(otherLock).toEqual(lock); // The same key for another person.
       expect(batches[0]).toHaveLength(3);
       expect(insert!.sql).toMatch(/^insert into "create_fund_nonces"/);
       expect(read!.sql).toMatch(/^select .* from "create_fund_nonces"/);
     });
 
     it("lets no more than the day's limit of new nonces through from many people claiming at once", async () => {
-      // As below: PGlite serializes transactions, so this guards the counting under concurrent claims (and that they
-      // don't deadlock on the lock) rather than proving the lock.
+      // PGlite serializes transactions, so this guards the counting under concurrent claims (and that they don't
+      // deadlock on the lock) rather than proving the lock.
       const db = await testDb();
       const claimers = await Promise.all(Array.from({ length: DAILY_LIMIT + 4 }, (_, i) => addUser(db, `Claimer ${i}`)));
       const claims = await Promise.all(claimers.map((person) => claimCreateFundNonce(db, person.id, 0n, DAILY_LIMIT)));

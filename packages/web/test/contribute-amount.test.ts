@@ -6,7 +6,6 @@ import { COUNTRIES, type Speech } from "../src/lib/countries";
 import { NBSP, formatPercent } from "../src/lib/format";
 import { en, es } from "./support/messages";
 
-/** Aportar's amount, as the USDT tab shows it, with these changes. */
 function render(changes: { token?: "usdt" | "wars"; problem?: string; note?: string; speech?: Speech } = {}) {
   return renderToStaticMarkup(
     createElement(ContributeAmount, {

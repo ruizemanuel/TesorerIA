@@ -16,14 +16,12 @@ import { addLiveFund, addUser, testDb } from "./support/db";
 import { ANA, BETO, BLOCK, CARO, FUND, WARS, snapshot, weeks } from "./support/fixtures";
 import { en, es } from "./support/messages";
 
-// The route as the server runs it: the session, the database, the fund's screen and the model stand in.
 const state = vi.hoisted(() => ({
   user: null as CurrentUser | null,
   db: null as unknown,
   enabled: true,
   model: null as unknown,
   screen: null as unknown,
-  /** The language each read of the fund's screen was asked for. */
   screenLocales: [] as string[],
   memberLimit: 30,
   globalLimit: 150,
@@ -79,7 +77,6 @@ const proposes = (input: string) =>
     }),
   });
 
-// A model call that has started and never ends: a step of the answer in flight, that a test can abort.
 const hangsAfter = (text: string) =>
   ({
     stream: new ReadableStream<LanguageModelV4StreamPart>({
@@ -90,7 +87,6 @@ const hangsAfter = (text: string) =>
     }),
   }) as const;
 
-/** The UI message chunks of a streamed answer, which arrives as server-sent events. */
 const chunksOf = (body: string): Array<Record<string, unknown>> =>
   body
     .split("\n")
@@ -115,13 +111,9 @@ const chat = (messages: unknown[], address: string = FUND, init: RequestInit = {
     { params: Promise.resolve({ address }) },
   );
 
-/** The request of a browser whose page is in English: its cookie says so (the chat answers in the request's language). */
 const english: RequestInit = { headers: { "content-type": "application/json", cookie: "lang=en" } };
 
-/**
- * The fund's screen as the page of `m` shows it, without accents in what members wrote. Each member paid every week's
- * fee, the 30.000 the snapshot says each contributed by week 2.
- */
+/** Each member paid every week's fee, the 30.000 the snapshot says each contributed by week 2. */
 function screenIn(m: Messages): FundScreen {
   const fee = 10_000n * WARS;
   const view = buildFundView({
@@ -295,7 +287,6 @@ describe("POST /api/funds/:address/chat", () => {
     const response = await POST(request, { params: Promise.resolve({ address: FUND }) });
     expect(response.status).toBe(413);
 
-    // A whole body over the cap, with no length set by hand, is refused the same way.
     const whole = await chat([user("a".repeat(250_000))]);
     expect(whole.status).toBe(413);
     expect(await db.select().from(chatMessages)).toEqual([]);
@@ -323,7 +314,7 @@ describe("POST /api/funds/:address/chat", () => {
     state.memberLimit = 1;
     const first = await chat([user("Hola")]);
     expect(first.status).toBe(200);
-    await first.text(); // read to its end, so the model's one call is done
+    await first.text(); // Read to its end, so the model's one call is done.
     const mine = await chat([user("Hola")]);
     expect(mine.status).toBe(429);
     expect(await mine.json()).toEqual({ error: es.chat.memberLimit });
@@ -427,7 +418,7 @@ describe("POST /api/funds/:address/chat", () => {
     const history = [user("la primera"), ...Array.from({ length: 13 }, (_, i) => (i % 2 === 0 ? agent(`r${i}`) : user(`p${i}`)))];
     const response = await chat([...history, user("¿Y?")]);
     expect(response.status).toBe(200);
-    await response.text(); // read to its end: the model is called after the response is returned, not before
+    await response.text(); // Read to its end: the model is called after the response is returned, not before.
     expect(JSON.stringify((state.model as MockLanguageModelV4).doStreamCalls[0]!.prompt)).not.toContain("la primera");
   });
 

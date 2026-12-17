@@ -33,7 +33,6 @@ import { en, es } from "./support/messages";
 const FUND = getAddress("0x00000000000000000000000000000000000f00d1");
 const ME = getAddress("0x2F8218c7cF6d822091EDe24Db9c46B0324c21A6F");
 const pesos = (n: number) => BigInt(n) * WARS_UNIT;
-/** The cap on its balance every fund in wARS gets: wARS's, in the agent's table. */
 const BALANCE_CAP = pesos(450_000);
 
 describe("contributeCalls", () => {
@@ -67,7 +66,7 @@ describe("rampUrl", () => {
   it("sends a Mexican fund to Ripio's ramp for Mexico and wMXN", () => {
     expect(rampUrl(ME, wmxn, (100_25n * WARS_UNIT) / 100n)).toBe(`https://ramp.ripio.com/?country=MX&chain=42220&token=WMXN&amount=100.25&address=${ME}`);
     expect(rampUrl(ME, wmxn)).toBe(`https://ramp.ripio.com/?country=MX&chain=42220&token=WMXN&address=${ME}`);
-    expect(rampUrl(ME, wars, 10_000n * WARS_UNIT)).toBe(`https://ramp.ripio.com/?country=AR&chain=42220&token=WARS&amount=10000&address=${ME}`); // today's value
+    expect(rampUrl(ME, wars, 10_000n * WARS_UNIT)).toBe(`https://ramp.ripio.com/?country=AR&chain=42220&token=WARS&amount=10000&address=${ME}`);
   });
 
   it("sends a Brazilian fund to Ripio's ramp for Brazil and wBRL", () => {
@@ -95,7 +94,6 @@ describe("rampUrl", () => {
 
 describe("what Aportar offers", () => {
   it("never offers the whole wARS balance: reimbursements land in the same account", () => {
-    // A member who was just reimbursed $ 45.000 and owes $ 10.000 is offered the $ 10.000.
     expect(defaultWarsAmount({ held: pesos(45_000), owed: pesos(10_000), weeklyFee: pesos(10_000), room: null })).toBe(pesos(10_000));
   });
 
@@ -202,7 +200,6 @@ describe("readPesosAmount", () => {
     expect(readPesosAmount("20,000.50", asked, co)).toEqual({ ok: false, error: "Escríbelo como 20.000 o 20.000,50." });
     expect(readPesosAmount("20.000,50", asked, messagesFor("en", "CO"))).toEqual({ ok: false, error: "Write it like 20,000 or 20,000.50." });
     expect(readPesosAmount("COP 20,000", asked, messagesFor("en", "CO"))).toEqual({ ok: true, amount: pesos(20_000) });
-    // More than the account holds is said with Colombia's money, and the fund's cap with wCOP's.
     expect(readPesosAmount("100.001", asked, co)).toEqual({ ok: false, error: `En tu cuenta tienes $${NBSP}100.000.` });
     expect(readPesosAmount("20.000", { ...asked, room: pesos(10_000) }, co)).toEqual({
       ok: false,
@@ -231,14 +228,14 @@ describe("readPesosAmount", () => {
 });
 
 describe("Aportar in USDT: what covers the week, at the fund's rate", () => {
-  const rate = 1_600n * WARS_UNIT; // what one USDT is worth to the fund (quoteUsdtInWars of 1 USDT)
-  const usdt = (n: number) => BigInt(Math.round(n * 100)) * 10_000n; // n USDT, to the cent
+  const rate = 1_600n * WARS_UNIT;
+  const usdt = (n: number) => BigInt(Math.round(n * 100)) * 10_000n;
   const week = { owed: 0n, weeklyFee: pesos(10_000), room: pesos(400_000) };
 
   it("asks for 0,3 % more than the pesos, rounded up to a USDT cent", () => {
     expect(USDT_MARGIN_BPS).toBe(30n);
-    expect(usdtFor(pesos(10_000), rate)).toBe(usdt(6.27)); // 10.030 / 1.600 = 6,26875
-    expect(usdtFor(pesos(16_000), rate)).toBe(usdt(10.03)); // 16.048 / 1.600 = 10,03 exactly: not a cent more
+    expect(usdtFor(pesos(10_000), rate)).toBe(usdt(6.27)); // 10.030 / 1.600 = 6,26875.
+    expect(usdtFor(pesos(16_000), rate)).toBe(usdt(10.03)); // 16.048 / 1.600 = 10,03 exactly: not a cent more.
     const cases = [
       [pesos(10_000), 1_606_846_000_000_000_000_000n],
       [pesos(7), 1_234_567_890_123_456_789_012n],
@@ -248,40 +245,40 @@ describe("Aportar in USDT: what covers the week, at the fund's rate", () => {
       const withMargin = amount + (amount * USDT_MARGIN_BPS) / 10_000n;
       const worth = usdtWorth(usdtFor(amount, r), r);
       expect(worth).toBeGreaterThanOrEqual(withMargin);
-      expect(worth).toBeLessThanOrEqual(withMargin + usdtWorth(10_000n, r) + 1n); // at most a cent over
+      expect(worth).toBeLessThanOrEqual(withMargin + usdtWorth(10_000n, r) + 1n); // At most a cent over.
     }
   });
 
   it("offers what covers the week, like the pesos' tab, or all you hold when it's less; never over the cap", () => {
     expect(defaultUsdtAmount({ held: usdt(20), rate, ...week })).toBe(usdt(6.27));
     expect(defaultUsdtAmount({ held: usdt(5), rate, ...week })).toBe(usdt(5));
-    expect(defaultUsdtAmount({ held: usdt(20), rate, ...week, owed: pesos(15_000) })).toBe(usdt(9.41)); // 15.045 / 1.600 = 9,403…
+    expect(defaultUsdtAmount({ held: usdt(20), rate, ...week, owed: pesos(15_000) })).toBe(usdt(9.41)); // 15.045 / 1.600 = 9,403125.
     // $ 5.000 left under the cap: the margin can't take it over (20 USDT are $ 32.000; 5.000 of them, 3,125 USDT).
     // What fits is offered to the cent below, 3,12: the field shows what is sent, and a cent is left to spare.
     expect(defaultUsdtAmount({ held: usdt(20), rate, ...week, room: pesos(5_000) })).toBe(3_120_000n);
-    expect(defaultUsdtAmount({ held: usdt(20), rate: null, ...week })).toBe(usdt(20)); // no rate: all of it, as before
+    expect(defaultUsdtAmount({ held: usdt(20), rate: null, ...week })).toBe(usdt(20)); // No rate: all of it.
   });
 
   it("offers, under the cap, an amount the field shows as it is and the cap still takes with a cent to spare", () => {
     const capped = { held: usdt(20), rate, ...week, room: pesos(5_000), cap: BALANCE_CAP };
     const offered = defaultUsdtAmount(capped);
-    expect(offered % 10_000n).toBe(0n); // on the cent grid: "3,12" is what is sent
-    expect(readUsdtAmount(usdtText(offered, es), capped, es)).toEqual({ ok: true, amount: offered }); // and what the field says reads back
-    expect(usdtWorth(offered, rate)).toBeLessThan(pesos(5_000)); // below the room: a rate uptick has a cent to cover
+    expect(offered % 10_000n).toBe(0n);
+    expect(readUsdtAmount(usdtText(offered, es), capped, es)).toEqual({ ok: true, amount: offered });
+    expect(usdtWorth(offered, rate)).toBeLessThan(pesos(5_000)); // Below the room: a rate uptick has a cent to cover.
     // Where the cap doesn't bind it changes nothing: all you hold when it's less than the week, even to a fraction of a cent.
     expect(defaultUsdtAmount({ held: 5_126_000n, rate, ...week })).toBe(5_126_000n);
     expect(defaultUsdtAmount({ held: 5_126_000n, rate, ...week, room: pesos(400_000) })).toBe(5_126_000n);
     // Or the week itself when that is less than what fits.
-    expect(defaultUsdtAmount({ held: usdt(20), rate, ...week, weeklyFee: pesos(1_000), room: pesos(5_000) })).toBe(usdt(0.63)); // 1.003 / 1.600 = 0,6268…
+    expect(defaultUsdtAmount({ held: usdt(20), rate, ...week, weeklyFee: pesos(1_000), room: pesos(5_000) })).toBe(usdt(0.63)); // 1.003 / 1.600 = 0,626875.
   });
 
   it("keeps the last rate when reading it again fails, and takes no rate from a zero", () => {
     const fresh = 1_650n * WARS_UNIT;
-    expect(nextRate(rate, fresh)).toBe(fresh); // a fresh read wins
+    expect(nextRate(rate, fresh)).toBe(fresh);
     expect(nextRate(null, fresh)).toBe(fresh);
-    expect(nextRate(rate, null)).toBe(rate); // the read failed: the last good one stays
-    expect(nextRate(rate, 0n)).toBe(rate); // a zero isn't a price: it's a failed read too
-    expect(nextRate(null, null)).toBeNull(); // none read yet: no rate
+    expect(nextRate(rate, null)).toBe(rate);
+    expect(nextRate(rate, 0n)).toBe(rate);
+    expect(nextRate(null, null)).toBeNull();
     expect(nextRate(null, 0n)).toBeNull();
   });
 
@@ -297,7 +294,7 @@ describe("Aportar in USDT: what covers the week, at the fund's rate", () => {
     const mine = { held: usdt(20), rate, room: pesos(400_000), cap: BALANCE_CAP };
     expect(readUsdtAmount("10", mine, es)).toEqual({ ok: true, amount: usdt(10) });
     expect(readUsdtAmount("6,26", mine, es)).toEqual({ ok: true, amount: usdt(6.26) });
-    expect(readUsdtAmount(usdtText(usdt(6.26), es), mine, es)).toEqual({ ok: true, amount: usdt(6.26) }); // round-trips the field
+    expect(readUsdtAmount(usdtText(usdt(6.26), es), mine, es)).toEqual({ ok: true, amount: usdt(6.26) });
     expect(readUsdtAmount("6.26", mine, es)).toEqual({ ok: false, error: "Escribilo como 6 o 6,25." });
     expect(readUsdtAmount("21", mine, es)).toEqual({ ok: false, error: `En tu cuenta tenés 20${NBSP}USDT.` });
     const cap = formatMoney(BALANCE_CAP, es);
@@ -375,7 +372,7 @@ describe("what Aportar reads and writes in English", () => {
 });
 
 describe("Aportar in a v2 fund", () => {
-  const rate = 1_600n * WARS_UNIT; // what one USDT is worth to the fund (quoteDollar of 1 USDT)
+  const rate = 1_600n * WARS_UNIT;
   const week = { owed: 0n, weeklyFee: pesos(10_000), room: pesos(400_000) };
 
   it("a v2 fund asks what credits the whole fee", () => {
@@ -386,11 +383,9 @@ describe("Aportar in a v2 fund", () => {
     expect([pesos(10_000), pesos(10_000) + 1n]).toContain(credited);
     expect(moneyText(upToCentavo(x), es)).toBe("10.025,07");
     expect(moneyText(upToCentavo(x), en)).toBe("10,025.07");
-    // The pesos tab offers it, within what the account holds and what fits under the cap.
     expect(defaultWarsAmount({ held: pesos(45_000), ...week, feeBps: 25 })).toBe(x);
     expect(defaultWarsAmount({ held: pesos(10_020), ...week, feeBps: 25 })).toBe(pesos(10_020));
     expect(defaultWarsAmount({ held: pesos(45_000), ...week, room: pesos(5_000), feeBps: 25 })).toBe(pesos(5_000));
-    // Without a fee it is the week itself.
     expect(withFee(pesos(10_000), 0)).toBe(pesos(10_000));
     expect(defaultWarsAmount({ held: pesos(45_000), ...week, feeBps: 0 })).toBe(pesos(10_000));
   });
@@ -410,7 +405,7 @@ describe("Aportar in a v2 fund", () => {
       ok: false,
       error: `En tu cuenta tenés ${formatMoney(pesos(45_000), es)}.`,
     });
-    // A version 1 fund sends what its field shows, as it always did.
+    // A version 1 fund sends what its field shows.
     const owed = pesos(9_940) + 123n * 10n ** 15n;
     expect(warsField(null, { ...offer, owed, feeBps: 0 }, 1, BALANCE_CAP, es)).toEqual({
       value: "9.940,12",
@@ -420,7 +415,7 @@ describe("Aportar in a v2 fund", () => {
 
   it("rounds a default the cap or the account limits down, so the field shows what goes and takes it back", () => {
     // Up to the centavo is only for the fee's amount: what fits under the cap, or what the account holds, goes down to it.
-    const room = roomUnderCap(pesos(100_020), BALANCE_CAP, 25); // $ 350.857,142857…
+    const room = roomUnderCap(pesos(100_020), BALANCE_CAP, 25); // $ 350.857,142857…, so down to 350.857,14.
     const capped = { held: pesos(450_000), owed: 0n, weeklyFee: pesos(400_000), room, feeBps: 25 };
     const fits = pesos(350_857) + 14n * 10n ** 16n;
     expect(warsField(null, capped, 2, BALANCE_CAP, es)).toEqual({ value: "350.857,14", reading: { ok: true, amount: fits } });
@@ -469,8 +464,8 @@ describe("Aportar in a v2 fund", () => {
   it("in USDT, the margin covers the conversion and the fee once", () => {
     const offer = { held: 20n * USDT_UNIT, rate, ...week, feeBps: 25 };
     expect(defaultUsdtAmount(offer)).toBe(usdtFor(pesos(10_000), rate, 55n));
-    expect(defaultUsdtAmount(offer)).toBe(6_290_000n); // 10.055 / 1.600 = 6,284…
-    expect(usdtFor(withFee(pesos(10_000), 25), rate, 55n)).toBe(6_310_000n); // the fee twice: not what is asked
+    expect(defaultUsdtAmount(offer)).toBe(6_290_000n); // 10.055 / 1.600 = 6,284375.
+    expect(usdtFor(withFee(pesos(10_000), 25), rate, 55n)).toBe(6_310_000n); // The fee twice: not what is asked.
     expect(usdtToSend({ ...offer, held: 0n })).toBe(6_290_000n);
     expect(usdtToSend({ ...offer, held: 5n * USDT_UNIT })).toBe(1_290_000n);
     // What it says under the field is about the week, net of the fee.
@@ -494,7 +489,6 @@ describe("Aportar in a v2 fund", () => {
       expect(contribute?.to).toBe(FUND);
       expect(decodeFunctionData({ abi: fundV2Abi, data: contribute!.data! })).toEqual({ functionName: fn, args: [10_000_000n] });
     }
-    // A fund with no dollar takes none.
     expect(() => contributeCalls({ fund: FUND, version: 2, token: "usdt", amount: 1n, currency: WBRL, dollar: null })).toThrow();
     expect(() => contributeCalls({ fund: FUND, version: 2, token: "usdt", amount: 1n, currency: WCOP, dollar: null })).toThrow();
   });
@@ -533,7 +527,7 @@ describe("Aportar in a v2 fund", () => {
     expect(withStray.counted + room - (room * 25n) / 10_000n).toBeLessThanOrEqual(withStray.balanceCap);
     // In USDT, their value at the fund's rate: the contract counts pending dollars whole.
     expect(roomUnderCap(withStray.counted, withStray.balanceCap, 0)).toBe(pesos(349_980));
-    // A v1 fund counts its whole balance, as before.
+    // A v1 fund counts its whole balance.
     const v1 = buildFundView({
       snapshot: snapshot(),
       name: "Fútbol de los jueves",

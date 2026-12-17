@@ -85,7 +85,6 @@ describe("yourFunds: the list in Tu cuenta", () => {
   });
 });
 
-/** A row as the panel shows it: the name, then the tag fundTag gives (the panel only wraps the tag in a span). */
 const label = (row: YourFund, m: typeof es) => `${row.name}${fundTag(row, m) ?? ""}`;
 
 describe("the rows of Tus fondos as the panel shows them, in both languages", () => {

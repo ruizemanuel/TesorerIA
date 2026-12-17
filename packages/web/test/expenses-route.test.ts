@@ -13,7 +13,6 @@ import { fakeAgent } from "./support/agent";
 import { addLiveFund, addUser, testDb } from "./support/db";
 import { ANA, BETO, FUND, WARS, snapshot } from "./support/fixtures";
 
-// The route as the server runs it, with the session, the database and the agent's chain standing in.
 const state = vi.hoisted(() => ({ user: null as CurrentUser | null, db: null as unknown, makeContext: null as unknown }));
 vi.mock("../src/lib/current-user", () => ({ currentUser: async () => state.user }));
 vi.mock("../src/lib/db/client", async (importOriginal) => ({
@@ -103,7 +102,7 @@ describe("POST /api/funds/:address/expenses", () => {
     expect((await db.select().from(expenses)).map((kept) => kept.amount)).toEqual([1_000n * 10n ** 18n]);
     const bad = await expense({ clientKey: "k2", kind: "agreed", amount: "1.000", note: "Cancha" });
     expect(bad.status).toBe(400);
-    // The example in Mexico's format and at its scale: its weekly dues (errors.amountFormat).
+    // The example in Mexico's format and at its scale: its weekly dues.
     expect(await bad.json()).toEqual({ error: "No entendimos el monto. Escríbelo como 100 o 100.50." });
   });
 
@@ -120,7 +119,7 @@ describe("POST /api/funds/:address/expenses", () => {
     const bad = await expense({ clientKey: "k2", kind: "agreed", amount: "1,000.50", note: "Quadra" }, { "accept-language": "pt-BR" });
     expect(bad.status).toBe(400);
     const m = messagesFor("pt", "BR");
-    // The example in Brazil's format and at its scale: its weekly dues, R$ 30 (errors.amountFormat, as the route builds it).
+    // The example in Brazil's format and at its scale: its weekly dues, R$ 30.
     const { error } = (await bad.json()) as { error: string };
     expect(error).toBe(`${m.expenses.amountUnreadable} ${m.errors.amountFormat(...amountExamples(COUNTRIES.BR.defaults.weeklyFee, m))}`);
     expect(error).toBe("Não entendemos o valor. Digite como 30 ou 30,50.");
@@ -144,7 +143,7 @@ describe("POST /api/funds/:address/expenses", () => {
     const bad = await expense({ clientKey: "k2", kind: "agreed", amount: "90,000.50", note: "Cancha" }, { "accept-language": "es-CO" });
     expect(bad.status).toBe(400);
     const m = messagesFor("es", "CO");
-    // The example in Colombia's format and at its scale: its weekly dues, $ 20.000 (errors.amountFormat, as the route builds it).
+    // The example in Colombia's format and at its scale: its weekly dues, $ 20.000.
     const { error } = (await bad.json()) as { error: string };
     expect(error).toBe(`${m.expenses.amountUnreadable} ${m.errors.amountFormat(...amountExamples(COUNTRIES.CO.defaults.weeklyFee, m))}`);
     expect(error).toBe("No entendimos el monto. Escríbelo como 20.000 o 20.000,50.");

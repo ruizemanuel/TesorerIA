@@ -11,7 +11,6 @@ const OTHER = getAddress("0x00000000000000000000000000000000000f00d2");
 const FROM = 1_000_000n;
 const HEAD = FROM + 50_000n;
 
-/** A log of `fund` at `block`, in a transaction of its own. */
 const logAt = (block: bigint, fund: Address = FUND): RawLog => ({
   address: fund,
   topics: [pad("0x01", { size: 32 })],
@@ -21,7 +20,6 @@ const logAt = (block: bigint, fund: Address = FUND): RawLog => ({
   logIndex: 0,
 });
 
-/** A node that answers any range of `chain`'s logs, at most RPC_LOG_RANGE blocks at a time, and keeps what it was asked. */
 function nodeOf(chain: RawLog[]) {
   const asked: [bigint, bigint][] = [];
   const node: LogReader = async ({ address, fromBlock, toBlock }) => {

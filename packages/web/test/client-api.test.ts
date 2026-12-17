@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiFor } from "../src/lib/client/api";
 
-/** What each ask sent: its path, method and headers. */
 function recordAsks() {
   const asks: { path: string; method: string; headers: Headers }[] = [];
   vi.stubGlobal("fetch", async (path: string, init: RequestInit = {}) => {
@@ -27,7 +26,6 @@ describe("apiFor: the browser's asks to our routes", () => {
       ["/api/me", "GET", "MX"],
       ["/api/drafts/x/deploy", "DELETE", "MX"],
     ]);
-    // A POST still says it carries JSON.
     expect(asks[0]!.headers.get("content-type")).toBe("application/json");
   });
 

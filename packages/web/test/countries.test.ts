@@ -41,11 +41,11 @@ describe("countries", () => {
     expect(offeredCountries([])).toEqual(["AR", "MX", "BR", "CO"]);
     expect(COUNTRIES.CO.defaults.weeklyCap <= COUNTRIES.CO.currency.limits.reimbursement).toBe(true);
     expect(languagesOf(COUNTRIES.CO)).toEqual(["es", "en"]);
-    expect(requestCountry("CO", offeredCountries([]))).toBe("CO"); // a visitor from Colombia sees Colombia's page
+    expect(requestCountry("CO", offeredCountries([]))).toBe("CO"); // A visitor from Colombia sees Colombia's page.
     expect(requestCountry("co", offeredCountries([]))).toBe("CO");
     offered.colombiaOff = true;
     expect(offeredCountries([])).toEqual(["AR", "MX", "BR"]);
-    expect(requestCountry("CO", offeredCountries([]))).toBe("AR"); // and Argentina's once it's turned off
+    expect(requestCountry("CO", offeredCountries([]))).toBe("AR"); // And Argentina's once it's turned off.
   });
 
   it("offers Argentina, Mexico, Brazil and Colombia, whose currencies the agent's table offers", () => {

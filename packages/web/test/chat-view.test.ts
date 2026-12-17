@@ -231,6 +231,6 @@ describe("expenseOutcome: the same words in the Cargar gasto panel and the card"
     expect(expenseOutcome("reimbursed", en)).toBe("Done: the agent paid you back.");
     expect(expenseOutcome("proposed", en)).toBe("It couldn't go through without a vote: the agent proposed it and now the group votes on it.");
     expect(expenseOutcome("whatever", en)).toBe("The agent is busy: it'll process it in a few minutes.");
-    expect(expenseOutcome("constructor", en)).toBe("The agent is busy: it'll process it in a few minutes."); // not an inherited property
+    expect(expenseOutcome("constructor", en)).toBe("The agent is busy: it'll process it in a few minutes."); // Not an inherited property.
   });
 });

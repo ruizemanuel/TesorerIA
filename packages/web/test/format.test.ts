@@ -29,7 +29,7 @@ const CO_ES: Speech = { locale: "es", country: COUNTRIES.CO };
 const CO_EN: Speech = { locale: "en", country: COUNTRIES.CO };
 const U = 10n ** 18n;
 
-/** No text reads as two different amounts in a country's two languages, so the chat may try both (parseMoneyInChat). */
+/** No text reads as two different amounts in a country's two languages, so the chat may try both. */
 function expectNoAmountReadTwice(own: Speech, english: Speech) {
   for (const text of ["1,000", "1.000", "10,5", "10.5", "1,000.50"]) {
     const inOwn = parseMoney(text, own);
@@ -141,7 +141,7 @@ describe("heldAmounts", () => {
     expect(heldAmounts({ currency: 1_016_100_000_000_000_000_000n, dollar: 0n }, AR_ES)).toEqual([`$${NBSP}1.016,10`]);
     expect(heldAmounts({ currency: 0n, dollar: 5n * USDT_UNIT }, AR_ES)).toEqual([`5${NBSP}USDT`]);
     expect(heldAmounts({ currency: 10_000n * WARS_UNIT, dollar: 5n * USDT_UNIT }, AR_ES)).toEqual([`$${NBSP}10.000`, `5${NBSP}USDT`]);
-    expect(heldAmounts({ currency: 4n * 10n ** 15n, dollar: 4_999n }, AR_ES)).toEqual([]); // under half a cent of each
+    expect(heldAmounts({ currency: 4n * 10n ** 15n, dollar: 4_999n }, AR_ES)).toEqual([]); // Under half a cent of each.
     expect(heldAmounts({ currency: 5n * 10n ** 15n, dollar: 5_000n }, AR_ES)).toEqual([`$${NBSP}0,01`, `0,01${NBSP}USDT`]);
   });
 });
@@ -264,7 +264,6 @@ describe("in Mexico", () => {
 
   it("writes a fund's money as the screen does when the fund is the screen's country, and as another country's when it isn't", () => {
     const units = (16_050_37n * U) / 100n;
-    // The screen's own: formatMoney, in each language.
     expect(moneyFor(COUNTRIES.AR, AR_ES)(units)).toBe(formatMoney(units, AR_ES));
     expect(moneyFor(COUNTRIES.AR, AR_EN)(units)).toBe(formatMoney(units, AR_EN));
     expect(moneyFor(COUNTRIES.MX, MX_ES)(units)).toBe(`$16,050.37`);
@@ -275,12 +274,12 @@ describe("in Mexico", () => {
   });
 
   it("tells the time in the fund's country", () => {
-    const at = new Date("2026-11-19T04:30:00Z"); // 01:30 in Buenos Aires, 22:30 the day before in Mexico City
+    const at = new Date("2026-11-19T04:30:00Z"); // 01:30 in Buenos Aires, 22:30 the day before in Mexico City.
     const now = new Date("2026-11-19T12:00:00Z");
     expect(formatWhen(at, now, AR_ES)).toBe("Hoy, 1:30");
     expect(formatWhen(at, now, MX_ES)).toBe("Ayer, 22:30");
-    // Mexico writes the hour in one digit, in Spanish and in English, as it always did: only Brazil's Portuguese pads it.
-    expect(formatWhen(new Date("2026-11-16T15:00:00Z"), now, MX_ES)).toBe("Lunes, 9:00"); // 9:00 in Mexico City
+    // Mexico writes the hour in one digit, in Spanish and in English: only Brazil's Portuguese pads it.
+    expect(formatWhen(new Date("2026-11-16T15:00:00Z"), now, MX_ES)).toBe("Lunes, 9:00"); // 9:00 in Mexico City.
     expect(formatWhen(new Date("2026-11-16T15:00:00Z"), now, MX_EN)).toBe("Monday, 9:00");
   });
 
@@ -303,7 +302,6 @@ describe("in Brazil", () => {
   });
 
   it("reads Brazilian amounts with Brazil's separators and refuses the ambiguous ones", () => {
-    // The inputs a member in Brazil types: bare, with the thousands dot, with cents, copied from the screen.
     expect(parseMoney("10000", BR_PT)).toBe(10_000n * U);
     expect(parseMoney("10.000", BR_PT)).toBe(10_000n * U);
     expect(parseMoney("R$ 10.000", BR_PT)).toBe(10_000n * U);
@@ -318,7 +316,7 @@ describe("in Brazil", () => {
   it("writes the fee and the days as Brazil does", () => {
     expect(formatPercent(25, BR_PT)).toBe("0,25%");
     const now = new Date("2026-11-19T12:00:00Z");
-    expect(formatWhen(new Date("2026-11-19T01:30:00Z"), now, BR_PT)).toBe("Ontem, 22:30"); // 22:30 of the 18th in Brasília
+    expect(formatWhen(new Date("2026-11-19T01:30:00Z"), now, BR_PT)).toBe("Ontem, 22:30"); // 22:30 of the 18th in Brasília.
     expect(formatWhen(new Date("2026-11-16T15:00:00Z"), now, BR_PT)).toBe("Segunda-feira, 12:00");
     // Brazil's Portuguese writes the hour in two digits; its English, as every English, and Argentina's Spanish don't.
     expect(formatWhen(new Date("2026-11-16T12:00:00Z"), now, BR_PT)).toBe("Segunda-feira, 09:00");
@@ -355,7 +353,7 @@ describe("in Colombia", () => {
 
   it("tells the time and the fee as Colombia does", () => {
     const now = new Date("2026-11-19T12:00:00Z");
-    expect(formatWhen(new Date("2026-11-19T04:30:00Z"), now, CO_ES)).toBe("Ayer, 23:30"); // UTC−5
+    expect(formatWhen(new Date("2026-11-19T04:30:00Z"), now, CO_ES)).toBe("Ayer, 23:30"); // UTC−5.
     expect(formatWhen(new Date("2026-11-16T15:00:00Z"), now, CO_ES)).toBe("Lunes, 10:00");
     expect(formatWhen(new Date("2026-11-16T15:00:00Z"), now, CO_EN)).toBe("Monday, 10:00");
     expect(formatDay(new Date("2026-10-12T15:00:00Z"), CO_ES)).toBe("12/10");

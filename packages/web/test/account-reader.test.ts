@@ -7,10 +7,6 @@ import { COUNTRIES } from "../src/lib/countries";
 const ACCOUNT = getAddress("0x2F8218c7cF6d822091EDe24Db9c46B0324c21A6F");
 const WMXN = COUNTRIES.MX.currency.token;
 
-/**
- * A node with `wars` and `usdt` in the account, at block `head`. A read takes the balances when it starts; with
- * `hold()`, it waits to answer until `release()`, like one in flight while a pass lands. `fail` makes reads throw.
- */
 function node(start: { wars: bigint; usdt: bigint; head: bigint }) {
   const state = { ...start, fail: false };
   let holding = false;
@@ -43,7 +39,6 @@ function reads(client: BalanceClient) {
   return { seen, reader: accountReader(client, ACCOUNT, { currency: WARS, dollar: USDT }, (read) => seen.push(read)) };
 }
 
-/** A wait the test opens when it wants: a `sleep` for accountReader.changed that returns once `open()` is called. */
 function gate() {
   let open!: () => void;
   const opened = new Promise<void>((resolve) => {
@@ -88,8 +83,8 @@ describe("accountReader: what a member's own account holds", () => {
     const { state, client, hold, release } = node({ wars: 5_000n, usdt: 0n, head: 10n });
     const { seen, reader } = reads(client);
     hold();
-    const inFlight = reader.look(); // takes 5.000, and answers late
-    state.wars = 3_000n; // the pass lands in block 11, which the node has
+    const inFlight = reader.look(); // Takes 5.000, and answers late.
+    state.wars = 3_000n; // The pass lands in block 11, which the node has.
     state.head = 11n;
     const after = reader.changed(11n);
     release();
@@ -103,10 +98,10 @@ describe("accountReader: what a member's own account holds", () => {
     const sleeps: number[] = [];
     const sleep = async (ms: number) => {
       sleeps.push(ms);
-      if (sleeps.length === 2) Object.assign(state, { head: 12n, wars: 3_000n }); // the node catches up
+      if (sleeps.length === 2) Object.assign(state, { head: 12n, wars: 3_000n });
     };
     const after = reader.changed(12n, sleep);
-    await reader.look(); // while it waits: no read
+    await reader.look();
     await after;
     expect(sleeps).toEqual([1_000, 1_000]);
     expect(seen).toEqual([{ currency: 3_000n, dollar: 0n }]);
@@ -119,10 +114,10 @@ describe("accountReader: what a member's own account holds", () => {
     const newerWait = gate();
     const older = reader.changed(12n, olderWait.sleep);
     const newer = reader.changed(13n, newerWait.sleep);
-    Object.assign(state, { head: 12n, wars: 3_000n }); // the node reaches the older change's block, not the newer's
+    Object.assign(state, { head: 12n, wars: 3_000n }); // The node reaches the older change's block, not the newer's.
     olderWait.open();
     await older;
-    await reader.look(); // the newer change is still awaited: no routine look, so nothing is read
+    await reader.look();
     expect(seen).toEqual([]);
     Object.assign(state, { head: 13n, wars: 2_000n });
     newerWait.open();
@@ -134,7 +129,7 @@ describe("accountReader: what a member's own account holds", () => {
     const { client } = node({ wars: 5_000n, usdt: 0n, head: 10n });
     const { seen, reader } = reads(client);
     await reader.changed(undefined);
-    await reader.changed(500n); // more than MAX_BLOCKS_AHEAD past the node
+    await reader.changed(500n); // More than MAX_BLOCKS_AHEAD past the node.
     expect(seen).toEqual([
       { currency: 5_000n, dollar: 0n },
       { currency: 5_000n, dollar: 0n },
@@ -145,7 +140,7 @@ describe("accountReader: what a member's own account holds", () => {
     const { state, client } = node({ wars: 5_000n, usdt: 0n, head: 10n });
     const { seen, reader } = reads(client);
     await reader.changed(10n);
-    state.wars = 7_000n; // a reimbursement arrives later
+    state.wars = 7_000n;
     await reader.look();
     expect(seen).toEqual([
       { currency: 5_000n, dollar: 0n },

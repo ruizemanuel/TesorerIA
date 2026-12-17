@@ -43,9 +43,7 @@ import { addLiveFund, addUser, randomAccount, recordTransactions, testDb } from 
 import { AGENT, FUND as NEW_FUND, WARS } from "./support/fixtures";
 import { en, es } from "./support/messages";
 
-// The server's settings as it reads them from its variables, through the real parser, and the agent's table with
-// Mexico, Brazil or Colombia turned off while server says so: a draft frozen while its country was on is created all
-// the same once it's off.
+// A draft frozen while its country was on is created all the same once it's off.
 const server = vi.hoisted(() => ({ mexicoOff: false, brazilOff: false, colombiaOff: false }));
 vi.mock("@tesoreria/agent", async (importOriginal) =>
   (await import("./support/offered")).withOfferedSwitch(await importOriginal(), () => ({
@@ -70,7 +68,6 @@ const OP: Hash = pad("0x0b", { size: 32 });
 const RESEND: Hash = pad("0x0c", { size: 32 });
 const DRAFT = { name: "Fútbol de los jueves", agreedExpense: "la cancha", weeklyFee: 10_000n * WARS, weeklyCap: 60_000n * WARS };
 
-/** A draft of `size` people, the first its creator, made from `draft` in the country of `m` (Argentina's, unless it says). */
 async function group(db: Db, size = 3, { m = es, draft = DRAFT }: { m?: Messages; draft?: DraftSettings } = {}) {
   const people = [];
   for (const name of ["Ana", "Beto", "Caro", "Dani"].slice(0, size)) people.push(await addUser(db, name));
@@ -80,10 +77,6 @@ async function group(db: Db, size = 3, { m = es, draft = DRAFT }: { m?: Messages
   return { people, fundId: created.id, inviteCode: created.inviteCode };
 }
 
-/**
- * A receipt with these FundCreated logs (version 2's, with the currency indexed and the dollar in the data, if `version`
- * is 2: wARS and USDT unless `created` says), a chain where every fund has `settings`, and the EntryPoint's nonce for anyone.
- */
 function fakeClient(
   logs: { address: Address; fund: Address; creator: Address }[],
   settings: unknown[],
@@ -114,10 +107,7 @@ function fakeClient(
   };
 }
 
-/**
- * What a fund made from DRAFT for `members` with 2 votes returns, in confirmDeploy's multicall order, with one thing
- * changed. A version 2 fund has four more: its currency, dollar, pool and fee.
- */
+/** In confirmDeploy's multicall order. A version 2 fund has four more: its currency, dollar, pool and fee. */
 function settingsFor(members: Address[], change: Partial<Record<string, unknown>> = {}, version: FundVersion = 1) {
   const s = {
     members,
@@ -145,7 +135,7 @@ describe("drafts and invitations", () => {
     expect(draft).toMatchObject({ name: "Fútbol de los jueves", status: "draft", creatorName: "Ana", weeklyFee: 10_000n * WARS });
     expect(draft?.members.map((m) => m.name)).toEqual(["Ana", "Beto", "Caro"]);
     expect(inviteCode).toMatch(/^[A-Za-z0-9_-]{12}$/);
-    expect(await joinFund(db, people[1]!.id, inviteCode, es)).toMatchObject({ ok: true }); // joining twice is fine
+    expect(await joinFund(db, people[1]!.id, inviteCode, es)).toMatchObject({ ok: true }); // Joining twice is fine.
     expect(await draftByInvite(db, inviteCode).then((d) => d?.members.length)).toBe(3);
     expect(await joinFund(db, people[1]!.id, "nope", es)).toMatchObject({ ok: false, status: 404 });
   });
@@ -325,7 +315,6 @@ describe("a fund's country", () => {
     expect(await pathCountryOf(db, `/f/${fund.toLowerCase()}/movimientos?p=aportar#arriba`)).toBe("BR");
     expect(await pathCountryOf(db, `/f/borrador/${draft.id}`)).toBe("BR");
     expect(await pathCountryOf(db, `/f/borrador/${draft.id}?x=1`)).toBe("BR");
-    // An address no fund has, one that isn't an address, a draft that doesn't exist, and pages of no fund.
     const nowhere = [
       ...["/", "/crear", `/invitacion/${draft.inviteCode}`],
       ...[`/f/${randomAccount()}`, "/f/nope", "/f/", "/f/borrador", `/f/borrador/${crypto.randomUUID()}`, "/f/borrador/nope"],
@@ -361,7 +350,7 @@ describe("deployCall", () => {
     // Nobody joins while it's being created: the chain would get a different list.
     const late = await addUser(db, "Dani");
     expect(await joinFund(db, late.id, inviteCode, es)).toMatchObject({ ok: false, status: 409 });
-    expect(await joinFund(db, people[1]!.id, inviteCode, es)).toMatchObject({ ok: true }); // someone already in still gets in
+    expect(await joinFund(db, people[1]!.id, inviteCode, es)).toMatchObject({ ok: true }); // Someone already in still gets in.
   });
 
   it("refuses anyone but the creator, fewer than 3 people, and votes outside 2 to members − 1", async () => {
@@ -371,7 +360,7 @@ describe("deployCall", () => {
     for (const votes of [1, 3, 2.5]) {
       expect(await deployCall(db, { fundId: three.fundId, userId: three.people[0]!.id, votesRequired: votes, agent: AGENT, m: es })).toMatchObject({ ok: false, status: 400 });
     }
-    expect((await draftById(db, three.fundId))?.status).toBe("draft"); // a refused call freezes nothing
+    expect((await draftById(db, three.fundId))?.status).toBe("draft"); // A refused call freezes nothing.
     const two = await group(db, 2);
     expect(await deployCall(db, { fundId: two.fundId, userId: two.people[0]!.id, votesRequired: 2, agent: AGENT, m: es })).toMatchObject({ ok: false, status: 409 });
   });
@@ -395,7 +384,7 @@ describe("deployCall", () => {
     const first = await call(2);
     expect(await call(3)).toEqual({ ok: false, status: 409, error: "Ya empezaste a crear el fondo con 2 votos necesarios: elegí 2 para seguir." });
     expect((await draftById(db, fundId))?.votesRequired).toBe(2);
-    expect(await call(2)).toEqual(first); // the same call, as the creator coming back to a closed tab gets
+    expect(await call(2)).toEqual(first); // The same call, as the creator coming back to a closed tab gets.
   });
 });
 
@@ -435,7 +424,7 @@ describe("the fund's version: v1 `Fund` or v2 `FundV2`, taken when the draft is 
     });
     expect(await versionOf(db, fundId)).toBe(2);
 
-    // A draft made when new funds were v1 and still open: frozen now, it takes the version new funds have.
+    // A draft made when new funds were v1 and still open takes the version new funds have when it's frozen.
     const old = await group(db);
     await db.update(funds).set({ version: 1 }).where(eq(funds.id, old.fundId));
     const frozen = await deployCall(db, { fundId: old.fundId, userId: old.people[0]!.id, votesRequired: 2, agent: AGENT, m: es });
@@ -470,7 +459,7 @@ describe("the fund's version: v1 `Fund` or v2 `FundV2`, taken when the draft is 
     const { people, fundId } = await group(db);
     const first = await deploy(db, fundId, people[0]!.id, 1);
     if (!first.ok) throw new Error(first.error);
-    // The same call again (a resend, or the creator coming back to a closed tab), now that new funds are v2.
+    // The same call again (a resend, or the creator coming back to a closed tab), when new funds are v2.
     const again = await deploy(db, fundId, people[0]!.id, 2);
     expect(again).toEqual(first);
     expect(again).toMatchObject({ ok: true, call: { to: FUND_FACTORY } });
@@ -483,7 +472,7 @@ describe("the fund's version: v1 `Fund` or v2 `FundV2`, taken when the draft is 
     const { people, fundId } = await group(db);
     const first = await deploy(db, fundId, people[0]!.id, 2);
     if (!first.ok) throw new Error(first.error);
-    expect(await deploy(db, fundId, people[0]!.id)).toEqual(first); // the version of new funds is NEW_FUND_VERSION, 2
+    expect(await deploy(db, fundId, people[0]!.id)).toEqual(first); // The version of new funds is NEW_FUND_VERSION, 2.
     expect(await deploy(db, fundId, people[0]!.id, 1)).toEqual(first);
     expect(await versionOf(db, fundId)).toBe(2);
   });
@@ -491,7 +480,7 @@ describe("the fund's version: v1 `Fund` or v2 `FundV2`, taken when the draft is 
   it("an old draft still open takes the new version when it's frozen", async () => {
     const db = await testDb();
     const { people, fundId } = await group(db);
-    await db.update(funds).set({ version: 1 }).where(eq(funds.id, fundId)); // made when new funds were v1
+    await db.update(funds).set({ version: 1 }).where(eq(funds.id, fundId));
     const result = await deploy(db, fundId, people[0]!.id, 2);
     expect(result).toMatchObject({ ok: true, call: { to: FUND_FACTORY_V2 } });
     expect(await versionOf(db, fundId)).toBe(2);
@@ -522,13 +511,13 @@ describe("the fund's version: v1 `Fund` or v2 `FundV2`, taken when the draft is 
   it("refuses to freeze as v2 a draft whose weekly cap is above the fund's cap, which FundV2 would revert", async () => {
     const db = await testDb();
     const { people, fundId } = await group(db);
-    await db.update(funds).set({ weeklyCap: 450_000n * WARS + 1n }).where(eq(funds.id, fundId)); // an old draft: createDraft refuses it now
+    await db.update(funds).set({ weeklyCap: 450_000n * WARS + 1n }).where(eq(funds.id, fundId)); // An old draft: createDraft refuses it.
     expect(await deploy(db, fundId, people[0]!.id, 2)).toEqual({
       ok: false,
       status: 400,
       error: es.checks.capAboveFundCap(formatMoney(450_000n * WARS, es)),
     });
-    expect((await draftById(db, fundId))?.status).toBe("draft"); // nothing was frozen
+    expect((await draftById(db, fundId))?.status).toBe("draft"); // Nothing was frozen.
     // v1 never had that rule: such a draft still creates its v1 fund, and a v1 one already frozen is sent again as it was.
     expect(await deploy(db, fundId, people[0]!.id, 1)).toMatchObject({ ok: true, call: { to: FUND_FACTORY } });
     expect(await deploy(db, fundId, people[0]!.id, 2)).toMatchObject({ ok: true, call: { to: FUND_FACTORY } });
@@ -545,7 +534,7 @@ describe("the fund's version: v1 `Fund` or v2 `FundV2`, taken when the draft is 
       return created.id;
     };
     const [futbol, asado] = [await draft("Fútbol"), await draft("Asado")];
-    await draft("Pádel"); // never frozen: it has no call
+    await draft("Pádel"); // Never frozen: it has no call.
     const calls = [];
     for (const [fundId, version] of [[futbol, 1], [asado, 2]] as const) {
       const frozen = await deploy(db, fundId, ana.id, version);
@@ -646,7 +635,7 @@ describe("the fund's version: v1 `Fund` or v2 `FundV2`, taken when the draft is 
     expect(first).toMatchObject({ ok: true, call: { to: FUND_FACTORY_V2 } });
 
     // Sent with nonce 5 a long time ago, and the chain still has that nonce: the same call again, still v2, though
-    // this call asks for v1 (the version a draft frozen now would take).
+    // this call asks for v1 (the version a draft frozen at this point would take).
     await recordOperation(db, ana, { userOpHash: OP, kind: "create-fund", draftId: fundId, nonce: 5n });
     await db.update(operations).set({ createdAt: new Date(Date.now() - PENDING_FOR_MS - 60_000) });
     const unspent = fakeClient([], []);
@@ -665,14 +654,12 @@ describe("a fund in its country's currency (the draft is the deal)", () => {
   const WMXN = COUNTRIES.MX.currency.token;
   /** One unit of any wFIAT: they all have 18 decimals. */
   const U = WARS;
-  /** The football's draft in Mexico, with its defaults: $100 a week and a $600 cap. */
   const MX_DRAFT = { ...DRAFT, weeklyFee: 100n * U, weeklyCap: 600n * U };
   const fundRow = async (db: Db, fundId: string) => (await db.select().from(funds).where(eq(funds.id, fundId)))[0]!;
   const v2Params = (data: Hex) => {
     const decoded = decodeFunctionData({ abi: fundFactoryV2Abi, data });
     return decoded.functionName === "createFund" ? decoded.args[0] : undefined;
   };
-  /** What the chain's fund made from MX_DRAFT for `members` returns, with one thing changed. */
   const mexicanSettings = (members: Address[], change: Partial<Record<string, unknown>> = {}) =>
     settingsFor(members, { weeklyCap: 600n * U, balanceCap: 5_000n * U, currency: WMXN, dollar: zeroAddress, pool: zeroAddress, ...change }, 2);
 
@@ -750,9 +737,7 @@ describe("a fund in its country's currency (the draft is the deal)", () => {
   describe("a Brazilian one", () => {
     const BR = messagesFor("pt", "BR");
     const WBRL = getAddress("0xD76f5Faf6888e24D9F04Bf92a0c8B921FE4390e0");
-    /** The football's draft in Brazil, with its defaults: R$ 30 a week and a R$ 180 cap. */
     const BR_DRAFT = { ...DRAFT, weeklyFee: 30n * U, weeklyCap: 180n * U };
-    /** What the chain's fund made from BR_DRAFT for `members` returns, with one thing changed. */
     const brazilianSettings = (members: Address[], change: Partial<Record<string, unknown>> = {}) =>
       settingsFor(members, { weeklyCap: 180n * U, balanceCap: 1_500n * U, currency: WBRL, dollar: zeroAddress, pool: zeroAddress, ...change }, 2);
 
@@ -827,14 +812,11 @@ describe("a fund in its country's currency (the draft is the deal)", () => {
     });
   });
 
-  // A draft doesn't ask whether its country is offered, only the route that creates it does: these work with Colombia on
-  // or off, and the last one turns it off to prove it.
+  // A draft doesn't ask whether its country is offered, only the route that creates it does.
   describe("a Colombian one", () => {
     const CO = messagesFor("es", "CO");
     const WCOP = getAddress("0x8a1D45e102e886510e891d2Ec656a708991e2D76");
-    /** The football's draft in Colombia, with its defaults: $ 20.000 a week and a $ 120.000 cap. */
     const CO_DRAFT = { ...DRAFT, weeklyFee: 20_000n * U, weeklyCap: 120_000n * U };
-    /** What the chain's fund made from CO_DRAFT for `members` returns, with one thing changed. */
     const colombianSettings = (members: Address[], change: Partial<Record<string, unknown>> = {}) =>
       settingsFor(members, { weeklyCap: 120_000n * U, balanceCap: 900_000n * U, currency: WCOP, dollar: zeroAddress, pool: zeroAddress, ...change }, 2);
 
@@ -908,7 +890,7 @@ describe("a fund in its country's currency (the draft is the deal)", () => {
     });
   });
 
-  it("still creates the football's kind of draft exactly as before", async () => {
+  it("creates the football's kind of draft in wARS, with its dollar and pool", async () => {
     const db = await testDb();
     const { people, fundId } = await group(db);
     expect(await fundRow(db, fundId)).toMatchObject({ currency: WARS_TOKEN, balanceCap: 450_000n * WARS, version: 2 });
@@ -955,12 +937,12 @@ describe("cancelDeploy", () => {
   });
 });
 
-// These drafts are frozen as v1 and confirmed on FundFactory, the funds already live; a v2 one is confirmed in the fund's version tests above.
+// These drafts are frozen as v1 and confirmed on FundFactory, the funds already live.
 describe("confirmDeploy", () => {
   it("goes live only with the factory's fund for this creator, with the draft's exact settings", async () => {
     const db = await testDb();
     const { people, fundId } = await group(db);
-    const other = await group(db); // another group's draft, there before any confirmation: it must stay untouched
+    const other = await group(db); // Another group's draft, there before any confirmation: it must stay untouched.
     const creator = getAddress(people[0]!.account);
     const members = people.map((p) => getAddress(p.account));
     await deployCall(db, { fundId, userId: people[0]!.id, votesRequired: 2, agent: AGENT, version: 1, m: es });
@@ -1014,22 +996,17 @@ describe("confirmDeploy", () => {
 
 describe("deployStep", () => {
   async function deploying(db: Db) {
-    const { people, fundId } = await group(db, 4); // four, so 2 and 3 votes are both valid
+    const { people, fundId } = await group(db, 4); // Four, so 2 and 3 votes are both valid.
     const ana = people[0]!.id;
     const members = people.map((p) => getAddress(p.account));
-    /** The chain's log search for UserOperationEvents: by default, it finds nothing. */
     const findOperation = vi.fn<UserOperationFinder>(async () => null);
-    // A v1 draft, to FundFactory: the version-2 flow is in the tests of the fund's version above.
     const step = (client: ReturnType<typeof fakeClient>, votesRequired = 2, createFundDailyLimit = 10) =>
       deployStep(db, { fundId, userId: ana, votesRequired, agent: AGENT, client: client as never, findOperation, createFundDailyLimit, factory: FUND_FACTORY, version: 1, m: es });
-    /** Ana's createFund for the draft went out with nonce 5, and its receipt says `success` (none yet if undefined). */
     const sent = async (success?: boolean) => {
       await recordOperation(db, ana, { userOpHash: OP, kind: "create-fund", draftId: fundId, nonce: 5n });
       if (success !== undefined) await finishOperation(db, ana, { userOpHash: OP, transactionHash: TX, success });
     };
-    /** What's recorded so far went out longer ago than PENDING_FOR_MS. */
     const longAgo = () => db.update(operations).set({ createdAt: new Date(Date.now() - PENDING_FOR_MS - 60_000) });
-    /** A chain where the EntryPoint's nonce for Ana's account is `nonce`. */
     const chainAt = (nonce: bigint) => {
       const client = fakeClient([], []);
       client.readContract.mockResolvedValue(nonce);
@@ -1038,7 +1015,6 @@ describe("deployStep", () => {
     return { ana, fundId, members, creator: members[0]!, step, sent, longAgo, chainAt, findOperation };
   }
 
-  /** The votes a createFund call asks for. */
   function votesIn(result: unknown): number | undefined {
     const { call } = result as { call?: { data: Hex } };
     if (call === undefined) return undefined;
@@ -1065,7 +1041,7 @@ describe("deployStep", () => {
     expect(await step(client)).toEqual({ ok: true, address: NEW_FUND });
     expect(client.getTransactionReceipt).toHaveBeenCalledWith({ hash: TX });
     expect(await draftById(db, fundId)).toMatchObject({ status: "live", address: NEW_FUND });
-    expect(await step(fakeClient([], []))).toEqual({ ok: true, address: NEW_FUND }); // and from then on, it's live
+    expect(await step(fakeClient([], []))).toEqual({ ok: true, address: NEW_FUND }); // And from then on, it's live.
   });
 
   it("sends the browser to the bundler for an operation that has no receipt yet", async () => {
@@ -1122,7 +1098,7 @@ describe("deployStep", () => {
     const { ana, fundId, creator, step, sent, longAgo, chainAt } = await deploying(db);
     await step(fakeClient([], []));
     await sent();
-    await longAgo(); // and the bundler's window for its receipt is long gone
+    await longAgo(); // And the bundler's window for its receipt is long gone.
     const chain = chainAt(6n);
     expect(await step(chain, 3)).toEqual({ ok: true, pending: OP });
     expect(chain.readContract).toHaveBeenCalledWith(expect.objectContaining({ functionName: "getNonce", args: [creator, 0n] }));
@@ -1135,11 +1111,11 @@ describe("deployStep", () => {
     const { fundId, members, creator, step, sent, longAgo, findOperation } = await deploying(db);
     await step(fakeClient([], []));
     await sent();
-    await longAgo(); // the bundler only looks about 2,000 blocks back: it would answer "not found" forever
+    await longAgo(); // The bundler only looks about 2,000 blocks back: it would answer "not found" forever.
     const [row] = await db.select().from(operations);
     findOperation.mockResolvedValueOnce({ userOpHash: OP, transactionHash: TX, success: true });
     const chain = fakeClient([{ address: FUND_FACTORY, fund: NEW_FUND, creator }], settingsFor(members));
-    chain.readContract.mockResolvedValue(6n); // its nonce is spent
+    chain.readContract.mockResolvedValue(6n); // Its nonce is spent.
 
     expect(await step(chain)).toEqual({ ok: true, address: NEW_FUND });
     expect(findOperation).toHaveBeenCalledWith({ userOpHashes: [OP], since: row!.createdAt });
@@ -1172,7 +1148,7 @@ describe("deployStep", () => {
     await step(fakeClient([], []));
     await sent();
     await longAgo();
-    await step(chainAt(5n)); // released
+    await step(chainAt(5n)); // Released.
     await recordOperation(db, ana, { userOpHash: RESEND, kind: "create-fund", draftId: fundId, nonce: 5n });
     await longAgo();
     findOperation.mockResolvedValueOnce({ userOpHash: OP, transactionHash: TX, success: true });
@@ -1204,7 +1180,7 @@ describe("deployStep", () => {
     const first = await step(fakeClient([], []), 2);
     await sent();
     await longAgo();
-    expect(await step(chainAt(5n), 3)).toEqual({ ...first, nonce: 5n }); // the votes it was frozen with, not the ones asked now
+    expect(await step(chainAt(5n), 3)).toEqual({ ...first, nonce: 5n }); // The votes it was frozen with, not the ones asked.
   });
 
   it("checks the chain every time: a nonce that moved since the last check stops the release", async () => {
@@ -1238,7 +1214,7 @@ describe("deployStep", () => {
     await step(fakeClient([], []));
     await sent();
     await longAgo();
-    await step(chainAt(5n)); // released
+    await step(chainAt(5n)); // Released.
     await recordOperation(db, ana, { userOpHash: RESEND, kind: "create-fund", draftId: fundId, nonce: 5n });
     await finishOperation(db, ana, { userOpHash: RESEND, transactionHash: TX, success: false });
     const fresh = await step(fakeClient([], []), 3);
@@ -1250,7 +1226,7 @@ describe("deployStep", () => {
     const db = await testDb();
     const { ana, fundId, step } = await deploying(db);
     await step(fakeClient([], []));
-    await recordOperation(db, ana, { userOpHash: OP, kind: "create-fund", draftId: fundId }); // no receipt, no nonce
+    await recordOperation(db, ana, { userOpHash: OP, kind: "create-fund", draftId: fundId }); // No receipt, no nonce.
     await db.update(operations).set({ createdAt: new Date(Date.now() - 60_000) });
     await recordOperation(db, ana, { userOpHash: RESEND, kind: "create-fund", draftId: fundId, nonce: 5n });
     await finishOperation(db, ana, { userOpHash: RESEND, transactionHash: TX, success: false });
@@ -1259,11 +1235,11 @@ describe("deployStep", () => {
     expect(await draftById(db, fundId)).toMatchObject({ status: "deploying", votesRequired: 2 });
   });
 
-  describe("the paymaster's createFund caps, checked before anything is frozen (M5)", () => {
+  describe("the paymaster's createFund caps, checked before anything is frozen", () => {
     it("says the creator used up their 3 tries on the nonce the chain has now, and leaves the draft open", async () => {
       const db = await testDb();
       const { ana, fundId, creator, step, chainAt } = await deploying(db);
-      await step(chainAt(0n)); // an earlier click froze it, and its page closed before sending anything
+      await step(chainAt(0n)); // An earlier click froze it, and its page closed before sending anything.
       expect(await draftById(db, fundId)).toMatchObject({ status: "deploying" });
       for (const nonce of [0n, 1n, 2n]) await claimCreateFundNonce(db, ana, nonce, 10);
       const chain = chainAt(3n);
@@ -1286,7 +1262,7 @@ describe("deployStep", () => {
         error: "Hoy ya se crearon muchos fondos en TesorerIA. Probá de nuevo mañana.",
       });
       expect(await draftById(db, fundId)).toMatchObject({ status: "draft" });
-      expect(await step(chainAt(0n), 2, 3)).toMatchObject({ ok: true, call: { to: FUND_FACTORY } }); // a higher limit, at once
+      expect(await step(chainAt(0n), 2, 3)).toMatchObject({ ok: true, call: { to: FUND_FACTORY } }); // A higher limit, at once.
     });
 
     it("still builds the call on a nonce the paymaster already signed for the creator: it can't land twice", async () => {

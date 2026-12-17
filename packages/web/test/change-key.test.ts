@@ -3,7 +3,6 @@ import { UserOperationExecutionError, UserOperationSignatureError } from "viem/a
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Api } from "../src/lib/client/api";
 
-// The wallet package is covered by its own tests: here only what changeKey decides around it.
 type Sent = { account: unknown; publicKey: Hex; onSent(userOpHash: Hash): Promise<void> };
 const wallet = vi.hoisted(() => ({
   createMemberAccount: vi.fn(async (_parameters: { address?: Address }) => ({ address: "0xaccount" })),
@@ -26,11 +25,9 @@ const created = vi.hoisted(() => ({
   createPasskey: vi.fn(async (_api: unknown, _name: string) => ({ credentialId: "fresh", attestationObject: "0xa1", userHandle: "0xb2", clientDataJSON: "{}" })),
   freshChallenge: vi.fn(async () => ({ challenge: "0xc0ffee" as Hex, rpId: "tesoreria.finance" })),
 }));
-// Only the passkeys it makes and the challenge are replaced.
 vi.mock("../src/lib/client/passkey", async (importOriginal) => ({ ...(await importOriginal<typeof import("../src/lib/client/passkey")>()), ...created }));
 
 const api = vi.hoisted(() => ({ post: vi.fn(async (_path: string, _body?: unknown): Promise<unknown> => ({ ok: true })), get: vi.fn() }));
-// What the library asks our routes: passed to it as the page would (useApi).
 const API = api as unknown as Api;
 
 import { changeKey, confirmOnLoad } from "../src/lib/client/key-change";
@@ -46,19 +43,16 @@ const OP: Hash = pad("0x01", { size: 32 });
 const TX: Hash = pad("0x02", { size: 32 });
 const RECEIPT = { userOpHash: OP, transactionHash: TX, blockNumber: 79_925_582n, success: true, reason: undefined };
 
-/** A member of the old site as /api/me describes them, with the key change in the state given. */
 function member(keyChange: Partial<Me["keyChange"]> = {}): Me {
   return { name: "Ema", account: ACCOUNT, credential: OLD, keyChange: { due: true, pending: null, ready: false, onItsWay: false, ...keyChange } };
 }
 
-/** What each of our routes answers; a route set to an error answers with it. */
 const routes: Record<string, unknown> = {};
 function answers(overrides: Record<string, unknown> = {}) {
   for (const key of Object.keys(routes)) delete routes[key];
   Object.assign(routes, { "/api/auth/key": { publicKey: "0xnewkey" }, "/api/auth/key/confirm": { result: "changed" } }, overrides);
 }
 const posted = () => api.post.mock.calls.map(([path]) => path);
-/** The steps `changeKey` reported. */
 function run(me: Me) {
   const steps: string[] = [];
   return { steps, result: changeKey(API, me, (step) => steps.push(step)) };
@@ -126,8 +120,8 @@ describe("changeKey", () => {
 
     await expect(result).resolves.toBe("changed");
     expect(steps).toEqual(["prove", "create", "sign", "confirm"]);
-    expect(posted()).not.toContain("/api/auth/key/prove"); // nothing was signed to prove
-    expect(wallet.sendKeyChange).toHaveBeenCalledWith(expect.objectContaining({ publicKey: "0xnewkey" })); // the new one's, not the pending one's
+    expect(posted()).not.toContain("/api/auth/key/prove");
+    expect(wallet.sendKeyChange).toHaveBeenCalledWith(expect.objectContaining({ publicKey: "0xnewkey" })); // The new one's, not the pending one's.
   });
 
   it("stops at a prove that fails for any other reason", async () => {
@@ -189,7 +183,7 @@ describe("changeKey", () => {
     });
 
     it("tells the person to try again later on a 503: the chain couldn't be read", async () => {
-      answers({ "/api/auth/key": new RefusedError({ key: "failed" }, 503) }); // however the answer was worded, or if it had no words
+      answers({ "/api/auth/key": new RefusedError({ key: "failed" }, 503) }); // However the answer was worded, or if it had no words.
       const { steps, result } = run(member());
 
       const error = await result.catch((caught) => caught);
@@ -217,7 +211,7 @@ describe("changeKey", () => {
 
       await expect(result).resolves.toBe("waiting");
       expect(steps).toEqual(["sign", "confirm"]);
-      expect(api.post).toHaveBeenCalledWith("/api/operations", { kind: "key-change", userOpHash: OP }); // recorded as it went out
+      expect(api.post).toHaveBeenCalledWith("/api/operations", { kind: "key-change", userOpHash: OP });
     });
 
     it("confirms from the chain when the receipt wait is refused because another tab confirmed meanwhile", async () => {

@@ -12,7 +12,6 @@ import { en, es } from "./support/messages";
 
 const FUND = getAddress("0x9A74F670F3c59Ae4B8450fdD477b0461b89D2dfD");
 
-/** The real group's fund as the portada reads it: 8 members, 5 votes, and a week with part of its cap spent. */
 function view(): FundView {
   const rows = Array.from({ length: 8 }, (_, i) => ({
     position: i + 1,

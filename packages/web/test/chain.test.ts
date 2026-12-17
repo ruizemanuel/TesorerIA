@@ -8,11 +8,10 @@ const OP: Hash = pad("0x0b", { size: 32 });
 const RESEND: Hash = pad("0x0c", { size: 32 });
 const TX: Hash = pad("0x7a", { size: 32 });
 const LATEST = 100_000n;
-const NOW = 1_800_000_000n; // the latest block's time, in seconds
+const NOW = 1_800_000_000n;
 
 type Query = { address: string; args: { userOpHash: Hash[] }; fromBlock: bigint; toBlock: bigint };
 
-/** A node whose latest block is LATEST at NOW, with this operation's UserOperationEvent in block `at`, if any. */
 function node(landed?: { at: bigint; userOpHash: Hash; success: boolean }) {
   const getLogs = vi.fn(async ({ fromBlock, toBlock }: Query) =>
     landed !== undefined && landed.at >= fromBlock && landed.at <= toBlock
@@ -78,7 +77,7 @@ describe("quickCeloClient", () => {
     await expect(quickCeloClient(100).getChainId()).rejects.toThrow(/took too long/);
     expect(Date.now() - started).toBeLessThan(2_000);
     expect(node).toHaveBeenCalledTimes(1);
-    expect(new URL(String(node.mock.calls[0]?.[0])).host).toBe("celo.test"); // CELO_RPC_URL's node
+    expect(new URL(String(node.mock.calls[0]?.[0])).host).toBe("celo.test");
   });
 });
 
@@ -87,7 +86,6 @@ describe("retryingBlockOutOfRange (21/10: forno's -32019)", () => {
   const outOfRange = { error: { code: BLOCK_OUT_OF_RANGE, message: "block is out of range" } };
   const balance = { result: "0x1" };
 
-  /** A Celo client on viem's own http transport, whose node answers `answers` in turn, the way forno does. */
   function clientAnswering(answers: object[], retries?: number) {
     const fetchFn = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
       const { id } = JSON.parse(String(init?.body)) as { id: number };
@@ -115,7 +113,7 @@ describe("retryingBlockOutOfRange (21/10: forno's -32019)", () => {
     expect(fetchFn).toHaveBeenCalledTimes(1);
   });
 
-  // 29/10: forno answers a block it doesn't have yet with a null block, not -32019, and the portada lost its fund.
+  // Forno answers a block it doesn't have yet with a null block, not -32019.
   const noBlock = { result: null };
   const aBlock = { result: { number: "0x4da2263", timestamp: "0x6a1b2c3d", hash: pad("0x01", { size: 32 }), transactions: [] } };
 

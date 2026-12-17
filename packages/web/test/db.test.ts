@@ -145,7 +145,6 @@ describe("a person's passkeys", () => {
   });
 });
 
-/** A database as it was before the migration `tag`; `migrations` is the real folder, to put on top of it as a deploy does. */
 async function databaseBefore(tag: string) {
   const migrations = path.join(process.cwd(), "drizzle");
   const journal = JSON.parse(readFileSync(path.join(migrations, "meta", "_journal.json"), "utf8")) as { entries: { tag: string }[] };
@@ -163,7 +162,6 @@ async function databaseBefore(tag: string) {
 
 describe("the migration that gives each passkey its site and state", () => {
   it("puts every passkey that existed on the old site, and keeps only each person's newest active", async () => {
-    // A database as it was before this migration, with passkeys in it; then the real folder on top, as a deploy does.
     const { client, db, migrations } = await databaseBefore("0008_passkey_sites");
 
     const person = async (name: string, account: string) =>
@@ -214,12 +212,12 @@ describe("the lock", () => {
     const db = await testDb();
     expect(await acquireLock(db, "agent", "a", 60_000)).toBe(true);
     expect(await acquireLock(db, "agent", "b", 60_000)).toBe(false);
-    await releaseLock(db, "agent", "b"); // not b's to release
+    await releaseLock(db, "agent", "b"); // Not b's to release.
     expect(await acquireLock(db, "agent", "b", 60_000)).toBe(false);
     await releaseLock(db, "agent", "a");
     expect(await acquireLock(db, "agent", "b", 1)).toBe(true);
-    // b's runs out a millisecond later on the database's clock, the one acquireLock compares with. A fixed 20 ms sleep
-    // failed once in a VM under load (whose time sync can set the clock back), so this waits until it has run out.
+    // b's runs out a millisecond later on the database's clock, the one acquireLock compares with. A VM's time sync can
+    // set that clock back, so a fixed sleep isn't enough: this waits until it has run out.
     await vi.waitFor(async () => expect(await acquireLock(db, "agent", "c", 60_000)).toBe(true));
   });
 
@@ -230,7 +228,7 @@ describe("the lock", () => {
     const left = await lockTimeLeft(db, "cooldown");
     expect(left).toBeGreaterThan(37_000);
     expect(left).toBeLessThanOrEqual(38_000);
-    // Run out: a lock left in the table no longer counts.
+    // Run out: a lock left in the table doesn't count.
     await acquireLock(db, "gone", "a", 1);
     await vi.waitFor(async () => expect(await lockTimeLeft(db, "gone")).toBe(0));
   });
@@ -257,7 +255,7 @@ describe("inTransaction", () => {
       tx.select({ name: users.name }).from(users).where(eq(users.account, account)),
     ]);
     expect(inserted).toEqual([{ name: "Ema" }]);
-    expect(read).toEqual([{ name: "Ema" }]); // the second sees the first
+    expect(read).toEqual([{ name: "Ema" }]); // The second sees the first.
 
     const twice = randomAccount();
     const failing = inTransaction(db, (tx) => [tx.insert(users).values({ name: "Uno", account: twice }), tx.insert(users).values({ name: "Dos", account: twice })]);
