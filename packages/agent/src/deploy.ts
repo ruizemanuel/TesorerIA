@@ -33,14 +33,9 @@ const poolAbi = parseAbi([
   "function observations(uint256 index) view returns (uint32 blockTimestamp, int56 tickCumulative, uint160 secondsPerLiquidityCumulativeX128, bool initialized)",
 ]);
 
-/** The two reads `checkPool` needs from a Celo client. */
 export type ChainReader = Pick<PublicClient, "getChainId" | "readContract">;
 
-/**
- * The checks before deploying: we are on Celo mainnet, `POOL` is the wARS/USDT 0.01% pool that the official
- * UniswapV3Factory returns, with wARS as token0 (as the contracts' tests assume), and it can serve the fund's
- * 30-minute TWAP right now. Throws on the first failure; returns the pool's observation cardinality, to print.
- */
+/** wARS must be token0, as the contracts' tests assume. */
 export async function checkPool(client: ChainReader): Promise<{ cardinality: number; cardinalityNext: number }> {
   const chainId = await client.getChainId();
   if (chainId !== CELO_CHAIN_ID) throw new Error(`Expected Celo mainnet (${CELO_CHAIN_ID}), got chain ${chainId}`);
@@ -76,21 +71,15 @@ export async function checkPool(client: ChainReader): Promise<{ cardinality: num
   return { cardinality, cardinalityNext };
 }
 
-/** The part of a factory's artifact that `forge build` writes to contracts/out/<Name>.sol/<Name>.json. */
 export type FactoryArtifact = { abi: Abi; bytecode: { object: Hex } };
 
-/** Creation data for `FundFactory(wARS, USDT, POOL)`, without the attribution suffix (the signer adds it). */
 export function factoryDeployData(artifact: FactoryArtifact): Hex {
   return encodeDeployData({ abi: artifact.abi, bytecode: artifact.bytecode.object, args: [WARS, USDT, POOL] });
 }
 
 /**
- * The checks before a FundFactoryV2 can serve a currency's dollar entry: we are on Celo mainnet, `currency.dollar`'s
- * pool is the one the official UniswapV3Factory returns for the pair at that fee, it can serve the fund's 30-minute
- * TWAP right now, and it has at least `MIN_POOL_HISTORY` of history, measured on its oldest stored observation
- * against the latest block. That observation is the one after the latest (`(observationIndex + 1) % cardinality`),
- * or the first if that one was never written. Throws on the first failure; returns the pool's cardinality and the
- * oldest observation's age in seconds, to print.
+ * A pool's oldest stored observation is the one after the latest (`(observationIndex + 1) % cardinality`), or the
+ * first if that one was never written.
  */
 export async function checkDollarPool(
   client: ChainReader & Pick<PublicClient, "getBlock">,
@@ -152,7 +141,6 @@ export async function checkDollarPool(
   return { cardinality, oldestAge };
 }
 
-/** Creation data for `FundFactoryV2(UNISWAP_V3_FACTORY, FEE_RECIPIENT)`, without the attribution suffix. */
 export function factoryV2DeployData(artifact: FactoryArtifact): Hex {
   return encodeDeployData({
     abi: artifact.abi,
@@ -162,14 +150,8 @@ export function factoryV2DeployData(artifact: FactoryArtifact): Hex {
 }
 
 /**
- * The refusals before the FundFactoryV2 deploy goes out, in the order they are checked. Each one means: run the dry
- * run again, because the agent's wallet also signs the production heartbeat, so its nonce can move. Throws with the
- * reason, or returns when the deploy may go out.
- *
- * - `expectNonce` is the pending nonce the dry run printed. The script signs the deploy with exactly that nonce (it
- *   does not read it again), so the contract can only land at the address the dry run printed.
- * - `pendingNonce` must equal `latestNonce`: otherwise the agent has a transaction in flight.
- * - `factories` must not list a version 2 already, unless `again`.
+ * The agent's wallet also signs the production heartbeat, so its nonce can move. The script signs the deploy with
+ * exactly `expectNonce`, the pending nonce the dry run printed: the contract can only land at the address it printed.
  */
 export function checkFactoryV2Send(args: {
   expectNonce: number | undefined;
@@ -201,9 +183,8 @@ export function checkFactoryV2Send(args: {
 }
 
 /**
- * Reads back a FundFactoryV2 that was just deployed: it has the Uniswap factory and the fee recipient it was meant
- * to, and no funds yet. Throws on the first mismatch (a plain `Error`; a read that fails throws viem's own).
- * `blockNumber` is the block it was deployed in: read there, a fund created since doesn't count against it.
+ * A mismatch throws a plain `Error`, and a read that fails throws viem's own. Read at `blockNumber`, the block it was
+ * deployed in, a fund created since doesn't count against it.
  */
 export async function checkFactoryV2(
   client: Pick<PublicClient, "readContract">,

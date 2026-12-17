@@ -15,34 +15,26 @@ export const identityRegistryAbi = parseAbi([
 ]);
 
 /**
- * Where the registration file is served: this repo's copy on GitHub. Once the agent is registered this URI is
- * fixed on chain: moving packages/agent/registration.json, or renaming the `main` branch, breaks it, and fixing
- * it costs a `setAgentURI` transaction.
+ * Fixed on chain once the agent is registered: moving packages/agent/registration.json, or renaming the `main` branch,
+ * breaks it, and fixing it costs a `setAgentURI` transaction.
  */
 export const AGENT_URI = "https://raw.githubusercontent.com/ruizemanuel/TesorerIA/main/packages/agent/registration.json";
 
-/**
- * The agent's avatar, a blue circle with "IA", served next to the registration file. A PNG, so any ERC-721 app can
- * show it. Drawn from packages/agent/design/image.html.
- */
+/** A PNG, so any ERC-721 app can show it. */
 export const AGENT_IMAGE = "https://raw.githubusercontent.com/ruizemanuel/TesorerIA/main/packages/agent/image.png";
 
-/** The agent's ERC-8004 id on Celo, once registered. */
 export const AGENT_ID: bigint | null = 9887n;
 
 function amount(value: bigint, decimals: number): string {
   return Number(formatUnits(value, decimals)).toLocaleString("en-US");
 }
 
-/** "a", "a or b", "a, b or c": the file's English lists, without a comma before the "or". */
 function orList(items: string[]): string {
   return items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} or ${items.at(-1)}`;
 }
 
-/** The ERC-8004 registration file (registration-v1): who the agent is, what it does and its limits. */
 export function agentRegistration() {
-  // The web creates funds in the currencies it offers: wARS with USDT, and wBRL, wMXN and wCOP without a dollar. The
-  // summary names them by hand, and the limits come from the table, for each currency offered.
+  // The description names the currencies offered by hand; the limits come from the table.
   const offered = CURRENCIES.filter((currency) => currency.offered);
   const limits = offered
     .map(
@@ -82,17 +74,14 @@ export function agentRegistration() {
   };
 }
 
-/** packages/agent/registration.json, as `pnpm registration:write` writes it and AGENT_URI must serve it. */
 export function registrationFile(): string {
   return `${JSON.stringify(agentRegistration(), null, 2)}\n`;
 }
 
-/** `register(AGENT_URI)` on the Identity Registry. */
 export function registerData(): Hex {
   return encodeFunctionData({ abi: identityRegistryAbi, functionName: "register", args: [AGENT_URI] });
 }
 
-/** The agent id that a registration's receipt logs, from the Identity Registry's `Registered` event. */
 export function agentIdFromLogs(logs: Log[]): bigint {
   const registered = parseEventLogs({ abi: identityRegistryAbi, eventName: "Registered", logs }).find((log) =>
     isAddressEqual(log.address, IDENTITY_REGISTRY),
@@ -102,14 +91,13 @@ export function agentIdFromLogs(logs: Log[]): bigint {
 }
 
 /**
- * `setAgentURI(agentId, AGENT_URI)` on the Identity Registry. With the same URI it changes nothing on chain, but its
- * URIUpdated event tells indexers such as 8004scan to read the registration file again after a commit changed it.
+ * With the same URI it changes nothing on chain, but its URIUpdated event tells indexers such as 8004scan to read the
+ * registration file again after a commit changed it.
  */
 export function setAgentUriData(agentId: bigint): Hex {
   return encodeFunctionData({ abi: identityRegistryAbi, functionName: "setAgentURI", args: [agentId, AGENT_URI] });
 }
 
-/** The URI update that a receipt logs, from the Identity Registry's `URIUpdated` event. */
 export function uriUpdateFromLogs(logs: Log[]): { agentId: bigint; newURI: string; updatedBy: Address } {
   const updated = parseEventLogs({ abi: identityRegistryAbi, eventName: "URIUpdated", logs }).find((log) =>
     isAddressEqual(log.address, IDENTITY_REGISTRY),

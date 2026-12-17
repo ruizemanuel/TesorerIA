@@ -6,9 +6,8 @@ import { celo } from "viem/chains";
 import type { AgentSigner } from "./signer";
 
 /**
- * The agent's signer for an anvil fork. Anvil can't decode CIP-64 transactions (checked with anvil 1.8.5,
- * `--celo` included), so this one pays gas in CELO; the data and the attribution suffix are the same.
- * createAgentSigner's own tests cover the CIP-64 side. For a fork only: never use it on mainnet.
+ * Anvil can't decode CIP-64 transactions (anvil 1.8.5, `--celo` included), so this signer pays gas in CELO; the data
+ * and the attribution suffix are the same. Never use it on mainnet.
  */
 export function forkSigner(privateKey: Hex, transport: Transport): AgentSigner {
   const account = privateKeyToAccount(privateKey);

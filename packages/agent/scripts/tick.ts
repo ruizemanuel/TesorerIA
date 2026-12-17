@@ -1,9 +1,3 @@
-// One heartbeat of the agent on Celo mainnet: converts the USDT waiting in the funds it runs.
-//
-// Usage, from packages/agent:
-//   pnpm agent:tick          dry run: reads, decides and estimates; sends nothing
-//   pnpm agent:tick --send   also sends what it decides
-// Reads AGENT_PRIVATE_KEY, and optionally CELO_RPC_URL and BASE_RPC_URL (never printed), from packages/agent/.env.local.
 import { createPublicClient, formatUnits, http } from "viem";
 import { base, celo } from "viem/chains";
 import { BLOCKSCOUT_API, WARS } from "../src/chain";
@@ -40,7 +34,6 @@ async function main(): Promise<number> {
     logs: blockscoutLogReader({ apiUrl: BLOCKSCOUT_API, rpc: rpcLogReader(celoClient) }),
     agent: signer.address,
   });
-  // wARS's references: its USD / ARS on Base and USDT / USD on Celo, the ones its funds are converted against.
   const { currencyUsd, dollarUsd } = await chain.references(currencyOf(WARS)!);
   const age = (updatedAt: bigint) => `${(Number(unixNow() - updatedAt) / 3_600).toFixed(1)} h old`;
   console.log(
@@ -58,7 +51,6 @@ async function main(): Promise<number> {
   }
   if (decisions.length === 0) console.log("Nothing to do.");
   if (!send) console.log("Dry run: nothing was sent. Run again with --send to act.");
-  // A blocked decision is something the agent wanted to do and couldn't: the exit code says so.
   return decisions.some((d) => d.kind === "blocked") ? 1 : 0;
 }
 

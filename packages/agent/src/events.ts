@@ -10,7 +10,6 @@ import {
 import { fundEventAbi } from "./abi";
 import { shortMessage } from "./errors";
 
-/** A log as the agent needs it: where it is, and what it says. */
 export type RawLog = {
   address: Address;
   topics: Hex[];
@@ -20,10 +19,9 @@ export type RawLog = {
   logIndex: number;
 };
 
-/** Reads every log an address emitted between two blocks, both included. */
+/** `fromBlock` and `toBlock` are both included. */
 export type LogReader = (query: { address: Address; fromBlock: bigint; toBlock: bigint }) => Promise<RawLog[]>;
 
-/** A fund's decoded event, of either version, with where it happened. */
 export type FundEvent = DecodeEventLogReturnType<typeof fundEventAbi> & {
   blockNumber: bigint;
   transactionHash: Hash;
@@ -33,7 +31,6 @@ export type FundEvent = DecodeEventLogReturnType<typeof fundEventAbi> & {
 /** Forno, like the other public Celo RPCs, answers eth_getLogs for at most 5,000 blocks at a time. */
 export const RPC_LOG_RANGE = 5_000n;
 
-/** Reads logs straight from a node, `range` blocks per request. */
 export function rpcLogReader(client: Pick<PublicClient, "getLogs">, range: bigint = RPC_LOG_RANGE): LogReader {
   return async ({ address, fromBlock, toBlock }) => {
     const logs: RawLog[] = [];
@@ -62,10 +59,8 @@ type BlockscoutLog = {
 const BLOCKSCOUT_PAGE = 1_000;
 
 /**
- * Reads a whole log history from Blockscout's API in a request or two, plus the last RPC_LOG_RANGE blocks
- * from the node, because the indexer can lag behind the chain. Any failure throws, and so does an indexer
- * more than RPC_LOG_RANGE blocks behind (the node's blocks would leave a gap): the agent never decides on a
- * history it could not read in full.
+ * The last RPC_LOG_RANGE blocks come from the node, because the indexer can lag behind the chain. An indexer further
+ * behind throws, like any failure: the agent never decides on a history it could not read in full.
  */
 export function blockscoutLogReader({
   apiUrl,
@@ -79,9 +74,7 @@ export function blockscoutLogReader({
   apiUrl: string;
   rpc: LogReader;
   fetchFn?: typeof fetch;
-  /** Blockscout's free API key: a higher rate limit than anonymous requests (a few requests got 429). */
   apiKey?: string;
-  /** Extra attempts after a 429, a 5xx, a timeout or a network error, waiting retryDelayMs, then twice that. */
   retries?: number;
   retryDelayMs?: number;
   /** Per request: a stalled socket would otherwise hang the heartbeat. */
@@ -103,7 +96,7 @@ export function blockscoutLogReader({
   };
   return async ({ address, fromBlock, toBlock }) => {
     const tailFrom = toBlock - RPC_LOG_RANGE + 1n > fromBlock ? toBlock - RPC_LOG_RANGE + 1n : fromBlock;
-    // Blockscout and the node together must cover fromBlock..toBlock with no gap: check how far the index got.
+    // Blockscout and the node together must cover fromBlock..toBlock with no gap.
     const headResponse = await get("module=block&action=eth_block_number");
     if (!headResponse.ok) throw new Error(`Blockscout answered HTTP ${headResponse.status} for its indexed block`);
     const headResult = ((await headResponse.json()) as { result?: unknown }).result;
@@ -152,10 +145,6 @@ export function blockscoutLogReader({
   };
 }
 
-/**
- * A fund's events between two blocks, decoded and in chain order. Logs with an event signature that isn't in
- * fundEventAbi are left out; a known event that fails to decode throws, so the history is never read with a hole.
- */
 export async function readFundEvents(
   reader: LogReader,
   fund: Address,

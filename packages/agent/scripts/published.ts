@@ -1,7 +1,6 @@
 import { shortMessage } from "../src/errors";
 import { AGENT_URI, registrationFile } from "../src/registration";
 
-/** Why AGENT_URI doesn't serve exactly this repo's registration.json, or undefined when it does. */
 export async function publishedProblem(): Promise<string | undefined> {
   const published = await fetch(AGENT_URI, { cache: "no-store" })
     .then(async (response) =>

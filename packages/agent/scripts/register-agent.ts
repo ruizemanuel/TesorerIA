@@ -1,11 +1,3 @@
-// Registers the agent's ERC-8004 identity on Celo mainnet: register(AGENT_URI) on the Identity Registry, sent
-// from the agent's wallet with the gas in USDT and the attribution tag.
-//
-// Usage, from packages/agent:
-//   pnpm register:agent          dry run: checks the key is the agent's wallet, the published file, that the agent has
-//                                no identity yet and no pending transaction, and the cost
-//   pnpm register:agent --send   sends the registration (refused if the agent already has one, unless --again)
-// Reads AGENT_PRIVATE_KEY, and optionally CELO_RPC_URL (never printed), from packages/agent/.env.local.
 import { createPublicClient, erc20Abi, formatUnits, http, isAddressEqual } from "viem";
 import { celo } from "viem/chains";
 import { AGENT_ADDRESS, IDENTITY_REGISTRY, USDT } from "../src/chain";

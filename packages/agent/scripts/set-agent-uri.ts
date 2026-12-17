@@ -1,13 +1,3 @@
-// Sets the agent's ERC-8004 URI to AGENT_URI again: setAgentURI(AGENT_ID, AGENT_URI) on the Identity Registry, sent
-// from the agent's wallet with the gas in USDT and the attribution tag. With the same URI nothing changes on chain,
-// but the URIUpdated event tells indexers such as 8004scan to read registration.json again after a commit changed it.
-//
-// Usage, from packages/agent:
-//   pnpm agent-uri:set          dry run: checks the key is the agent's wallet and owns AGENT_ID, the published file,
-//                               that there's no pending transaction, and the cost
-//   pnpm agent-uri:set --send   sends it
-// Run it away from the heartbeat's minutes (2, 17, 32 and 47): the agent's server sends from the same wallet.
-// Reads AGENT_PRIVATE_KEY, and optionally CELO_RPC_URL (never printed), from packages/agent/.env.local.
 import { createPublicClient, erc20Abi, formatUnits, http, isAddressEqual } from "viem";
 import { celo } from "viem/chains";
 import { AGENT_ADDRESS, IDENTITY_REGISTRY, USDT } from "../src/chain";
@@ -99,7 +89,7 @@ async function main(): Promise<number> {
   console.log(`Status: ${receipt.status}, block ${receipt.blockNumber}, ${receipt.gasUsed} gas`);
   if (receipt.status !== "success") return 1;
   // The registry's event is the proof. tokenURI reads the same before and after it, and reading it at the receipt's
-  // block fails on a forno node that doesn't have that block yet (-32019, 28/10).
+  // block fails on a Forno node that doesn't have that block yet (-32019).
   const update = uriUpdateFromLogs(receipt.logs);
   console.log(`URIUpdated: agent id ${update.agentId}, ${update.newURI}, by ${update.updatedBy}.`);
   if (update.agentId !== AGENT_ID || update.newURI !== AGENT_URI) {

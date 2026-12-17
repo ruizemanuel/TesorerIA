@@ -12,13 +12,9 @@ const quoterAbi = parseAbi([
   "function quoteExactInputSingle((address tokenIn, address tokenOut, uint256 amountIn, uint24 fee, uint160 sqrtPriceLimitX96) params) returns (uint256 amountOut, uint160 sqrtPriceX96After, uint32 initializedTicksCrossed, uint256 gasEstimate)",
 ]);
 
-/** A Chainlink answer: `answer / 10^decimals`, as of `updatedAt` (Unix seconds). */
 export type Feed = { answer: bigint; decimals: number; updatedAt: bigint };
 
-/**
- * The off-pool price reference for a conversion: the currency's own feed, on the chain the table says (units of the
- * currency per dollar, or dollars per unit, as `reference.perUsd` says), and dollars per USDT (Celo).
- */
+/** `currencyUsd` is units of the currency per dollar, or dollars per unit, as `reference.perUsd` says. */
 export type References = { currencyUsd: Feed; dollarUsd: Feed };
 
 export type ContractReader = Pick<PublicClient, "readContract">;
@@ -31,7 +27,6 @@ async function readFeed(client: ContractReader, address: Address): Promise<Feed>
   return { answer, decimals, updatedAt };
 }
 
-/** Reads the currency's feed from Chainlink on its chain (Base or Celo) and USDT / USD from Chainlink on Celo. */
 export async function readReferences(
   { base, celo }: { base: ContractReader; celo: ContractReader },
   currency: Currency,
@@ -45,22 +40,13 @@ export async function readReferences(
   return { currencyUsd, dollarUsd };
 }
 
-/** What converting `dollarAmount` of a fund's dollar would give, three ways, all in the fund's currency. */
 export type ConversionQuote = {
   dollarAmount: bigint;
-  /** What the pool pays now, from Uniswap's QuoterV2. */
   quotedCurrency: bigint;
-  /** The fund's own 30-minute TWAP quote: `convert` reverts if `minCurrencyOut` is under 98% of it. */
   twapCurrency: bigint;
-  /** The pool's balance of the currency: its depth on the side a conversion takes from. */
   poolCurrency: bigint;
 };
 
-/**
- * The quote for converting `dollarAmount` of the fund's dollar into its currency: the tokens and the pool are the
- * fund's, the pool's fee is the table's, and the TWAP is the fund's own (`quoteUsdtInWars` in version 1, `quoteDollar`
- * in version 2).
- */
 export async function quoteConversion(
   celo: Pick<PublicClient, "readContract" | "simulateContract">,
   fund: FundSnapshot,

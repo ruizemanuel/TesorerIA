@@ -6,23 +6,15 @@ import { celo } from "viem/chains";
 import { USDT_FEE_ADAPTER } from "./chain";
 
 /**
- * A transaction from the agent: a call (`to` set) or a contract creation (`to` left out). `nonce` pins the one it is
- * signed with; left out, `send` reads the pending nonce itself, which is what the heartbeat wants.
+ * Without `to`, a contract creation. Without `nonce`, `send` reads the pending nonce itself, which is what the
+ * heartbeat wants.
  */
 export type AgentTransaction = { to?: Address; data: Hex; nonce?: number };
 
 export type AgentSigner = {
   address: Address;
-  /**
-   * Signs and sends a CIP-64 transaction that pays its gas in USDT, through the fee-currency adapter,
-   * with TesorerIA's ERC-8021 attribution suffix appended to `data`. Signs with `tx.nonce` when it is given, and
-   * with the pending nonce it reads otherwise. Returns the transaction hash.
-   */
   send: (tx: AgentTransaction) => Promise<Hash>;
-  /**
-   * What `send` would use, without sending: gas, the max fee per gas and the max cost, both in the
-   * adapter's units (USDT with 18 decimals).
-   */
+  /** The max fee per gas and the max cost are in the adapter's units: USDT with 18 decimals. */
   estimate: (tx: AgentTransaction) => Promise<{ gas: bigint; maxFeePerGas: bigint; maxCost: bigint }>;
 };
 
@@ -37,10 +29,7 @@ function assertUntagged(data: Hex): void {
   }
 }
 
-/**
- * The agent's own wallet on Celo. Its only way to send is `send`, so no transaction can skip the tag
- * or the fee currency.
- */
+/** Its only way to send is `send`, so no transaction can skip the tag or the fee currency. */
 export function createAgentSigner({ privateKey, transport }: { privateKey: Hex; transport: Transport }): AgentSigner {
   const account = privateKeyToAccount(privateKey);
   const wallet = createWalletClient({ account, chain: celo, transport }).extend(withAttribution(ATTRIBUTION_CODE));

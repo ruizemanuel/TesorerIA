@@ -3,17 +3,14 @@ import { POOL, POOL_FEE, USDT, USD_ARS_FEED, WARS } from "./chain";
 // Type only, so the two files have no import cycle at runtime.
 import type { FundSnapshot } from "./fund";
 
-/** A Chainlink price the agent checks a currency against. */
 export type ReferenceFeed = {
   chain: "celo" | "base";
   feed: Address;
   /** True when the feed gives units of the currency per dollar (ARS), false when it gives dollars per unit. */
   perUsd: boolean;
-  /** How old, in seconds, an update may be before the agent waits. */
   maxAge: bigint;
 };
 
-/** How a fund gets dollars in and turns them into the currency: the token and the Uniswap v3 pool. */
 export type DollarEntry = { token: Address; decimals: number; pool: Address; poolFee: number };
 
 export type Currency = {
@@ -25,15 +22,12 @@ export type Currency = {
   rampToken: string | null;
   reference: ReferenceFeed | null;
   dollar: DollarEntry | null;
-  /** In the token's units. */
   limits: { reimbursement: bigint; dailyReimbursed: bigint; balanceCap: bigint };
-  /** Whether the web lets a group pick it for a new fund. */
   offered: boolean;
 };
 
-/** The fee the web sets on the funds it creates, in basis points (the contract allows up to 100). */
+/** In basis points; the contract allows up to 100. */
 export const FEE_BPS = 25;
-/** The pool's oldest stored observation must be at least this old, in seconds (6 hours). */
 export const MIN_POOL_HISTORY = 21_600n;
 
 const UNIT = 10n ** 18n;
@@ -45,10 +39,7 @@ const FAST_MAX_AGE = 600n;
 /** MXN / USD on Base has a 1 h heartbeat: 2 hours. */
 const MXN_MAX_AGE = 7_200n;
 
-/**
- * The six wFIAT Ripio issues on Celo, all with 18 decimals. Limits are the dollar
- * equivalents of wARS's, at Chainlink's prices of 16/11/2026, rounded. wARS's are the agent's today.
- */
+/** Limits are the dollar equivalents of wARS's, at Chainlink's prices of 16/11/2026, rounded. */
 export const CURRENCIES: readonly Currency[] = [
   {
     symbol: "wARS",
@@ -118,17 +109,14 @@ export const CURRENCIES: readonly Currency[] = [
   },
 ];
 
-/** The currency whose token is `token`, whatever the address's case, or undefined for any other token. */
 export function currencyOf(token: Address): Currency | undefined {
   return CURRENCIES.find((c) => isAddressEqual(c.token, token));
 }
 
 /**
- * Why the agent doesn't serve this fund, or null when it does. A v1 fund always is: they're the ones the agent has run
- * since the start. A v2 fund is only if it matches the table: its currency is in it, its dollar and pool are both the
- * currency's or both missing, and its balance cap is no more than the currency's. Anyone can deploy a fund that names
- * this agent, with a pool of their own or a cap the agent's limits weren't sized for. The fee isn't compared: the
- * contract caps it at 1 %, so a fund stays served when the table's FEE_BPS changes for the funds created after.
+ * A v1 fund is always served: the agent has run them since the start. Anyone can deploy a fund that names this
+ * agent, with a pool of their own or a cap the agent's limits weren't sized for. The fee isn't compared: the contract
+ * caps it at 1 %, so a fund stays served when the table's FEE_BPS changes.
  */
 export function servedProblem(fund: FundSnapshot): string | null {
   if (fund.version === 1) return null;

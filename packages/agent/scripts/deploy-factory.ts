@@ -1,9 +1,3 @@
-// Deploys FundFactory to Celo mainnet from the agent's wallet: gas paid in USDT, ERC-8021 attribution suffix.
-//
-// Usage, from packages/agent, after `forge build` in contracts/:
-//   pnpm deploy:factory          dry run: checks the pool and estimates the cost; sends nothing
-//   pnpm deploy:factory --send   sends the deploy transaction (refused if the agent already sent one, unless --again)
-// Reads AGENT_PRIVATE_KEY, and optionally CELO_RPC_URL (never printed), from packages/agent/.env.local.
 import { readFileSync } from "node:fs";
 import { BaseError, createPublicClient, erc20Abi, formatUnits, http, isHex } from "viem";
 import { celo } from "viem/chains";

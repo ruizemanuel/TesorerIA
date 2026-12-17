@@ -6,28 +6,24 @@ import type { FundSnapshot } from "./fund";
 import type { AgentTransaction } from "./signer";
 
 /**
- * The agent's own limits that don't depend on a fund's currency, on top of the contract's (members only, weekly
- * cap). They hold per fund, and "a day" is the last DAY_BLOCKS blocks. A reimbursement over a limit becomes a
- * proposal for the members to vote on, never a payment. The dollar ones are in whole dollars: `conversionLimits` gives
- * them in the fund's dollar token, and each currency's reimbursement limits are in `CURRENCIES`.
+ * On top of the contract's. They hold per fund, "a day" is the last DAY_BLOCKS blocks, and the dollar ones are in
+ * whole dollars.
  */
 export const LIMITS = {
   maxConversionDollar: 500n,
   maxDailyConvertedDollar: 1_000n,
-  /** Transactions per fund and day, so a bug can't spend the agent's gas money. */
+  /** So a bug can't spend the agent's gas money. */
   maxDailyTransactions: 20,
 } as const;
 
 /** Celo makes one block per second, so a day is 86,400 blocks. */
 export const DAY_BLOCKS = 86_400n;
 
-/** The longest note the agent writes on chain, in characters. */
+/** In characters. */
 export const MAX_NOTE_LENGTH = 140;
 
-/** What the agent did in a fund over the last day, from the fund's events. */
 export type DailyActivity = { reimbursed: bigint; convertedDollar: bigint; transactions: number };
 
-/** Sums the fund's agent activity in the blocks after `sinceBlock`. */
 export function dailyActivity(events: readonly FundEvent[], agent: Address, sinceBlock: bigint): DailyActivity {
   let reimbursed = 0n;
   let convertedDollar = 0n;
@@ -51,9 +47,8 @@ export function dailyActivity(events: readonly FundEvent[], agent: Address, sinc
 }
 
 /**
- * Something the agent can do in a fund. A version 2 `convert` also names the members whose pending dollars it takes
- * and how much of each (`amounts` adds up to `dollarAmount`); a version 1 one names none. `propose-give-back` and `pay-fee`
- * exist in version 2 only.
+ * A version 2 `convert` names the members whose pending dollars it takes, and `amounts` adds up to `dollarAmount`; a
+ * version 1 one names none. `propose-give-back` and `pay-fee` exist in version 2 only.
  */
 export type AgentAction =
   | { kind: "convert"; dollarAmount: bigint; minCurrencyOut: bigint; members?: readonly Address[]; amounts?: readonly bigint[] }
@@ -62,25 +57,22 @@ export type AgentAction =
   | { kind: "propose-give-back"; member: Address; amount: bigint; note: string }
   | { kind: "pay-fee" };
 
-/** An action that a limit stops. Its message says which, for the timeline. */
 export class LimitError extends Error {
   override name = "LimitError";
 }
 
-/** The table's entry for the fund's currency, or a LimitError: the agent has no limits for a currency it doesn't know. */
+/** A LimitError: the agent has no limits for a currency it doesn't know. */
 export function fundCurrency(fund: FundSnapshot): Currency {
   const currency = currencyOf(fund.currency);
   if (currency === undefined) throw new LimitError(`The fund's currency ${fund.currency} isn't in the agent's table`);
   return currency;
 }
 
-/** What the agent may reimburse in one transaction and in a day, in the fund's currency (its token's units). */
 export function reimbursementLimits(fund: FundSnapshot): { perReimbursement: bigint; perDay: bigint } {
   const { limits } = fundCurrency(fund);
   return { perReimbursement: limits.reimbursement, perDay: limits.dailyReimbursed };
 }
 
-/** What the agent may convert in one transaction and in a day, in the fund's dollar token's units. */
 export function conversionLimits(fund: FundSnapshot): { perConversion: bigint; perDay: bigint } {
   const { dollar } = fundCurrency(fund);
   if (fund.dollar === null || dollar === null) throw new LimitError("The fund has no dollar to convert");
@@ -95,16 +87,10 @@ function listedMember(fund: FundSnapshot, address: Address): Address {
   return member;
 }
 
-/** A LimitError for a note the agent would write on chain longer than MAX_NOTE_LENGTH characters. */
 function assertNoteLength(note: string): void {
   if ([...note].length > MAX_NOTE_LENGTH) throw new LimitError(`Notes are at most ${MAX_NOTE_LENGTH} characters`);
 }
 
-/**
- * The members and amounts of a version 2 conversion as the contract takes them: each member listed (as the contract
- * lists them), once, with a positive amount that is at most what they have pending, and the amounts adding up to
- * `dollarAmount`. Throws a LimitError when something doesn't hold.
- */
 function conversionParts(
   fund: FundSnapshot,
   dollarAmount: bigint,
@@ -131,10 +117,7 @@ function conversionParts(
   return { members: listed, amounts: [...amounts] };
 }
 
-/**
- * The only way to turn an action into a transaction: checks it against the fund's state and the agent's
- * limits, and encodes it. Throws LimitError when something doesn't hold.
- */
+/** The only way to turn an action into a transaction. */
 export function authorize(
   action: AgentAction,
   fund: FundSnapshot,
@@ -151,7 +134,7 @@ export function authorize(
     case "convert": {
       const { dollarAmount, minCurrencyOut, members, amounts } = action;
       if (dollarAmount <= 0n || minCurrencyOut <= 0n) throw new LimitError("Nothing to convert");
-      // Version 2 converts what members have pending, which `conversionParts` checks one by one; version 1, what the fund holds.
+      // Version 2 converts what members have pending; version 1, what the fund holds.
       const parts = fund.version === 2 ? conversionParts(fund, dollarAmount, members, amounts) : undefined;
       if (parts === undefined) {
         if (members !== undefined || amounts !== undefined) throw new LimitError("A conversion in a version 1 fund names no members");

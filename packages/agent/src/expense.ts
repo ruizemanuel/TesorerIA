@@ -6,73 +6,46 @@ import { type DailyActivity, MAX_NOTE_LENGTH, fundCurrency, reimbursementLimits 
 // Type only: run.ts imports this file.
 import type { WaitCode } from "./run";
 
-/**
- * An expense a member entered in the web app. `member` is the account that entered it, never an address
- * typed by someone or written by the model.
- */
+/** `member` is the account that entered it, never an address typed by someone or written by the model. */
 export type Expense = {
   member: Address;
-  /** In the fund's currency, in its token's units (18 decimals for every wFIAT). */
   amount: bigint;
-  /**
-   * "agreed" is the expense the fund pays back without a vote, up to the weekly cap. "give-back" is part of what the
-   * member contributed, given back to them: always voted on, like "other".
-   */
   kind: "agreed" | "other" | "give-back";
-  /** The expense's id in the web app, as 32 bytes: it goes on chain with the reimbursement. */
   ref: Hex;
   note: string;
-  /** When the member entered it, in unix seconds: no proposal the agent made before then is this expense's. */
   enteredAt: bigint;
 };
 
 export type ExpenseDecision =
   | { kind: "reimburse"; member: Address; amount: bigint; ref: Hex }
   | { kind: "propose-payment"; member: Address; amount: bigint; note: string; reason: string }
-  /** A contribution given back, by vote: a version 2 fund only (in version 1 it is a payment). */
   | { kind: "propose-give-back"; member: Address; amount: bigint; note: string; reason: string }
-  /** The agent already proposed this payment, in `transactionHash`: proposing it again would make two. */
   | { kind: "proposed"; transactionHash: Hash; reason: string }
-  /** `code` says why, when the web has its own words for it. */
   | { kind: "wait"; reason: string; code?: WaitCode }
   | { kind: "reject"; reason: string };
 
-/** Keeps a note within MAX_NOTE_LENGTH characters, for the chain. */
 function clip(note: string): string {
   return [...note.trim()].slice(0, MAX_NOTE_LENGTH).join("");
 }
 
 /**
- * Less than half a centavo of the fund's currency (each one in the table has 18 decimals): what a screen in centavos
- * can't show. The fund's balance is shown rounded, so an expense of what the screen said the fund holds can be up to
- * this much more than it does.
+ * Less than half a centavo (every currency in the table has 18 decimals): the screen shows the balance rounded to the
+ * centavo, so an expense of what it said the fund holds can be up to this much more than the fund does.
  */
 const CURRENCY_SPECK = 5n * 10n ** 15n;
 
-/**
- * What to pay for an expense of `amount`: what the fund holds instead, when it holds something and is short by less
- * than CURRENCY_SPECK. Paying the amount as entered would fail on chain for a difference nobody can see.
- */
+/** Paying the amount as entered would fail on chain for a difference nobody can see. */
 function payable(amount: bigint, held: bigint): bigint {
   return held > 0n && amount > held && amount - held < CURRENCY_SPECK ? held : amount;
 }
 
-/**
- * How many blocks before an expense was entered a proposal of the agent's may still be this expense's: Celo makes
- * a block a second, and this is five minutes for the server's clock and the chain's to disagree.
- */
+/** Five minutes for the server's clock and the chain's to disagree, at Celo's block a second. */
 const ENTRY_MARGIN_BLOCKS = 300n;
 
 /**
- * The agent's own proposal of this payment, if it already made one since the expense was entered: a send that threw
- * after the node took it, retried. The contract keeps no ref for proposals (unlike reimbursements), so it's told by
- * what it pays: `action` (Pay, or GiveBack for a give-back in a version 2 fund), to the same member, the same amount,
- * with the same note, proposed by the agent, from about the block the expense was entered in (`now` and the snapshot's
- * block place it, at a block a second). An identical expense entered later is another one, and gets its own proposal.
- * So does one entered before: an expense can wait days for the agent's weekly proposals, and a proposal made in a
- * transaction the web app recorded for another of the fund's expenses (`claimed`) is that one's.
- * "The same amount" takes in what the fund held then (`payable`), up to CURRENCY_SPECK less: the fund may hold more by
- * the retry. Amounts are entered in centavos, so another expense's is at least a centavo away.
+ * A send that threw after the node took it, retried: the contract keeps no ref for proposals, so it's told by what it
+ * pays, from about the block the expense was entered in, and never in a transaction `claimed` for another expense. The
+ * amount may be up to CURRENCY_SPECK less (`payable`): amounts are entered in centavos, so another's is a centavo away.
  */
 function earlierProposal(
   events: readonly FundEvent[],
@@ -105,11 +78,7 @@ function earlierProposal(
 
 const BPS = 10_000n;
 
-/**
- * What a member's give-back may be, in a version 2 fund, when it's above what they contributed: nothing to decide
- * (null) if it isn't; `wait` if their pending dollars cover it once converted (what the conversion credits is
- * `pendingValue` less the fee, as in the contract); otherwise `reject`, saying how much they can ask for.
- */
+/** What a conversion credits is `pendingValue` less the fee, as in the contract. */
 function giveBackAboveContributed(fund: FundSnapshot, member: Address, amount: bigint): ExpenseDecision | null {
   const i = fund.members.indexOf(member);
   const contributed = fund.contributed[i] ?? 0n;
@@ -125,12 +94,6 @@ function giveBackAboveContributed(fund: FundSnapshot, member: Address, amount: b
   return { kind: "reject", reason: `Above what the member contributed and has pending: they can ask for at most ${most} ${symbol}` };
 }
 
-/**
- * What to do with an expense: pay the agreed expense back if it fits in what's left of the week's
- * cap and the agent's limits; anything else becomes a payment proposal for the members to vote on, unless the
- * agent already proposed it. In a version 2 fund a give-back is a `GiveBack` proposal, and a proposal waits for next
- * week when the member has no part left of the agent's weekly proposals (`proposalQuota`).
- */
 export function decideExpense({
   expense,
   fund,

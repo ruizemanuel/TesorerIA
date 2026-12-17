@@ -1,15 +1,3 @@
-// Deploys FundFactoryV2 to Celo mainnet from the agent's wallet: gas paid in USDT, ERC-8021 attribution suffix.
-//
-// Usage, from packages/agent, after `forge build` in contracts/:
-//   pnpm deploy:factory-v2                                dry run: checks the fee recipient and each dollar pool,
-//                                                         estimates the cost, prints the agent's nonce and the
-//                                                         contract's address; sends nothing
-//   pnpm deploy:factory-v2 --send --expect-nonce <n>      sends the deploy transaction as the agent's nonce n, the
-//                                                         one the dry run printed (refused if that nonce moved, if
-//                                                         the agent has a transaction in flight, or if FACTORIES
-//                                                         already lists a version 2, unless --again, or if the
-//                                                         build's runtime size isn't the one that was reviewed)
-// Reads AGENT_PRIVATE_KEY, and optionally CELO_RPC_URL (never printed), from packages/agent/.env.local.
 import { readFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import {
@@ -38,13 +26,12 @@ import {
 import { createAgentSigner } from "../src/signer";
 
 const ARTIFACT = new URL("../../../contracts/out/FundFactoryV2.sol/FundFactoryV2.json", import.meta.url);
-/** What `forge build --force` gave on 2026-11-17, and EIP-170's limit. The dry run prints both; `--send` needs the first. */
+/** The reviewed build's runtime size (`forge build --force` on 2026-11-17), and EIP-170's limit. */
 const EXPECTED_RUNTIME_SIZE = 22_514;
 const MAX_RUNTIME_SIZE = 24_576;
 const READ_BACK_ATTEMPTS = 5;
 const READ_BACK_WAIT_MS = 2_000;
 
-/** The value after `--expect-nonce`, as a whole number; undefined when the flag is not there. */
 function expectNonceFrom(argv: readonly string[]): number | undefined {
   const at = argv.indexOf("--expect-nonce");
   if (at === -1) return undefined;
@@ -164,7 +151,7 @@ async function main(): Promise<number> {
     return 1;
   }
   // The RPC may answer from a node that is a block behind the one that gave the receipt, and then the read fails
-  // ("returned no data", or the block is out of range): try again a few times. A mismatch is not a read failure.
+  // ("returned no data", or the block is out of range). A mismatch is not a read failure.
   for (let attempt = 1; ; attempt++) {
     try {
       await checkFactoryV2(publicClient, receipt.contractAddress, receipt.blockNumber);

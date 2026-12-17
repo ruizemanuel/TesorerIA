@@ -1,6 +1,6 @@
 import { parseAbi } from "viem";
 
-/** Every event of `Fund` (contracts/src/Fund.sol): what `fundAbi` decodes, and what `fundEventAbi` starts from. */
+/** Every event of `Fund` (contracts/src/Fund.sol). */
 const fundEvents = [
   "event Contribution(address indexed member, address indexed token, uint256 amount, uint256 credited)",
   "event Conversion(uint256 dollarIn, uint256 currencyOut)",
@@ -19,7 +19,6 @@ const fundEvents = [
   "event RemainderDistributed(uint256 currencyBalance, uint256 dollarBalance)",
 ] as const;
 
-/** The parts of `Fund` the agent reads, calls and decodes (contracts/src/Fund.sol). */
 export const fundAbi = parseAbi([
   "function agent() view returns (address)",
   "function closed() view returns (bool)",
@@ -40,10 +39,6 @@ export const fundAbi = parseAbi([
   ...fundEvents,
 ]);
 
-/**
- * The parts of `FundV2` the agent and the web read, call and decode (contracts/src/FundV2.sol): what `fundAbi` has of
- * `Fund`, and what version 2 adds: the fee, the pending dollars, the conversion for several members, `GiveBack`.
- */
 export const fundV2Abi = parseAbi([
   "function agent() view returns (address)",
   "function closed() view returns (bool)",
@@ -102,10 +97,8 @@ export const fundV2Abi = parseAbi([
 ]);
 
 /**
- * Every event of either version, each once: what the funds' logs decode with. Version 2's `Contribution`,
- * `MemberRemoved` and the rest have the types of version 1's, so they are the same entry. The two `Conversion`s
- * differ (version 2's names its member and what it credited), so both are here, and a decoded one is told apart by
- * `"member" in event.args`.
+ * Every event of either version, each once: version 2's `Contribution`, `MemberRemoved` and the rest have version 1's
+ * types. The two `Conversion`s differ, so both are here, and a decoded one is told apart by `"member" in event.args`.
  */
 export const fundEventAbi = parseAbi([
   ...fundEvents,
@@ -114,10 +107,7 @@ export const fundEventAbi = parseAbi([
   "event FeePaid(uint256 amount)",
 ]);
 
-/**
- * Every error `Fund` declares, in its order, then the five `FundV2` adds, without their libraries'
- * (contracts/src/Fund.sol, contracts/src/FundV2.sol): what a revert of either decodes to.
- */
+/** Every error `Fund` and `FundV2` declare, without their libraries'. */
 export const fundErrorAbi = parseAbi([
   "error InvalidParams()",
   "error NotMember()",
@@ -147,12 +137,11 @@ export const fundErrorAbi = parseAbi([
 ]);
 
 /**
- * `Fund.Action` and `FundV2.Action`, in the contracts' order (the first eight are the same). The agent only ever
- * proposes `Pay`, and `GiveBack` exists in version 2 only.
+ * `Fund.Action` and `FundV2.Action`, in the contracts' order (the first eight are the same). `GiveBack` exists in
+ * version 2 only.
  */
 export const Action = { Pay: 0, GiveBack: 8 } as const;
 
-/** The parts of `FundFactory` the agent and its tests use (contracts/src/FundFactory.sol). */
 export const fundFactoryAbi = parseAbi([
   "function fundCount() view returns (uint256)",
   "function funds(uint256) view returns (address)",
@@ -160,7 +149,6 @@ export const fundFactoryAbi = parseAbi([
   "event FundCreated(address indexed fund, address indexed creator, string name)",
 ]);
 
-/** The parts of `FundFactoryV2` the agent, the web and their tests use (contracts/src/FundFactoryV2.sol). */
 export const fundFactoryV2Abi = parseAbi([
   "function fundCount() view returns (uint256)",
   "function funds(uint256) view returns (address)",

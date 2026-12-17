@@ -4,56 +4,47 @@ import { fundAbi, fundFactoryAbi, fundV2Abi } from "./abi";
 import { FACTORIES, type Factory, type FundVersion, POOL, USDT, WARS } from "./chain";
 import type { FundEvent } from "./events";
 
-/** A fund and the contract it runs: where to read it from, and how. */
 export type FundRef = { address: Address; version: FundVersion };
 
-/** A fund's state, read from the chain at one block. */
 export type FundSnapshot = {
   address: Address;
   version: FundVersion;
-  /** The block every value was read at. */
   block: bigint;
-  /** The time of `block`, in Unix seconds: what the fund's week is measured by, never the server's clock. */
+  /** What the fund's week is measured by, never the server's clock. */
   timestamp: bigint;
   agent: Address;
   closed: boolean;
-  /** The current members, as the contract lists them: the only addresses the agent ever pays. */
+  /** The only addresses the agent ever pays. */
   members: readonly Address[];
-  /** What each member has contributed, in the fund's currency, in the order of `members`. */
+  /** In the order of `members`. */
   contributed: readonly bigint[];
   totalContributed: bigint;
-  /** How many proposals were ever made: the history must have as many ProposalCreated. */
+  /** The history must have as many ProposalCreated. */
   proposalCount: bigint;
   votesRequired: number;
   weeklyCap: bigint;
   startTime: bigint;
   week: bigint;
   spentThisWeek: bigint;
-  /** The token the fund keeps its money in. Version 1: wARS. */
   currency: Address;
-  /** The dollar it also takes, or null if it takes none (version 2 only). Version 1: USDT. */
   dollar: Address | null;
-  /** The Uniswap pool its dollar converts in, null without a dollar. Version 1: the wARS / USDT pool. */
   pool: Address | null;
-  /** The fee a conversion pays, in basis points, and what the fund still owes of it. Version 1: none. */
   feeBps: number;
   feeOwed: bigint;
   balanceCap: bigint;
   /** What the fund can pay: version 1, its balance of the currency; version 2, `availableCurrency()`. */
   currencyBalance: bigint;
-  /** All the dollar it holds, pending and sent directly to it; 0 without a dollar. */
   dollarBalance: bigint;
-  /** Version 2, in the order of `members`: each one's pending dollars, and their gross TWAP value (`quoteDollar`). Version 1: zeros. */
+  /** In the order of `members`: each one's pending dollars, and their gross TWAP value (`quoteDollar`). */
   pendingDollar: readonly bigint[];
   pendingValue: readonly bigint[];
   totalPendingDollar: bigint;
-  /** Version 2: how many proposals the agent made in the fund's current week (`proposalsInWeek`). Version 1: 0. */
   agentProposalsThisWeek: bigint;
 };
 
 /**
- * The reads the agent needs from a Celo client. `getBlock` is typed by what is read of it, the block's time: a client made for
- * Celo returns Celo's own block type, which `PublicClient's` generic one doesn't accept.
+ * `getBlock` is typed by what is read of it: a client made for Celo returns Celo's own block type, which
+ * `PublicClient`'s generic one doesn't accept.
  */
 export type CeloReader = Pick<PublicClient, "getBlockNumber" | "multicall" | "readContract"> & {
   getBlock(parameters: { blockNumber: bigint }): Promise<{ timestamp: bigint }>;
@@ -62,14 +53,8 @@ export type CeloReader = Pick<PublicClient, "getBlockNumber" | "multicall" | "re
 type At = { allowFailure: false; blockNumber: bigint };
 
 /**
- * Reads a fund's state, every value at the same block: `blockNumber`, or else the latest one. viem keeps a block number for a few
- * seconds and doesn't refresh it when a receipt comes back at once, so the kept one could be older than a transaction this process
- * just saw land, and the snapshot and its history would miss it (a reimbursement with it: see decideExpense). An older block is
- * for the photo of a week that closed. `timestamp` is that block's time.
- *
- * A version 1 fund is wARS with USDT and no fee; a version 2 fund says its own currency, dollar, pool and fee. A version 2 fund
- * with no dollar never asks for the dollar's balance, for `quoteDollar` (which reverts with `NoDollar`, even for 0) or for anything
- * of a pool.
+ * viem keeps a block number for a few seconds and doesn't refresh it when a receipt comes back at once, so the kept one
+ * could be older than a transaction this process just saw land, and the snapshot and its history would miss it.
  */
 export async function readFund(client: CeloReader, fund: FundRef, blockNumber?: bigint): Promise<FundSnapshot> {
   const block = blockNumber ?? (await client.getBlockNumber({ cacheTime: 0 }));
@@ -81,10 +66,7 @@ export async function readFund(client: CeloReader, fund: FundRef, blockNumber?: 
   return { address: fund.address, version: fund.version, block, timestamp, ...state };
 }
 
-/**
- * What both versions have and name the same, so `fundAbi` reads either. Called once the first read says the week and the
- * members.
- */
+/** What both versions have and name the same, so `fundAbi` reads either. */
 async function readHistoryCounters(client: CeloReader, fund: Address, at: At, week: bigint, members: readonly Address[]) {
   const [spentThisWeek, proposalCount, contributed] = await Promise.all([
     client.readContract({ address: fund, abi: fundAbi, functionName: "spentInWeek", args: [week], blockNumber: at.blockNumber }),
@@ -226,10 +208,7 @@ async function readVersion2(client: CeloReader, fund: Address, at: At) {
   };
 }
 
-/**
- * Every fund the factories have created, each with its version: the oldest factory's first, and each factory's in the order
- * it created them. Both factories list their funds the same way, which is why `fundFactoryAbi` reads either.
- */
+/** Both factories list their funds the same way, which is why `fundFactoryAbi` reads either. */
 export async function listFunds(client: CeloReader, factories: readonly Factory[] = FACTORIES): Promise<FundRef[]> {
   const oldestFirst = [...factories].sort((a, b) => (a.block < b.block ? -1 : a.block > b.block ? 1 : 0));
   const listed = await Promise.all(
@@ -258,10 +237,9 @@ export const WEEK = 604_800n;
 export const MAX_PROPOSALS_PER_WEEK = 10n;
 
 /**
- * The block the fund's current week began in, at a block a second as on Celo. It goes by the snapshot's own block and the
- * time of it, never the server's clock: on the fork and in the e2e the chain runs ahead of it. A chain that skipped
- * time inside the week (those two) puts it earlier than it was, so the last blocks of the week before would count in
- * this one. Never before block 0.
+ * At a block a second, as on Celo, from the snapshot's block and its time, never the server's clock: on the fork and in
+ * the e2e the chain runs ahead of it. A chain that skipped time inside the week (those two) puts it earlier than it
+ * was, so the last blocks of the week before would count in this one.
  */
 export function weekStartBlock(fund: FundSnapshot): bigint {
   const elapsed = fund.timestamp - (fund.startTime + fund.week * WEEK);
@@ -269,13 +247,9 @@ export function weekStartBlock(fund: FundSnapshot): bigint {
 }
 
 /**
- * How many of the agent's proposals this week a member may still ask for. In the app the agent proposes
- * everyone's expenses and give-backs, so its MAX_PROPOSALS_PER_WEEK are in practice the whole fund's, and the contract's
- * count is only the agent's. Every member keeps at least one: `left` is what the agent has left this week (`free`), less
- * one for each of the other members who hasn't had any yet. A member who hasn't had any keeps one all the same while
- * `free` is above 0, even if a member replaced or added in the week leaves fewer places than members waiting: the
- * alternative is that nobody has one all week. Once `free` is 0 (the contract's count) `left` is 0 for everyone.
- * `used` is the agent's proposals since the week began that name `member`. Version 1 has no such limit: null.
+ * In the app the agent proposes everyone's expenses and give-backs, so its MAX_PROPOSALS_PER_WEEK are in practice the
+ * whole fund's. Every member keeps at least one: `left` is what the agent has left this week, less one for each of the
+ * other members who hasn't had any yet.
  */
 export function proposalQuota(
   fund: FundSnapshot,
@@ -303,10 +277,8 @@ export function proposalQuota(
 type BlockTimes = Pick<PublicClient, "getBlock" | "getBlockNumber">;
 
 /**
- * The first and last block of the fund's week `week`: the last is the last one with a time below
- * startTime + (week + 1) × WEEK. `from` is a block at or before the week's first one: the fund's creation. On Celo
- * there is one block a second, so a guess from the latest block is right and two reads confirm each end; when they
- * don't (the e2e's fork moves its clock ahead), it searches by bisection. Throws if the week hasn't closed yet.
+ * `from` is a block at or before the week's first one. On Celo there is one block a second, so a guess from the latest
+ * block is right and two reads confirm each end; when they don't (the e2e's fork moves its clock ahead), it bisects.
  */
 export async function weekBlockRange(
   client: BlockTimes,
@@ -322,7 +294,7 @@ export async function weekBlockRange(
   return { first, last };
 }
 
-/** The last block from `from` on with a time below `time`, or `from − 1` if there's none. `latest` is at or past `time`. */
+/** `latest` is at or past `time`. */
 async function lastBlockBefore(
   timeOf: (block: bigint) => Promise<bigint>,
   time: bigint,

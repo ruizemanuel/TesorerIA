@@ -4,18 +4,10 @@ import type { FundSnapshot } from "./fund";
 import { type DailyActivity, conversionLimits } from "./limits";
 import type { ConversionQuote, References } from "./market";
 
-/** Under 5 USDT, the agent leaves the USDT where it is. */
 export const MIN_CONVERSION_USDT = 5_000_000n;
-/** The pool must hold at least this many times the currency a conversion takes. */
 export const POOL_DEPTH_MULTIPLE = 10n;
-/** How far the pool's price may be from Chainlink's, in basis points. */
 export const MAX_REFERENCE_DEVIATION_BPS = 200n;
-/**
- * Chainlink's USDT / USD on Celo: older than 26 hours, the agent waits. The currency's own feed has its age in the
- * table (`reference.maxAge`), since each one updates at its own pace.
- */
 export const DOLLAR_REFERENCE_MAX_AGE = 26n * 3_600n;
-/** How far ahead of the agent's clock a Chainlink update may be dated, in seconds. */
 export const MAX_CLOCK_SKEW = 300n;
 /** `minCurrencyOut` sits this far under the quote, not at the contract's 2% floor. */
 export const SLIPPAGE_BPS = 50n;
@@ -23,26 +15,15 @@ export const SLIPPAGE_BPS = 50n;
 const CONTRACT_FLOOR_BPS = 9_800n;
 const BPS = 10_000n;
 
-/**
- * Why the agent left a fund's USDT unconverted this time. The web says it in its own words (F8) and never
- * reads `reason`, which is for the log.
- */
+/** The web says it in its own words and never reads `reason`, which is for the log. */
 export type SkipCode = "daily-limit" | "price-reference" | "pool-depth" | "price-gap" | "price-floor";
 
-/**
- * What to do about a fund's dollars: nothing, wait for a reason, or ask for a quote of `dollarAmount`. In a version 2
- * fund, a quote also says whose dollars and how much of each (`members` and `amounts`, in the contract's order).
- */
 export type ConversionPlan =
   | { kind: "none" }
   | { kind: "skip"; code: SkipCode; reason: string }
   | { kind: "quote"; dollarAmount: bigint; members?: Address[]; amounts?: bigint[] };
 
-/**
- * How much of the fund's dollars to convert now, within the agent's limits. A version 1 fund converts all it holds. In
- * version 2 only what members have pending counts (what was sent straight to the fund is nobody's, so it stays), and
- * it's taken from the members in the contract's order, the last one possibly with only part of what they have pending.
- */
+/** In version 2 only what members have pending counts: what was sent straight to the fund is nobody's, so it stays. */
 export function planConversion(fund: FundSnapshot, today: DailyActivity): ConversionPlan {
   const waiting = fund.version === 2 ? fund.pendingDollar.reduce((sum, amount) => sum + amount, 0n) : fund.dollarBalance;
   if (waiting < MIN_CONVERSION_USDT) return { kind: "none" };
@@ -77,18 +58,11 @@ function percent(bps: bigint): string {
   return (Number(bps) / 100).toFixed(2);
 }
 
-/** How long a feed has gone without an update and how long it may, in hours ("26.0 hours old (26 at most)") or, under an hour, minutes. */
 function agedText(age: bigint, maxAge: bigint): string {
   const [unit, seconds] = maxAge >= 3_600n ? (["hours", 3_600] as const) : (["minutes", 60] as const);
   return `${(Number(age) / seconds).toFixed(1)} ${unit} old (${Number(maxAge) / seconds} at most)`;
 }
 
-/**
- * Whether to convert at this quote: Chainlink is fresh, the pool is deep enough, and its price is
- * close to Chainlink's. If so, `minCurrencyOut` is the quote less SLIPPAGE_BPS, and never under the contract's floor.
- * `currency` is the fund's: its table entry says which way its feed is quoted, how old it may be, and each token's
- * decimals.
- */
 export function decideConversion({
   quote,
   references,
@@ -107,7 +81,6 @@ export function decideConversion({
   // `planConversion` has no quote to ask for in a fund without a dollar, so this is never reached with one.
   if (dollar === null) throw new Error(`${currency.symbol} has no dollar to convert`);
   const { currencyUsd, dollarUsd } = references;
-  // "USD / ARS" for a feed in pesos per dollar, "MXN / USD" for one in dollars per peso.
   const code = currency.symbol.slice(1);
   const currencyFeed = reference.perUsd ? `USD / ${code}` : `${code} / USD`;
   for (const [name, feed, maxAge] of [
@@ -123,8 +96,6 @@ export function decideConversion({
   if (quote.poolCurrency < POOL_DEPTH_MULTIPLE * quote.quotedCurrency) {
     return { kind: "skip", code: "pool-depth", reason: `The pool holds less than 10 times the ${currency.symbol} this conversion takes` };
   }
-  // The currency per dollar by Chainlink: its feed (either way round) times USD per dollar, with the dollar's units
-  // turned into the currency's by the decimals of the table.
   const units = quote.dollarAmount * 10n ** BigInt(currency.decimals - dollar.decimals);
   const referenceCurrency = reference.perUsd
     ? (units * currencyUsd.answer * dollarUsd.answer) / 10n ** BigInt(currencyUsd.decimals + dollarUsd.decimals)
