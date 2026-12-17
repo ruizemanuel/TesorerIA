@@ -104,7 +104,7 @@ describe("getLocale", () => {
   });
 });
 
-describe("the country of a page outside any fund (spec, 6)", () => {
+describe("the country of a page outside any fund", () => {
   it("takes the IP's country only when it's offered", async () => {
     mockHeaders({ "x-vercel-ip-country": "MX" });
     expect(await getPageCountry()).toBe("MX");
@@ -142,7 +142,7 @@ describe("the country of a page outside any fund (spec, 6)", () => {
   });
 });
 
-describe("the country of an API request (spec, 6)", () => {
+describe("the country of an API request", () => {
   it("takes the IP's country only when it's offered", () => {
     expect(requestCountryOf(apiRequest({ "x-vercel-ip-country": "MX" }))).toBe("MX");
     expect(requestCountryOf(apiRequest({}))).toBe("AR");
@@ -165,7 +165,7 @@ describe("the country of an API request (spec, 6)", () => {
     expect(requestCountryOf(apiRequest({ "x-vercel-ip-country": "AR", "x-page-country": "MX" }))).toBe("MX");
     expect(requestCountryOf(apiRequest({ "x-page-country": "AR", "x-vercel-ip-country": "MX" }))).toBe("AR");
     expect(messagesOf(apiRequest({ "x-page-country": "MX" }))).toBe(messagesFor("es", "MX"));
-    // A fund's country is still its own after the country is turned off (spec of Mexico, 13).
+    // A fund's country is still its own after the country is turned off.
     request.mexicoOff = true;
     expect(requestCountryOf(apiRequest({ "x-page-country": "MX" }))).toBe("MX");
     // A Brazilian fund's pages say Brazil, whatever the IP's.

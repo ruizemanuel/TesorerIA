@@ -38,7 +38,7 @@ export async function addUser(db: Db, name: string, account: Address = randomAcc
   return user!;
 }
 
-/** A live fund with these members, in this order: the spec's defaults (4). A v1 fund in wARS unless `version` and `currency` say otherwise. */
+/** A live fund with these members, in this order, and a new fund's default rules. A v1 fund in wARS unless `version` and `currency` say otherwise. */
 export async function addLiveFund(
   db: Db,
   {

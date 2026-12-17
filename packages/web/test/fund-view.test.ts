@@ -86,8 +86,8 @@ describe("buildFundView", () => {
   });
 
   it("takes a week below what was asked as not put in, while your part stays the contract's", () => {
-    // Ana put in week 2's fee and 1.000 of it went: given back (spec, 7.3), or lost converting her USDT (conversion-loss
-    // design). Fund._split still counts what she contributed: the contract can't lower it.
+    // Ana put in week 2's fee and 1.000 of it went: given back, or lost converting her USDT.
+    // Fund._split still counts what she contributed: the contract can't lower it.
     const contributed = [30_000n * WARS, 30_000n * WARS, 30_000n * WARS];
     const { rows, me } = view({ contributed, totalContributed: 90_000n * WARS }, ANA, { paid: weeks([[ANA, 2n, FEE - 1_000n * WARS]]) });
     expect(rows[0]?.owed).toBe(1_000n * WARS);

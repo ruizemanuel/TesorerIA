@@ -5,7 +5,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("fundChatTransport (spec, 8.2)", () => {
+describe("fundChatTransport", () => {
   it("asks the fund's chat route with the page's country, so an expired session is answered in its Spanish", async () => {
     const asks: { url: string; headers: Headers }[] = [];
     vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {

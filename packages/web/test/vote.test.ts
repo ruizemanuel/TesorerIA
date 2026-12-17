@@ -27,7 +27,7 @@ describe("executeCalls", () => {
 });
 
 describe("addMemberCalls", () => {
-  it("proposes adding the account, alone, with no second address, amount or note (spec, 9.4)", () => {
+  it("proposes adding the account, alone, with no second address, amount or note", () => {
     const LUCAS = getAddress("0x000000000000000000000000000000000000aaa4");
     expect(decode(addMemberCalls({ fund: FUND, account: LUCAS }))).toEqual([{ functionName: "propose", args: [1, LUCAS, zeroAddress, 0n, ""] }]);
   });

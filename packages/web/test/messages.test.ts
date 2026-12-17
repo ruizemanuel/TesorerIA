@@ -753,7 +753,7 @@ describe("the dictionaries", () => {
     );
   });
 
-  it("say a version 2 fund's fee before it's created, before joining it and in its rules (spec, 5.5)", () => {
+  it("say a version 2 fund's fee before it's created, before joining it and in its rules", () => {
     const [percentEs, percentEn] = [formatPercent(25, AR_ES), formatPercent(25, AR_EN)];
     const beforeEs = `De cada aporte, el 0,25${NBSP}% va a TesorerIA para cubrir lo que cuestan las operaciones del fondo. Queda fijo cuando se crea.`;
     const beforeEn = "0.25% of each contribution goes to TesorerIA to cover what the fund's operations cost. It's fixed once the fund is created.";

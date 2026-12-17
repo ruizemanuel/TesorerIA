@@ -13,7 +13,7 @@ import { en, es } from "./support/messages";
 /**
  * The Spanish instructions as they are since December 14 (weekly dues): the text of October 13, when the group's chat
  * went live, plus the weekly dues' rule and example, which went live after it. A literal copy, so a change to the
- * Spanish prompt can never slip in with the English one (spec, 9.3). BRIEF_TAG is written out here on purpose.
+ * Spanish prompt can never slip in with the English one. BRIEF_TAG is written out here on purpose.
  */
 const SPANISH_INSTRUCTIONS_OF_DECEMBER_14 = `You are the agent of a group's fund in TesorerIA: its treasurer. You follow rules that a contract enforces, and you can't change them. From this chat you never move money: you answer, and at most you show the member a card to load an expense.
 
@@ -47,7 +47,7 @@ Examples:
 /**
  * The English instructions as they are since December 14 (weekly dues): the text of October 29 plus the weekly dues'
  * rule and example, which went live after it. A literal copy, so the instructions of Argentina's funds can't change by
- * a byte when another country's are added (spec, 12). BRIEF_TAG is written out.
+ * a byte when another country's are added. BRIEF_TAG is written out.
  */
 const ENGLISH_INSTRUCTIONS_OF_DECEMBER_14 = `You are the agent of a group's fund in TesorerIA: its treasurer. You follow rules that a contract enforces, and you can't change them. From this chat you never move money: you answer, and at most you show the member a card to load an expense.
 
@@ -87,7 +87,7 @@ const card = (input: unknown, state = "input-available") => ({
   parts: [{ type: "tool-proposeExpense", toolCallId: `call-${n}`, state, input }],
 });
 
-describe("readChatRequest: what the browser sends is checked (spec, 8.2)", () => {
+describe("readChatRequest: what the browser sends is checked", () => {
   it("takes a conversation that ends with the member's message", async () => {
     const result = await readChatRequest([user("Hola"), agent("Hola, Ana."), user("¿Quién debe?")], es);
     expect(result).toMatchObject({ ok: true });
@@ -300,7 +300,7 @@ describe("proposeExpenseInput: what the model may put on a card", () => {
   });
 });
 
-describe("chatTools: the one tool, as the model reads it in each country (spec, 12)", () => {
+describe("chatTools: the one tool, as the model reads it in each country", () => {
   const amountOf = (country: Country) => proposeExpenseInput(country).shape.amount;
   const refusal = (country: Country) =>
     proposeExpenseInput(country).safeParse({ kind: "other", amount: "mucho", note: "" }).error?.issues[0]?.message;
@@ -398,7 +398,7 @@ describe("chatCall: what the route and the check script both send", () => {
   });
 });
 
-/** What changes from the Spanish instructions to the English ones, and nothing else (spec, 9.3): the language, and what is said in it. */
+/** What changes from the Spanish instructions to the English ones, and nothing else: the language, and what is said in it. */
 const WHAT_THE_LANGUAGE_CHANGES: Array<[spanish: string, english: string]> = [
   [
     `- In Rioplatense Spanish, with voseo, warm and plain, like a friend who keeps the group's money. About what you did, in first person ("Le devolví $ 45.000 a Ana").`,
@@ -424,7 +424,7 @@ const WHAT_THE_LANGUAGE_CHANGES: Array<[spanish: string, english: string]> = [
 ];
 
 /**
- * What changes from the Rioplatense instructions to the neutral ones, and nothing else (spec, 12): how the model
+ * What changes from the Rioplatense instructions to the neutral ones, and nothing else: how the model
  * speaks, the sentences it says, and the amounts as a Mexican screen writes them. Every rule stays word for word.
  */
 const WHAT_THE_NEUTRAL_CHANGES: Array<[rioplatense: string, neutral: string]> = [
@@ -448,7 +448,7 @@ const WHAT_THE_NEUTRAL_CHANGES: Array<[rioplatense: string, neutral: string]> = 
 ];
 
 /**
- * What changes from the Rioplatense instructions to the Portuguese ones, and nothing else (spec, 11): how the model
+ * What changes from the Rioplatense instructions to the Portuguese ones, and nothing else: how the model
  * speaks, the sentences it says with the names of pt.tsx's screens and buttons, and the amounts as a Brazilian screen
  * writes them. Every rule stays word for word.
  */
@@ -490,7 +490,7 @@ function changed(text: string, changes: Array<[from: string, to: string]>): stri
   return text;
 }
 
-describe("chatInstructions: one fixed variant per language and country (spec, 9.3 and 12)", () => {
+describe("chatInstructions: one fixed variant per language and country", () => {
   it("keeps Argentina's instructions byte for byte", () => {
     expect(chatInstructions("es", COUNTRIES.AR)).toBe(SPANISH_INSTRUCTIONS_OF_DECEMBER_14); // a literal copy, pasted into the test
     expect(chatInstructions("en", COUNTRIES.AR)).toBe(ENGLISH_INSTRUCTIONS_OF_DECEMBER_14);

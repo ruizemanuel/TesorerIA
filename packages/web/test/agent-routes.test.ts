@@ -117,7 +117,7 @@ describe("POST /api/agent/heartbeat", () => {
     logged.mockRestore();
   });
 
-  it("writes the week summaries on a heartbeat, and on the run after a contribution too (spec, 9.4)", async () => {
+  it("writes the week summaries on a heartbeat, and on the run after a contribution too", async () => {
     // Both run the agent as a heartbeat under its lock, so whichever one gets the lock writes the photo.
     summaries.write.mockClear();
     expect((await beat(`Bearer ${SECRET}`)).status).toBe(200);

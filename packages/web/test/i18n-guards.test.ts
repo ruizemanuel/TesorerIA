@@ -52,11 +52,11 @@ const STAND_INS = ["X", "Z", 2, 3];
 /** Every sentence of a dictionary, with its functions called on stand-in values. */
 const sentences = (dictionary: unknown): string[] => sentencesAt(dictionary).map(([, sentence]) => sentence);
 
-/** The words of the interface that are jargon (spec, 9.2). */
+/** The words of the interface that are jargon. */
 const JARGON = /\b(gas|hash(es)?|wallets?|blockchains?|tokens?|smart accounts?)\b/i;
 const jargonIn = (said: string[]) => said.filter((sentence) => JARGON.test(sentence));
 
-describe("no Spanish outside the dictionaries (spec, 11)", () => {
+describe("no Spanish outside the dictionaries", () => {
   // Text members wrote isn't in the code; what's here is the Spanish that has a reason to stay in code.
   const ALLOWED = new Set([
     "lib/chat/scripted-model.ts", // the e2e's stand-in model, which runs in Spanish
@@ -83,7 +83,7 @@ describe("no Spanish outside the dictionaries (spec, 11)", () => {
   });
 });
 
-describe("no jargon in any language (spec, 9.2)", () => {
+describe("no jargon in any language", () => {
   it("never says gas, hash, wallet, blockchain, token or smart account", () => {
     for (const dictionary of [es, en]) expect(jargonIn(sentences(dictionary))).toEqual([]);
   });
@@ -93,7 +93,7 @@ describe("no jargon in any language (spec, 9.2)", () => {
   });
 });
 
-describe("the neutral Spanish (spec, 7)", () => {
+describe("the neutral Spanish", () => {
   /**
    * The words of es.tsx that end in a stressed á, é or í (and an s) and aren't voseo, and those the neutral Spanish
    * adds: tú's own forms (estás, podrás), the agent's first person in the past (pasé, devolví), and plain words (más,
@@ -170,7 +170,7 @@ describe("the neutral Spanish (spec, 7)", () => {
   });
 });
 
-describe("the Portuguese (spec, 8)", () => {
+describe("the Portuguese", () => {
   /**
    * Spanish words that Portuguese writes otherwise: their presence means a sentence wasn't translated. "semana" is left
    * out: Portuguese writes it the same, and so are "confirma" and "toca", which Portuguese conjugates the same way.
@@ -297,9 +297,9 @@ function inPageOf(country: Country, dictionary: Dictionary): Array<[path: string
   return sentencesAt(dictionary, (path) => args[path] ?? STAND_INS);
 }
 
-describe("no Argentina in a page of Mexico (spec, 4)", () => {
+describe("no Argentina in a page of Mexico", () => {
   const MEXICO = COUNTRIES.MX;
-  /** The names of the countries "¿De dónde es el grupo?" links to (spec, 9): with more than one offered, any page lists Argentina's. */
+  /** The names of the countries "¿De dónde es el grupo?" links to: with more than one offered, any page lists Argentina's. */
   const NAMES_THE_COUNTRIES = new Set(["create.countryName.AR"]);
   const ARGENTINA = /wARS|\bARS\b|CBU|CVU|\balias\b|Argentin|app de Ripio|Ripio app|\bla app\b|\bthe app\b/i;
 
@@ -320,7 +320,7 @@ describe("no Argentina in a page of Mexico (spec, 4)", () => {
   });
 });
 
-describe("no Argentina or Mexico in a page of Brazil (spec, 4)", () => {
+describe("no Argentina or Mexico in a page of Brazil", () => {
   const BRAZIL = COUNTRIES.BR;
   const ELSEWHERE =
     /wARS|\bARS\b|CBU|CVU|\balias\b|Argentin|wMXN|\bMXN\b|CLABE|Ciudad de México|Mexico City|app de Ripio|app da Ripio|aplicativo da Ripio|Ripio app|\bthe app\b|\bpesos?\b/i;
@@ -343,7 +343,7 @@ describe("no Argentina or Mexico in a page of Brazil (spec, 4)", () => {
   });
 });
 
-describe("no other country in a page of Colombia, and no Colombia in a page of Mexico (spec, 4)", () => {
+describe("no other country in a page of Colombia, and no Colombia in a page of Mexico", () => {
   const ELSEWHERE =
     /wARS|\bARS\b|CBU|CVU|\balias\b|Argentin|wMXN|\bMXN\b|CLABE|Ciudad de México|Mexico City|wBRL|\bBRL\b|\bPix\b|Brasília|app de Ripio|Ripio app|\bla app\b|\bthe app\b/i;
   const COLOMBIA = /Bre-B|wCOP|\bCOP\b|Colombia/i;

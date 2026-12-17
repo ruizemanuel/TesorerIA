@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { RETRY_DELAYS_MS, RETRY_WINDOW_MS, nextRetryDelay } from "../src/lib/retry";
 
-describe("nextRetryDelay: the error page tries again by itself (spec, 9.2)", () => {
+describe("nextRetryDelay: the error page tries again by itself", () => {
   const now = 10_000_000;
 
   it("waits a little, then longer, and then leaves it to the person", () => {

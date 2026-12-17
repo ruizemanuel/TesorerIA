@@ -158,7 +158,7 @@ describe("each page's title in the link preview", () => {
     });
   });
 
-  it("names the invitation to a fund of Brazil in Portuguese, or in English to a browser and a cookie in Spanish (spec of Brazil, Review Focus 1)", async () => {
+  it("names the invitation to a fund of Brazil in Portuguese, or in English to a browser and a cookie in Spanish", async () => {
     const ana = await addUser(state.db!, "Ana");
     const fund = await addLiveFund(state.db!, { creatorId: ana.id, address: FUND, members: [ana.id], currency: COUNTRIES.BR.currency.token });
     const title = async () => {

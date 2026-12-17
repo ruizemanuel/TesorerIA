@@ -24,7 +24,7 @@ const apiError = (statusCode: number, responseBody: string) =>
   new APICallError({ message: responseBody, url: "/api/funds/x/chat", requestBodyValues: {}, statusCode, responseBody });
 const answer = (parts: ChatUIMessage["parts"], metadata?: ChatUIMessage["metadata"]): ChatUIMessage => ({ id: "a", role: "assistant", parts, metadata });
 
-describe("proposalPreview: what the card says before it's confirmed (spec, 9.2)", () => {
+describe("proposalPreview: what the card says before it's confirmed", () => {
   it("says the agreed expense comes back if it fits in what's left of the week", () => {
     expect(proposalPreview({ kind: "agreed", amount: "45.000", note: "Jueves" }, rules, es)).toEqual({
       kind: "la cancha (el gasto acordado)",

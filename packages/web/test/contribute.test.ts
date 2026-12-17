@@ -55,7 +55,7 @@ describe("rampUrl", () => {
   const wars = currencyOf(WARS)!;
   const wmxn = currencyOf(COUNTRIES.MX.currency.token)!;
 
-  it("opens Ripio's ramp for wARS on Celo, to the member's own account (spec, 10)", () => {
+  it("opens Ripio's ramp for wARS on Celo, to the member's own account", () => {
     expect(rampUrl(ME, wars)).toBe(`https://ramp.ripio.com/?country=AR&chain=42220&token=WARS&address=${ME}`);
   });
 
@@ -106,7 +106,7 @@ describe("what Aportar offers", () => {
   });
 
   it("proposes the fee less what was paid ahead the week before", () => {
-    // Week 2: Ana put in a fee and a half in week 1, so half of week 2's is paid (weekly-dues design).
+    // Week 2: Ana put in a fee and a half in week 1, so half of week 2's is paid.
     const fee = pesos(10_000);
     const { me } = buildFundView({
       snapshot: snapshot(),

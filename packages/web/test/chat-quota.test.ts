@@ -21,7 +21,7 @@ beforeEach(async () => {
 
 const reserve = (userId: string, memberLimit = 3, globalLimit = 100) => reserveChatMessage(db, { userId, fundId, memberLimit, globalLimit });
 
-describe("reserveChatMessage: the chat's daily caps (spec, 8.2)", () => {
+describe("reserveChatMessage: the chat's daily caps", () => {
   it("keeps one row per message and says how many the member has left, until their cap", async () => {
     expect(await reserve(ana.id)).toMatchObject({ ok: true, remaining: 2 });
     expect(await reserve(ana.id)).toMatchObject({ ok: true, remaining: 1 });

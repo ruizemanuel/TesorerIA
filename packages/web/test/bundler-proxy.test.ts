@@ -341,7 +341,7 @@ describe("checkCalls", () => {
     }
   });
 
-  it("lets a live fund's member pass their own wARS to any address, alone: Pasar a pesos (spec, 6)", () => {
+  it("lets a live fund's member pass their own wARS to any address, alone: Pasar a pesos", () => {
     expect(checkCalls(asRead(cashOutCalls({ token: WARS, to: OTHER, amount: 10n ** 18n })), member)).toEqual({ ok: true, createsFund: false });
     expect(checkCalls([transfer(WARS, randomAccount(), 1n)], member)).toEqual({ ok: true, createsFund: false });
   });
@@ -368,7 +368,7 @@ describe("checkCalls", () => {
   const propose = (action: number, a: Address, b: Address = zeroAddress, amount = 0n, note = "") =>
     fundCall(FUND, encodeFunctionData({ abi: memberFundAbi, functionName: "propose", args: [action, a, b, amount, note] }));
 
-  it("lets a live fund's member propose adding someone who asked to join it, alone (spec, 9.4)", () => {
+  it("lets a live fund's member propose adding someone who asked to join it, alone", () => {
     expect(checkCalls(asRead(addMemberCalls({ fund: FUND, account: LUCAS })), asked)).toEqual({ ok: true, createsFund: false });
   });
 
@@ -729,7 +729,7 @@ describe("authorizeBundlerRequest", () => {
     expect(MAX_CREATE_FUND_GAS).toBe(10_000_000n);
   });
 
-  it("sponsors a live member's pass to pesos, within the 2M ceiling, and nobody else's (spec, 6)", async () => {
+  it("sponsors a live member's pass to pesos, within the 2M ceiling, and nobody else's", async () => {
     const { db, stranger, founder, juan, ana } = await people();
     const pass = safeCallData(cashOutCalls({ token: WARS, to: OTHER, amount: 10n ** 18n }));
     for (const method of SPONSORED) {
@@ -1171,7 +1171,7 @@ describe("authorizeBundlerRequest", () => {
     });
   });
 
-  it("sponsors proposing someone with an open request, and not once it expired or the fund has 10 members (Review Focus 4)", async () => {
+  it("sponsors proposing someone with an open request, and not once it expired or the fund has 10 members", async () => {
     const db: Db = await testDb();
     const juan = await addUser(db, "Juan");
     const lucas = await addUser(db, "Lucas");

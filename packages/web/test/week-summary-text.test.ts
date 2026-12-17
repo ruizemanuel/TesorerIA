@@ -18,7 +18,7 @@ const LINK = "https://tesoreriaia.vercel.app/f/0x9A74F670F3c59Ae4B8450fdD477b046
 /** The real fund's first week: from Sunday 11/10 at 21:19 to Sunday 18/10, Buenos Aires time. */
 const START = 1_791_764_388n;
 
-/** The approved example (spec, 9.4): 6 of 8 paid, Juan and Pedro owe, the pitch paid back and the balls approved. */
+/** The approved example: 6 of 8 paid, Juan and Pedro owe, the pitch paid back and the balls approved. */
 function facts(change: Partial<WeekSummaryFacts> = {}): WeekSummaryFacts {
   return {
     week: 0n,
@@ -44,7 +44,7 @@ const text = (f: WeekSummaryFacts, m = es, link: string | null = LINK, names = N
 /** The amounts keep their non-breaking space, as everywhere (formatMoney). */
 const $ = (written: string) => written.replaceAll("$ ", `$${NBSP}`).replaceAll("ARS ", `ARS${NBSP}`);
 
-describe("weekSummaryText: the summary that goes to the group (spec, 9.4)", () => {
+describe("weekSummaryText: the summary that goes to the group", () => {
   it("writes the approved text in Spanish, word for word", () => {
     expect(text(facts())).toBe(
       $(`TesorerIA · Fútbol de los jueves
@@ -178,7 +178,7 @@ Para pagar a cota: ${LINK}`,
     expect(text(facts(), pt, LINK, names)).toContain(linkLine);
   });
 
-  it("says a payment that gave a contribution back as one, without its note (spec, 7.3)", () => {
+  it("says a payment that gave a contribution back as one, without its note", () => {
     const back = facts({ payments: [{ member: FEDE, amount: 10_000n * WARS, note: "reintegro por depositar en otro fondo", givenBack: true }] });
     expect(text(back)).toContain($("· Se aprobó devolverle $ 10.000 de su aporte a Fede.\n"));
     expect(text(back, en)).toContain($("· Giving Fede back ARS 10,000 of their contribution was approved.\n"));

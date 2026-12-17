@@ -327,7 +327,7 @@ describe("in the language of the request", () => {
   });
 });
 
-describe("in the draft's country, and outside one in the IP's (spec, 6)", () => {
+describe("in the draft's country, and outside one in the IP's", () => {
   /** A browser in Mexico: Vercel says so in x-vercel-ip-country, and Mexico is offered. */
   const fromMexico = (body: unknown) =>
     new Request("http://localhost:3000/api", { method: "POST", headers: { "content-type": "application/json", "x-vercel-ip-country": "MX" }, body: JSON.stringify(body) });

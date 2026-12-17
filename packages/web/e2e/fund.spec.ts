@@ -109,9 +109,9 @@ test("three friends create a fund, contribute, get the agreed expense back, vote
   expect(await fundV2(fundAddress).read.currency()).toBe(WARS);
   await printOperationGas("Ana's createFund on FundFactoryV2, with her Safe deployed in it", anaAccount, beforeCreating);
 
-  // Ana leaves, and comes back to the fund by entering with her passkey (spec, 11: "entrar"). On the way out, Tu cuenta
-  // lists her funds (spec, 9.4 C): this one, marked, and the way to create another; and below them, the link the fund
-  // was shared with, to invite someone now that it's live (spec, 9.4 B).
+  // Ana leaves, and comes back to the fund by entering with her passkey. On the way out, Tu cuenta
+  // lists her funds: this one, marked, and the way to create another; and below them, the link the fund
+  // was shared with, to invite someone now that it's live.
   await open(ana, `${fund}?p=cuenta`);
   const yourFunds = ana.getByRole("dialog", { name: "Tu cuenta" }).getByRole("region", { name: "Tus fondos" });
   await expect(yourFunds.getByText(/^Fútbol de los jueves · estás acá$/)).toBeVisible();
@@ -153,7 +153,7 @@ test("three friends create a fund, contribute, get the agreed expense back, vote
   await give(betoAccount, { usdt: 10_000_000n });
   await open(beto, `${fund}?p=aportar`);
   await expect(onScreen(beto, /Cubre los \$\s10\.000, al precio de ahora\./)).toBeVisible();
-  // It fits the phone: the amount, written large, takes only the room its currency leaves it (spec, 9.7).
+  // It fits the phone: the amount, written large, takes only the room its currency leaves it.
   const outside = await beto.getByRole("dialog", { name: "Aportar" }).evaluate((dialog) => {
     const edge = dialog.getBoundingClientRect().right;
     return [...dialog.querySelectorAll("*")].filter((element) => element.getBoundingClientRect().right > edge + 0.5).length;
@@ -171,7 +171,7 @@ test("three friends create a fund, contribute, get the agreed expense back, vote
     await beto.goto(`${fund}/movimientos`);
     await expect(onScreen(beto, /Pasé a pesos los 10\sUSDT de Beto/)).toBeVisible({ timeout: 5_000 });
   }).toPass({ timeout: 120_000 });
-  // Ana's inicio, open all along and never reloaded, catches up by itself (spec, 9.2).
+  // Ana's inicio, open all along and never reloaded, catches up by itself.
   await expect(ana.getByRole("img", { name: "pagó" })).toHaveCount(1);
   await expect(onScreen(ana, /Pasé a pesos los 10\sUSDT de Beto/)).toBeVisible();
   // With nothing new on the chain, it doesn't ask the server again: a look (one every 15 s) reads only the chain.
@@ -287,7 +287,7 @@ test("three friends create a fund, contribute, get the agreed expense back, vote
   await expect(onScreen(ana, /las camisetas\. Se aprobó\./)).toBeVisible();
   await expect(onScreen(ana, /El fondo le pagó \$\s12\.000 a Caro/)).toHaveCount(2);
 
-  // Caro then asks for $ 1.000 of it back (spec, 7.3): the panel asks how much and why, the agent always puts it to the
+  // Caro then asks for $ 1.000 of it back: the panel asks how much and why, the agent always puts it to the
   // vote, and once Ana's and Beto's votes give it back, Caro owes it again. The runs after the votes must end before
   // Beto's chat in step 10 (see 7).
   await open(caro, `${fund}?p=gasto`);
@@ -310,7 +310,7 @@ test("three friends create a fund, contribute, get the agreed expense back, vote
   await expect(onScreen(caro, /^Esta semana te falta pagar \$\s1\.000\./)).toBeVisible();
 
   // 10. Beto asks the agent (the scripted model on the fork), then tells it he paid for new balls: he confirms the
-  // card, and the agent proposes it. The conversation outlasts closing the panel (spec, 9.2).
+  // card, and the agent proposes it. The conversation outlasts closing the panel.
   await open(beto, fund);
   await beto.getByRole("link", { name: "Agente" }).click();
   await expect(beto.getByText("Hola, Beto. Preguntame lo que quieras del fondo.")).toBeVisible();
@@ -333,7 +333,7 @@ test("three friends create a fund, contribute, get the agreed expense back, vote
   await beto.getByRole("link", { name: "Agente" }).click();
   await expect(beto.getByRole("dialog", { name: "Agente" }).getByText(/el agente lo propuso y ahora lo vota el grupo/)).toBeVisible();
   await beto.unrouteAll({ behavior: "wait" }); // a render still held goes on, slowly
-  // It outlasts the move to Movimientos too (spec, 9.2), and on a desktop's width, where the bottom bar hides, the
+  // It outlasts the move to Movimientos too, and on a desktop's width, where the bottom bar hides, the
   // floating button takes Beto from there back to it.
   await beto.getByRole("button", { name: "Volver" }).click();
   await beto.getByRole("link", { name: "Movimientos", exact: true }).click();
@@ -356,7 +356,7 @@ test("three friends create a fund, contribute, get the agreed expense back, vote
   await expect(agent.getByText("Soy el agente de prueba: en el fork no hay modelo.")).toBeVisible();
   expect(errors).toEqual([]);
 
-  // 11. Ana passes the $ 5.000 the agent paid her back (step 5) on to Ripio (spec, 9.2): part of it from "Tu cuenta",
+  // 11. Ana passes the $ 5.000 the agent paid her back (step 5) on to Ripio: part of it from "Tu cuenta",
   // pasting the address with the spaces a copy brings; the rest from the inicio's line, after a reload, to the
   // address her browser remembered. A fresh address stands in for her Ripio one. The passes go through /api/bundler
   // like any operation, so the server's check runs too.
@@ -419,7 +419,7 @@ test("three friends create a fund, contribute, get the agreed expense back, vote
   await open(ana, fund);
   await expect(onScreen(ana, "En el fondo")).toBeVisible();
 
-  // 13. Dani asks to join the fund, now live, by the same link (spec, 9.4). Ana proposes her from Movimientos, which is
+  // 13. Dani asks to join the fund, now live, by the same link. Ana proposes her from Movimientos, which is
   // her vote too, and Beto's vote completes the count and adds her in the same operation. Dani then reaches the fund
   // from her invitation, and owes this week's dues: she joined in it.
   const dani = await phone(await browser.newContext());
@@ -444,8 +444,8 @@ test("three friends create a fund, contribute, get the agreed expense back, vote
   await expect(onScreen(dani, /^Esta semana te falta pagar \$\s10\.000\./)).toBeVisible();
 
   // 14. A week later (the fork's clock moves on), the heartbeat closes the fund's week 0: the agent leaves its summary
-  // in Movimientos, and its panel shows it as it goes to the group, with WhatsApp's link carrying that same text
-  // (spec, 9.4). Everything above happened in week 0; from here on, the clock doesn't come back.
+  // in Movimientos, and its panel shows it as it goes to the group, with WhatsApp's link carrying that same text.
+  // Everything above happened in week 0; from here on, the clock doesn't come back.
   await advanceClock(604_800);
   await expect(async () => {
     const beat = await ana.request.post("/api/agent/heartbeat", { headers: { authorization: `Bearer ${HEARTBEAT_SECRET}` } });

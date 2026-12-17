@@ -39,7 +39,7 @@ describe("pickLocale, on a page whose own language is Spanish (Argentina and Mex
   });
 });
 
-describe("pickLocale, by the page's own language (spec, 6)", () => {
+describe("pickLocale, by the page's own language", () => {
   const BROWSERS = { spanish: "es-AR,es;q=0.9", portuguese: "pt-BR,pt;q=0.9", english: "en-US,en;q=0.9", other: "fr-FR", none: null };
   const COOKIES = { es: "es", pt: "pt", en: "en", none: undefined };
   type Table = Record<keyof typeof COOKIES, Record<keyof typeof BROWSERS, Locale>>;

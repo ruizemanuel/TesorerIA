@@ -144,7 +144,7 @@ afterEach(() => {
 });
 
 beforeEach(async () => {
-  // What the route logs is part of what it does (spec, 8.2: never the text), so a test reads it and nothing reaches the output.
+  // What the route logs is part of what it does (never the text), so a test reads it and nothing reaches the output.
   errors = vi.spyOn(console, "error").mockImplementation(() => {});
   db = await testDb();
   state.db = db;
@@ -162,7 +162,7 @@ beforeEach(async () => {
   state.screen = screenIn(es);
 });
 
-describe("POST /api/funds/:address/chat (spec, 8.2)", () => {
+describe("POST /api/funds/:address/chat", () => {
   it("answers 401 without a session, and 404 with the chat off, a bad address, or outside the fund", async () => {
     state.user = null;
     expect((await chat([user("Hola")])).status).toBe(401);
@@ -210,7 +210,7 @@ describe("POST /api/funds/:address/chat (spec, 8.2)", () => {
     expect(await (await chat([user("Hi")], FUND, english)).json()).toEqual({ error: en.chat.unavailable });
   });
 
-  it("answers in the fund's Spanish once it has read the fund (spec, 6)", async () => {
+  it("answers in the fund's Spanish once it has read the fund", async () => {
     // Before the fund is read, the request's country (no IP here: Argentina); after, the fund's: a wMXN one is neutral.
     state.user = null;
     expect(await (await chat([user("Hola")])).json()).toEqual({ error: "Entrá con tu passkey." });
@@ -222,7 +222,7 @@ describe("POST /api/funds/:address/chat (spec, 8.2)", () => {
     expect(await response.json()).toEqual({ error: "El agente no puede responder ahora. Inténtalo más tarde." });
   });
 
-  it("answers in a fund's own country before it has read the fund's screen, from its row (spec, 6)", async () => {
+  it("answers in a fund's own country before it has read the fund's screen, from its row", async () => {
     const mexican = getAddress("0x00000000000000000000000000000000000f00d2");
     await addLiveFund(db, { creatorId: ana.id, address: mexican, members: [ana.id], version: 2, currency: COUNTRIES.MX.currency.token });
     const neutral = messagesFor("es", "MX");

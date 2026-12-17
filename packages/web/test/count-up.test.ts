@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { countUpStart } from "../src/lib/count-up";
 
-describe("countUpStart: the one moment plays once (spec, 9.2)", () => {
+describe("countUpStart: the one moment plays once", () => {
   const moment = { played: false, from: 1_000n, to: 9_000n, reducedMotion: false };
 
   it("counts up from the balance before your contribution", () => {

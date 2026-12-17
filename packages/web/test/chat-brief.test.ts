@@ -70,7 +70,7 @@ const item = (n: number, change: Partial<TimelineItem> = {}): TimelineItem => ({
 /**
  * The Spanish brief as it is since December 14 (weekly dues), for the fixture below: the text of October 14 with the
  * line of who didn't pay the week saying what is left to pay of the week's fee, which went live after it. A literal
- * copy, so moving its sentences into the dictionary (spec, 9.3) can't change a word of what the group's model reads.
+ * copy, so moving its sentences into the dictionary can't change a word of what the group's model reads.
  * Amounts carry a no-break space, which is written here as a plain one and swapped in where the test uses it.
  */
 const SPANISH_BRIEF_OF_DECEMBER_14 = `<estado_del_fondo>
@@ -106,7 +106,7 @@ Propuestas abiertas: ninguna.
 Movimientos: todavía no hay.
 </estado_del_fondo>`;
 
-describe("fundBrief: what the model reads of the fund (spec, 8.2)", () => {
+describe("fundBrief: what the model reads of the fund", () => {
   it("writes the Spanish brief exactly, word for word", () => {
     const withNoBreakSpace = (text: string) => text.replaceAll("$ ", `$${NBSP}`);
     const vote = item(1, {
@@ -212,7 +212,7 @@ function screenIn(
 const ARS = (pesos: number) => formatMoney(BigInt(pesos) * WARS, en);
 
 /**
- * The English brief of the same fixture, as the page in English shows it to the model (spec, 9.3): the same lines, the
+ * The English brief of the same fixture, as the page in English shows it to the model: the same lines, the
  * same amounts, the screen's own sentences. Amounts carry a no-break space, written here as a plain one.
  */
 const ENGLISH_BRIEF = `<estado_del_fondo>
@@ -236,7 +236,7 @@ Activity, newest first:
 - Sep 20. Beto: Beto contributed something long ago.
 </estado_del_fondo>`;
 
-describe("fundBrief in English: what the model reads when the page is in English (spec, 9.3)", () => {
+describe("fundBrief in English: what the model reads when the page is in English", () => {
   it("writes the whole brief in English, line by line", () => {
     const vote = item(1, {
       actor: { kind: "agent" },
@@ -353,7 +353,7 @@ describe("briefText", () => {
 });
 
 describe("fundBrief of a version 2 fund", () => {
-  it("says its fee right after the rules, so the model can say why Aportar asks for more than the dues (spec, 5.5)", () => {
+  it("says its fee right after the rules, so the model can say why Aportar asks for more than the dues", () => {
     for (const m of [es, en]) {
       const lines = fundBrief(screenIn(m, { feeBps: FEE_BPS }), "Ana", NOW, m).split("\n");
       const rules = lines.findIndex((line) => line.startsWith(m === es ? "Reglas:" : "Rules:"));
@@ -369,7 +369,7 @@ describe("fundBrief of a version 2 fund", () => {
   });
 });
 
-describe("fundBrief of a Mexican fund (spec, 12)", () => {
+describe("fundBrief of a Mexican fund", () => {
   const mx = messagesFor("es", "MX");
 
   it("tells the model the fund's own time", () => {
@@ -387,7 +387,7 @@ describe("fundBrief of a Mexican fund (spec, 12)", () => {
   });
 });
 
-describe("fundBrief of a Brazilian fund (spec, 12)", () => {
+describe("fundBrief of a Brazilian fund", () => {
   const br = messagesFor("pt", "BR");
 
   it("tells the model the fund's own time in Portuguese", () => {
@@ -414,7 +414,7 @@ describe("fundBrief of a Brazilian fund (spec, 12)", () => {
   });
 });
 
-describe("fundBrief of a Colombian fund (spec, 9)", () => {
+describe("fundBrief of a Colombian fund", () => {
   const co = messagesFor("es", "CO");
 
   it("tells the model the fund's own time in Colombia", () => {

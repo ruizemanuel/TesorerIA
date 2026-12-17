@@ -50,7 +50,7 @@ afterEach(() => {
   errors.mockRestore();
 });
 
-describe("the fund's layout (spec, 6)", () => {
+describe("the fund's layout", () => {
   it("speaks a wMXN fund's country to its pages, with its lang", async () => {
     const db = state.db as Awaited<ReturnType<typeof testDb>>;
     const ana = await addUser(db, "Ana");

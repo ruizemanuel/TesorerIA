@@ -50,7 +50,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("LanguageSwitch: the page's two languages (spec, 6)", () => {
+describe("LanguageSwitch: the page's two languages", () => {
   it("offers Portuguese and English on a page of Brazil, and writes the language it picks", () => {
     const { markup, buttons, shown } = render("pt", "BR");
     expect(shown).toEqual([

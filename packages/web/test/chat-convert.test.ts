@@ -76,7 +76,7 @@ function dismissed(message: ChatUIMessage): ChatUIMessage {
   };
 }
 
-describe("the browser's round trip (spec, 8.2): an answer with signed thinking and a card, then the next question", () => {
+describe("the browser's round trip: an answer with signed thinking and a card, then the next question", () => {
   it("streams the answer as the panel shows it: its parts, and the messages left and how it ended", async () => {
     const answer = await answerAs(thinksThenProposes(), [user("Pagué $ 8.000 de pelotas nuevas")]);
     expect(answer.role).toBe("assistant");
@@ -147,7 +147,7 @@ const proposes = (amount: string) => {
   });
 };
 
-describe("badCardHint: what the model reads when its card was wrong (spec, 12)", () => {
+describe("badCardHint: what the model reads when its card was wrong", () => {
   it("hints the Mexican formats when a card is malformed", () => {
     expect(badCardHint(COUNTRIES.MX)).toContain("45,000 or 45,000.50");
     expect(badCardHint(COUNTRIES.AR)).toBe(

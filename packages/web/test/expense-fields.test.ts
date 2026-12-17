@@ -15,7 +15,7 @@ describe("expenseFields: what the Cargar gasto panel asks, by the kind chosen", 
     }
   });
 
-  it("asks how much is given back and why, for a contribution given back (spec, 7.3)", () => {
+  it("asks how much is given back and why, for a contribution given back", () => {
     expect(expenseFields("give-back", es)).toEqual({
       amountLabel: "Cuánto te devolvemos",
       noteLabel: "¿Por qué?",

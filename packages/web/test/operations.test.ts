@@ -115,7 +115,7 @@ describe("lastOperationBlock: what a member's next read must reach (read-your-wr
   });
 });
 
-describe("cashOutPending: a pass to pesos on its way (spec, 9.2)", () => {
+describe("cashOutPending: a pass to pesos on its way", () => {
   const PASS: Hash = pad("0x0c", { size: 32 });
 
   it("is true for the member who sent it until its receipt arrives, and for no one else", async () => {

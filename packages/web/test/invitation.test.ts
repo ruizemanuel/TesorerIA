@@ -53,7 +53,7 @@ describe("invitationFor", () => {
   });
 });
 
-describe("invitationFor a live fund (spec, 9.4)", () => {
+describe("invitationFor a live fund", () => {
   const OPEN = { requestedAt: new Date(), open: true };
   const EXPIRED = { requestedAt: new Date(), open: false };
   const PROPOSED = { proposer: "Ana", votes: 1, required: 2 };
@@ -73,11 +73,11 @@ describe("invitationFor a live fund (spec, 9.4)", () => {
       why: "Pediste sumarte. Alguien del grupo tiene que proponerte, y después se vota. Cuando se apruebe, vas a ver el fondo acá.",
     });
     expect(invitationFor(fund("live", 4), ME, es, { request: OPEN, proposal: PROPOSED })).toEqual({ kind: "closed", why: "Ana propuso sumarte. Lleva 1 de 2 votos." });
-    // A proposal made in time goes on, even once the request stopped counting (spec, 9.4).
+    // A proposal made in time goes on, even once the request stopped counting.
     expect(invitationFor(fund("live", 4), ME, es, { request: EXPIRED, proposal: PROPOSED })).toMatchObject({ why: "Ana propuso sumarte. Lleva 1 de 2 votos." });
   });
 
-  it("says the fund is full, whatever the request (Review Focus 4), and takes a member to it", () => {
+  it("says the fund is full, whatever the request, and takes a member to it", () => {
     for (const join of [{ request: null, proposal: null }, { request: OPEN, proposal: PROPOSED }]) {
       expect(invitationFor(fund("live", 10), ME, es, join)).toEqual({ kind: "closed", why: "El fondo ya tiene 10 miembros, que es el máximo." });
     }

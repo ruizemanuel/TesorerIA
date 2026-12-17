@@ -16,7 +16,7 @@ import { addLiveFund, addUser, randomAccount, testDb } from "./support/db";
 import { AGENT, BLOCK, CLOCK, USDT_UNIT, WARS, event, snapshot } from "./support/fixtures";
 import { en, es } from "./support/messages";
 
-// Who may see which fund (spec, 9.2) is decided before and around the chain reads, so the chain and the
+// Who may see which fund is decided before and around the chain reads, so the chain and the
 // database stand in: the database is a real (in-memory) one, the chain answers what each test sets.
 const state = vi.hoisted(() => ({ db: null as unknown }));
 const agent = vi.hoisted(() => ({ readFund: vi.fn(), readFundEvents: vi.fn() }));
@@ -58,7 +58,7 @@ vi.mock("next/headers", () => ({
   cookies: async () => ({ get: () => undefined }),
   headers: async () => new Headers(visitor.ipCountry === null ? {} : { "x-vercel-ip-country": visitor.ipCountry }),
 }));
-// The summary's link to the fund (spec, 9.4) is the site's own origin.
+// The summary's link to the fund is the site's own origin.
 vi.mock("../src/lib/env", () => ({ env: () => ({ ORIGIN: "https://tesoreriaia.vercel.app", EXTRA_COUNTRIES: [] }) }));
 
 /** The screens these tests read are in Spanish, unless a test says otherwise. */
@@ -364,7 +364,7 @@ describe("loadFundScreen: the public view", () => {
     });
   });
 
-  describe("a pass to pesos on its way (spec, 9.2)", () => {
+  describe("a pass to pesos on its way", () => {
     const pass = (userId: string, hash: string) =>
       recordOperation(db, userId, { userOpHash: `0x${hash.repeat(32)}`, kind: "cash-out", amount: 10_000n * WARS, token: "currency" });
     const onItsWay = async (address: Address, viewer: Person) => (await loadFundScreen(address, asViewer(viewer)))!.cashOutOnItsWay;
@@ -388,12 +388,12 @@ describe("loadFundScreen: the public view", () => {
   });
 });
 
-describe("loadFundScreen: what converting USDT lost (conversion-loss design)", () => {
+describe("loadFundScreen: what converting USDT lost", () => {
   it("takes it off what the member whose USDT it was has ahead, once the week's fee is paid", async () => {
     const address = await liveFund();
     const caroAccount = getAddress(caro.account);
     // All in week 2, the fund's current week: Caro put in 20.000 in wARS and 6 USDT credited at 10.000, which the agent
-    // converted into 9.940. She put in 29.940 that week (weekly-dues design): its fee is paid, and the 60 the conversion
+    // converted into 9.940. She put in 29.940 that week: its fee is paid, and the 60 the conversion
     // lost come off what she has ahead.
     setHistory([
       event("Contribution", { member: caroAccount, token: WARS_TOKEN, amount: 20_000n * WARS, credited: 20_000n * WARS }, BLOCK - 500n),
@@ -409,14 +409,14 @@ describe("loadFundScreen: what converting USDT lost (conversion-loss design)", (
   });
 });
 
-describe("loadFundScreen: a contribution given back (spec, 7.3)", () => {
+describe("loadFundScreen: a contribution given back", () => {
   it("takes it off what the member put in that week, on their screen and the public one, and tells it as one, found by the transaction of the expense the agent proposed it for", async () => {
     const address = await liveFund();
     const [fund] = await db.select({ id: funds.id }).from(funds).where(eq(funds.address, address));
     const caroAccount = getAddress(caro.account);
     const tx = (n: number) => pad(toHex(n), { size: 32 });
     // All in week 2, the fund's current week: Caro put in 15.000, 10.000 of them by mistake, and proposal 0 gave those
-    // back. As a give-back, she put in 5.000 that week and owes 5.000 of its fee (weekly-dues design); as a payment, the
+    // back. As a give-back, she put in 5.000 that week and owes 5.000 of its fee; as a payment, the
     // 15.000 all count: the fee is paid, with 5.000 ahead.
     setHistory([
       event("Contribution", { member: caroAccount, token: WARS_TOKEN, amount: 15_000n * WARS, credited: 15_000n * WARS }, BLOCK - 500n),
@@ -629,7 +629,7 @@ describe("loadFundScreen: a version 2 fund", () => {
   });
 });
 
-describe("loadFundScreen: the fund's country (spec, 6)", () => {
+describe("loadFundScreen: the fund's country", () => {
   const MXN = COUNTRIES.MX.currency.token;
   /** A live version 2 fund of Ana, Beto and Caro in `currency`, as the chain reads it with `change`. */
   async function liveFundIn(currency: Address, change: Partial<FundSnapshot> = {}) {
@@ -812,7 +812,7 @@ describe("loadFundScreen: the fund's country (spec, 6)", () => {
   });
 });
 
-describe("loadFundScreen: the week summaries (spec, 9.4)", () => {
+describe("loadFundScreen: the week summaries", () => {
   /** Week 1 (the people's 2) of Ana, Beto and Caro, as the agent kept it: Beto owes a week. */
   const facts = (): WeekSummaryFacts => ({
     week: 1n,
@@ -864,7 +864,7 @@ describe("loadFundScreen: the week summaries (spec, 9.4)", () => {
   });
 });
 
-describe("loadFundScreen: the invitation link, for Tu cuenta (spec, 9.4 B)", () => {
+describe("loadFundScreen: the invitation link, for Tu cuenta", () => {
   const inviteCodeOf = async (address: Address) =>
     (await db.select({ code: funds.inviteCode }).from(funds).where(eq(funds.address, address)))[0]!.code;
 
@@ -888,10 +888,10 @@ describe("loadFundScreen: the invitation link, for Tu cuenta (spec, 9.4 B)", () 
   });
 });
 
-describe("loadFundScreen: someone who asked to join (spec, 9.4)", () => {
+describe("loadFundScreen: someone who asked to join", () => {
   const fundIdOf = async (address: Address) => (await db.select({ id: funds.id }).from(funds).where(eq(funds.address, address)))[0]!.id;
 
-  it("lets in someone the chain added since their request, from any device, before anyone else looked (Review Focus 3)", async () => {
+  it("lets in someone the chain added since their request, from any device, before anyone else looked", async () => {
     const lucas = await addUser(db, "Lucas");
     const address = await liveFund({}, [ana, beto, caro, lucas]);
     const fundId = await fundIdOf(address);
@@ -933,7 +933,7 @@ describe("loadFundScreen: someone who asked to join (spec, 9.4)", () => {
     expect(agent.readFund).not.toHaveBeenCalled();
   });
 
-  it("shows the group who asked, with Proponer sumarlo, until the fund has 10 members on the chain (Review Focus 4)", async () => {
+  it("shows the group who asked, with Proponer sumarlo, until the fund has 10 members on the chain", async () => {
     const lucas = await addUser(db, "Lucas");
     const address = await liveFund();
     await db.insert(joinRequests).values({ fundId: await fundIdOf(address), userId: lucas.id });

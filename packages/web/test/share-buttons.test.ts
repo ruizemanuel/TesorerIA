@@ -16,7 +16,7 @@ function sent(markup: string): string | null {
   return href === undefined ? null : new URL(href).searchParams.get("text");
 }
 
-describe("ShareLink: the invitation, to send or copy (spec, 9.2)", () => {
+describe("ShareLink: the invitation, to send or copy", () => {
   const invitation = (locale: Locale, variant?: "primary" | "secondary") =>
     inLocale(locale, createElement(ShareLink, { url: "https://x.test/invitacion/ab?c=1&d=2", fundName: 'Fútbol & "asado"', variant }));
 
@@ -38,7 +38,7 @@ describe("ShareLink: the invitation, to send or copy (spec, 9.2)", () => {
   });
 });
 
-describe("SummaryPanel: a week's summary and the two ways to send it (spec, 9.4)", () => {
+describe("SummaryPanel: a week's summary and the two ways to send it", () => {
   const text = "TesorerIA · Fútbol & asado #3?\nDeben:\n· Ana+Beto, $ 10.000 (100%) ⚽️🔥";
   const panel = (locale: Locale, shareable: boolean) => inLocale(locale, createElement(SummaryPanel, { text, shareable }));
 

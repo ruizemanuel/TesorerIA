@@ -37,7 +37,7 @@ beforeEach(async () => {
   state.ip = null;
 });
 
-describe("a fund's 404 (spec, 6)", () => {
+describe("a fund's 404", () => {
   it("speaks Portuguese for a wBRL fund, to a visitor from Argentina", async () => {
     // Someone who isn't part of a fund of Brazil, following its link: the page speaks the fund's country, as the rest of
     // its pages do, and never says whether they're part of it.

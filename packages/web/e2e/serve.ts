@@ -111,7 +111,7 @@ const next = spawn(process.execPath, [nextBin, "dev", "--port", String(WEB_PORT)
     AGENT_SEND: "on",
     // Known to the test, which calls the heartbeat to close a week (fund.spec, step 13).
     HEARTBEAT_SECRET,
-    // The chat, with the scripted model: the real one is never asked from a test (spec, 11).
+    // The chat, with the scripted model: the real one is never asked from a test.
     CHAT_MODEL: "mock",
   },
 });

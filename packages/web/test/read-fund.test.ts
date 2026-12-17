@@ -46,7 +46,7 @@ describe("checkHistory", () => {
     expect(() => checkHistory(snapshot(), history)).not.toThrow();
   });
 
-  it("stops on a history that misses a conversion, by the fund's USDT (conversion-loss design)", () => {
+  it("stops on a history that misses a conversion, by the fund's USDT", () => {
     // Ana put her 30.000 in as 18 USDT; Beto and Caro in wARS.
     const usdtIn = event("Contribution", { member: ANA, token: USDT, amount: 18n * USDT_UNIT, credited: 30_000n * WARS }, BLOCK - 900_000n);
     const paid = [usdtIn, ...contributions.slice(1)];

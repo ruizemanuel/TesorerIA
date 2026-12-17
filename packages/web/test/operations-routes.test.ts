@@ -98,12 +98,12 @@ describe("POST /api/operations", () => {
     expect(await db.select().from(operations)).toMatchObject([{ userOpHash: OP, kind: "execute", fund: FUND }]);
   });
 
-  it("keeps a proposal to add someone, like a vote, so the timeline shows it on its way (spec, 9.4)", async () => {
+  it("keeps a proposal to add someone, like a vote, so the timeline shows it on its way", async () => {
     expect((await record(post("/api/operations", { userOpHash: OP, kind: "propose", fund: FUND }))).status).toBe(200);
     expect(await db.select().from(operations)).toMatchObject([{ userOpHash: OP, kind: "propose", fund: FUND }]);
   });
 
-  it("keeps a pass to pesos, with its amount and no fund (spec, 9.2)", async () => {
+  it("keeps a pass to pesos, with its amount and no fund", async () => {
     const response = await record(post("/api/operations", { userOpHash: OP, kind: "cash-out", amount: "45000000000000000000000", token: "currency" }));
     expect(response.status).toBe(200);
     expect(await db.select().from(operations)).toMatchObject([
@@ -111,7 +111,7 @@ describe("POST /api/operations", () => {
     ]);
   });
 
-  it("keeps a key change, with no fund: it swaps the passkey of the member's own account (spec, 9.5)", async () => {
+  it("keeps a key change, with no fund: it swaps the passkey of the member's own account", async () => {
     expect((await record(post("/api/operations", { userOpHash: OP, kind: "key-change" }))).status).toBe(200);
     expect(await db.select().from(operations)).toMatchObject([{ userOpHash: OP, userId: ana.id, kind: "key-change", fund: null, success: null }]);
   });

@@ -48,7 +48,7 @@ export const WCOP: Address = "0x8a1D45e102e886510e891d2Ec656a708991e2D76";
  */
 export const HEARTBEAT_SECRET = "e2e-heartbeat-secret-on-the-local-fork-only-0000000000000000000";
 
-/** Moves the fork's clock `seconds` ahead and mines a block on it: how a week ends on the fork (spec, 9.4). */
+/** Moves the fork's clock `seconds` ahead and mines a block on it: how a week ends on the fork. */
 export async function advanceClock(seconds: number): Promise<void> {
   await test.increaseTime({ seconds });
   await test.mine({ blocks: 1 });

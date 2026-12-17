@@ -3,7 +3,7 @@ import { hrefPanel, isPlainClick, namesPanel, panelKey, readPanel, samePage } fr
 
 const search = (query: string) => new URLSearchParams(query);
 
-describe("readPanel: which panel the URL opens (spec, 9.2)", () => {
+describe("readPanel: which panel the URL opens", () => {
   it("reads Aportar, Cargar gasto, Tu cuenta, Pasar a pesos and Agente from `p`", () => {
     expect(readPanel(search("p=aportar"))).toEqual({ kind: "aportar" });
     expect(readPanel(search("p=gasto"))).toEqual({ kind: "gasto" });
@@ -101,7 +101,7 @@ describe("isPlainClick: a click the page may handle itself", () => {
   });
 });
 
-describe("readPanel: a week's summary (spec, 9.4)", () => {
+describe("readPanel: a week's summary", () => {
   it("reads the week as people count it, from 1, and keeps the contract's, from 0", () => {
     expect(readPanel(search("p=resumen&semana=1"))).toEqual({ kind: "resumen", week: 0 });
     expect(readPanel(search("p=resumen&semana=12"))).toEqual({ kind: "resumen", week: 11 });

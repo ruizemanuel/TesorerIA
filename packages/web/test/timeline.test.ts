@@ -62,7 +62,7 @@ describe("buildTimeline", () => {
     expect(items[0]?.detail).toBe($("Era la cancha, que devuelvo sin votación hasta $ 60.000 por semana."));
   });
 
-  it("explains the conversion in plain words, without naming the exchange or the price feed (spec, 9)", () => {
+  it("explains the conversion in plain words, without naming the exchange or the price feed", () => {
     const [conversion] = timeline({ events: [event("Conversion", { dollarIn: 10n * USDT_UNIT, currencyOut: 16_050n * WARS }, BLOCK - 500n)] });
     expect(conversion?.detail).toBeTruthy();
     expect(conversion?.detail).not.toMatch(/\b(uniswap|chainlink|oracle|pool|gas|hash|wallet|blockchain|token)\b/i);
@@ -179,7 +179,7 @@ describe("buildTimeline", () => {
     ]);
   });
 
-  it("tells a proposal that gave a contribution back, and its payment, apart from a payment (spec, 7.3)", () => {
+  it("tells a proposal that gave a contribution back, and its payment, apart from a payment", () => {
     // The football fund's proposal 4: the agent proposed it for a "give-back" expense, and a vote executed it.
     const events = [
       event("ProposalCreated", { id: 4n, action: 0, a: CARO, b: zeroAddress, amount: 10_000n * WARS, proposer: AGENT, note: "deposité en otro fondo" }, BLOCK - 300n),
@@ -203,7 +203,7 @@ describe("buildTimeline", () => {
     ]);
   });
 
-  it("leaves out a RemainderDistributed that moved only rounding dust (spec, 7.3)", () => {
+  it("leaves out a RemainderDistributed that moved only rounding dust", () => {
     const items = timeline({
       events: [
         event("RemainderDistributed", { currencyBalance: 2n, dollarBalance: 0n }, BLOCK - 200n),
@@ -257,17 +257,17 @@ describe("buildTimeline", () => {
     expect(timeline({ conversionHold: null })).toEqual([]);
   });
 
-  it("leaves a pass to pesos out: it moves the member's own account, not the fund (spec, 9.2)", () => {
+  it("leaves a pass to pesos out: it moves the member's own account, not the fund", () => {
     const pass = { userOpHash: "0xpass", kind: "cash-out" as const, amount: 5_000n * WARS, token: "currency" as const, createdAt: NOW };
     expect(timeline({ pending: [pass] })).toEqual([]);
   });
 
-  it("leaves a key change out: it swaps the passkey of the member's own account (spec, 9.5)", () => {
+  it("leaves a key change out: it swaps the passkey of the member's own account", () => {
     const change = { userOpHash: "0xkey", kind: "key-change" as const, amount: null, token: null, createdAt: NOW };
     expect(timeline({ pending: [change] })).toEqual([]);
   });
 
-  it("says the viewer's own proposal on its way, in Spanish and English (spec, 9.4)", () => {
+  it("says the viewer's own proposal on its way, in Spanish and English", () => {
     const pending = [{ userOpHash: "0xp", kind: "propose", amount: null, token: null, createdAt: NOW }] as const;
     expect(timeline({ pending }).map((i) => [i.text, i.pending])).toEqual([["Tu propuesta está en camino.", true]]);
     expect(timeline({ pending, m: en }).map((i) => i.text)).toEqual(["Your proposal is on its way."]);
@@ -382,7 +382,7 @@ describe("buildTimeline in English", () => {
     ]);
   });
 
-  it("explains the conversion in plain words, without naming the exchange or the price feed (spec, 9)", () => {
+  it("explains the conversion in plain words, without naming the exchange or the price feed", () => {
     const [conversion] = english({ events: [event("Conversion", { dollarIn: 10n * USDT_UNIT, currencyOut: 16_050n * WARS }, BLOCK - 500n)] });
     expect(conversion?.detail).toBe(
       "I converted them and checked that the price was within 2 % of the dollar's reference price, as my rules say.",
@@ -587,7 +587,7 @@ describe("buildTimeline in English", () => {
     ]);
   });
 
-  it("tells the summary of a week that closed, with the panel that shows it (spec, 9.4)", () => {
+  it("tells the summary of a week that closed, with the panel that shows it", () => {
     const at = new Date(NOW.getTime() - 3_600_000);
     expect(timeline({ summaries: [{ week: 0, at }] })).toEqual([
       { id: "summary:0", at, actor: { kind: "agent" }, text: "Cerré la semana 1. Te dejo el resumen para el grupo.", action: { kind: "summary", week: 0 } },
@@ -596,7 +596,7 @@ describe("buildTimeline in English", () => {
   });
 });
 
-describe("buildTimeline: what a conversion got under or over its USDT's credit (conversion-loss design)", () => {
+describe("buildTimeline: what a conversion got under or over its USDT's credit", () => {
   const conv = event("Conversion", { dollarIn: 10n * USDT_UNIT, currencyOut: 16_050n * WARS }, BLOCK - 500n);
   const key = `${conv.transactionHash}:${conv.logIndex}`;
   const said = (difference: bigint, members: Address[], m = es) => {
@@ -780,7 +780,7 @@ describe("buildTimeline: a version 2 fund", () => {
   });
 });
 
-describe("buildTimeline: asking to join a live fund (spec, 9.4)", () => {
+describe("buildTimeline: asking to join a live fund", () => {
   const LUCAS = getAddress("0x000000000000000000000000000000000000aaa4");
   const ASKED = new Date(NOW.getTime() - 3_600_000);
   const withLucas = new Map([...NAMES, [LUCAS, "Lucas"]]);

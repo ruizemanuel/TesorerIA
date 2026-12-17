@@ -156,7 +156,7 @@ describe("keyChangeOf", () => {
     const friend = await member();
     const settings = { rpId: RP_ID, pilot: pilot.user.account };
     expect((await keyChangeOf(db, pilot.user, sessionOf(pilot.user), settings)).due).toBe(true);
-    // A friend who logs in during the pilot sees no request, and signs with their old-site passkey (Review Focus 1).
+    // A friend who logs in during the pilot sees no request, and signs with their old-site passkey.
     expect((await keyChangeOf(db, friend.user, sessionOf(friend.user), settings)).due).toBe(false);
     // Without the variable, everyone with an old-site passkey is asked.
     expect((await keyChangeOf(db, friend.user, sessionOf(friend.user), { rpId: RP_ID })).due).toBe(true);
@@ -259,7 +259,7 @@ describe("a key change on its way", () => {
     const first = await start(user);
     await sent(user);
     expect((await keyChangeOf(db, user, first.session, { rpId: RP_ID })).onItsWay).toBe(true);
-    // A second tap, or a second tab of the same browser (Review Focus 3). The chain doesn't have it yet.
+    // A second tap, or a second tab of the same browser. The chain doesn't have it yet.
     const second = await start(user, { session: first.session, readKey: holding(old) });
     expect(second.result).toEqual({ ok: false, status: 409, error: es.errors.onItsWay });
     expect(await rowOf(first.passkey)).toMatchObject({ state: "pending" });
@@ -353,7 +353,7 @@ describe("a key change on its way", () => {
     const first = await start(user);
     await sent(user, false); // one that failed changed nothing
     await sent((await member()).user); // and someone else's is theirs
-    // Another phone, without the pending passkey: it can't prove it, so it makes a new one (Review Focus 4). The
+    // Another phone, without the pending passkey: it can't prove it, so it makes a new one. The
     // chain shows the Safe still holds the old key.
     const second = await start(user, { readKey: holding(old) });
     expect(second.result).toEqual({ ok: true, publicKey: second.passkey.credential.publicKey });
@@ -482,7 +482,7 @@ describe("GET /api/me", () => {
     const { user, passkey: old } = await member();
     const { passkey } = await start(user);
     await sent(user);
-    // The page closed before confirming, and the member comes back in another session (Review Focus 2).
+    // The page closed before confirming, and the member comes back in another session.
     state.session = sessionOf(user);
     const reads: Address[] = [];
     const chainHolding = (holder: FakePasskey) => async (account: Address) => {

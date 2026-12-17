@@ -45,7 +45,7 @@ async function othersAsk(db: Db, fundId: string, count: number) {
   }
 }
 
-describe("requestToJoin (spec, 9.4)", () => {
+describe("requestToJoin", () => {
   it("takes a request to join a live fund, open for 7 days, and lists it for the person while it's open", async () => {
     const db = await testDb();
     const { fund, lucas } = await liveFund(db);
@@ -60,7 +60,7 @@ describe("requestToJoin (spec, 9.4)", () => {
     expect(await joinRequestOf(db, fund.id, (await addUser(db, "Nadie")).id)).toBeNull();
   });
 
-  it("keeps one request for a double tap or two tabs at once, with its first date (Review Focus 5)", async () => {
+  it("keeps one request for a double tap or two tabs at once, with its first date", async () => {
     const db = await testDb();
     const { fund, lucas } = await liveFund(db);
     const [first, second] = await Promise.all([requestToJoin(db, fund.id, lucas.id, es), requestToJoin(db, fund.id, lucas.id, es)]);
@@ -103,7 +103,7 @@ describe("requestToJoin (spec, 9.4)", () => {
     expect(await requestToJoin(db, full.id, lucas.id, es)).toEqual({ ok: false, status: 409, error: "El fondo ya tiene 10 miembros, que es el máximo." });
   });
 
-  it("gives the fifth place to only one of two people who ask at once (Review Focus 5)", async () => {
+  it("gives the fifth place to only one of two people who ask at once", async () => {
     const db = await testDb();
     const { fund } = await liveFund(db);
     await othersAsk(db, fund.id, MAX_OPEN_JOIN_REQUESTS - 1);
@@ -144,7 +144,7 @@ describe("requestToJoin (spec, 9.4)", () => {
   });
 });
 
-describe("openRequestsFromOthers (spec, 9.4)", () => {
+describe("openRequestsFromOthers", () => {
   it("counts the fund's open requests, leaving out the viewer's own and the expired ones, and sees no one in another fund", async () => {
     const db = await testDb();
     const { fund, ana, lucas } = await liveFund(db);
@@ -160,7 +160,7 @@ describe("openRequestsFromOthers (spec, 9.4)", () => {
   });
 });
 
-describe("requestsOf (spec, 9.4 C)", () => {
+describe("requestsOf", () => {
   it("lists only the open requests by default, and within reach also the expired ones a proposal could still carry out, an open one first", async () => {
     const db = await testDb();
     const { fund: pastReach, ana, lucas } = await liveFund(db);
@@ -221,7 +221,7 @@ describe("requestsOf (spec, 9.4 C)", () => {
   });
 });
 
-describe("sponsoredJoinRequests (spec, 9.4)", () => {
+describe("sponsoredJoinRequests", () => {
   it("lists the open requests of a member's live funds, with the account each asked from, and nobody else's", async () => {
     const db = await testDb();
     const { fund, ana, lucas } = await liveFund(db);
@@ -232,7 +232,7 @@ describe("sponsoredJoinRequests (spec, 9.4)", () => {
     expect(await sponsoredJoinRequests(db, ana.id)).toEqual([]);
   });
 
-  it("leaves out a fund that already has 10 members, whose AddMember the contract would refuse (Review Focus 4)", async () => {
+  it("leaves out a fund that already has 10 members, whose AddMember the contract would refuse", async () => {
     const db = await testDb();
     const { fund, ana, lucas } = await liveFund(db);
     await requestToJoin(db, fund.id, lucas.id, es);
@@ -269,7 +269,7 @@ describe("sponsoredJoinRequests (spec, 9.4)", () => {
   });
 });
 
-describe("admitMembers (spec, 9.4)", () => {
+describe("admitMembers", () => {
   it("gives a row to whoever the chain lists with a request here, drops the request, and does nothing twice", async () => {
     const db = await testDb();
     const { fund, ana, lucas } = await liveFund(db);
@@ -348,7 +348,7 @@ function chain({ member = false, proposals = [] as Proposal[], now = 1_000_000n,
   } as unknown as Parameters<typeof joinProgress>[0];
 }
 
-describe("joinProgress and joinStateOf: where a request stands on the chain (spec, 9.4)", () => {
+describe("joinProgress and joinStateOf: where a request stands on the chain", () => {
   const FUND_ADDRESS = getAddress("0x00000000000000000000000000000000000f00d1");
   const LUCAS = getAddress("0x000000000000000000000000000000000000aaa4");
   const ANA_ACCOUNT = getAddress("0x000000000000000000000000000000000000aaa1");

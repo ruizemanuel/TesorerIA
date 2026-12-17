@@ -24,7 +24,7 @@ const U = 10n ** 18n;
 const BRASILIA = "America/Sao_Paulo";
 
 /**
- * What no Portuguese screen of Brazil says (spec, 14): Spanish's opening marks, Rioplatense's "plata", and Argentina's
+ * What no Portuguese screen of Brazil says: Spanish's opening marks, Rioplatense's "plata", and Argentina's
  * and Mexico's pesos, bank accounts and token.
  */
 const NOT_PORTUGUESE = ["¿", "¡", "plata", "pesos", "CBU", "CLABE", "wARS"];

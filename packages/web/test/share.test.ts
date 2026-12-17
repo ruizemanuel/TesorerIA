@@ -9,7 +9,7 @@ import { es } from "./support/messages";
 /** What WhatsApp reads from the link: the `text` parameter, decoded. */
 const carried = (link: string) => new URL(link).searchParams.get("text");
 
-describe("whatsAppLink: the text, whole, in WhatsApp's link (Review Focus 2)", () => {
+describe("whatsAppLink: the text, whole, in WhatsApp's link", () => {
   it("carries & # ? % +, line breaks and emoji as they are", () => {
     const text = "TesorerIA · Fútbol & asado #3?\nDeben:\n· Ana+Beto, $ 10.000 (100%) ⚽️🔥";
     const link = whatsAppLink(text);

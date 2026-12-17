@@ -41,7 +41,7 @@ function expectNoAmountReadTwice(own: Speech, english: Speech) {
 describe("formatMoney", () => {
   it("writes pesos the Argentine way, with a space that doesn't break after the sign", () => {
     expect(formatMoney(87_500n * WARS_UNIT, AR_ES)).toBe(`$${NBSP}87.500`);
-    // Written out, not built from NBSP: a plain space here would break spec 9.1 and still match the constant.
+    // Written out, not built from NBSP: a plain space in the constant would still match a test built from it.
     expect(formatMoney(87_500n * WARS_UNIT, AR_ES)).toBe("$\u00A087.500");
     expect(formatMoney(0n, AR_ES)).toBe(`$${NBSP}0`);
     expect(formatMoney(1_234_567n * WARS_UNIT, AR_ES)).toBe(`$${NBSP}1.234.567`);
@@ -127,7 +127,7 @@ describe("formatWhen", () => {
 });
 
 describe("formatDay", () => {
-  it("writes a day as the movements do after a week, in Buenos Aires time (spec, 9.3)", () => {
+  it("writes a day as the movements do after a week, in Buenos Aires time", () => {
     // The real fund's startTime: 2026-10-12 00:19:48 UTC is still the 11th in Buenos Aires.
     const start = new Date("2026-10-12T00:19:48Z");
     expect(formatDay(start, AR_ES)).toBe("11/10");
@@ -154,7 +154,7 @@ describe("initials", () => {
   });
 });
 
-describe("in English (spec, 9.3)", () => {
+describe("in English", () => {
   it("writes pesos as ARS, with commas for thousands and a point for cents", () => {
     expect(formatMoney(87_500n * WARS_UNIT, AR_EN)).toBe(`ARS${NBSP}87,500`);
     expect(formatMoney(16_050n * WARS_UNIT + 37n * 10n ** 16n, AR_EN)).toBe(`ARS${NBSP}16,050.37`);
@@ -217,7 +217,7 @@ describe("in English (spec, 9.3)", () => {
   });
 });
 
-describe("an amount typed in one language and read in the other (Review Focus 2)", () => {
+describe("an amount typed in one language and read in the other", () => {
   // A page shown in one language can be posted after the cookie changed in another tab: the server then reads the
   // amount with the other language's rules. Only digits read the same in both, so anything else must be refused by
   // one of them: never read as a different amount.
@@ -303,7 +303,7 @@ describe("in Brazil", () => {
   });
 
   it("reads Brazilian amounts with Brazil's separators and refuses the ambiguous ones", () => {
-    // The inputs Brazil's spec lists (spec of Brazil, 7): bare, with the thousands dot, with cents, copied from the screen.
+    // The inputs a member in Brazil types: bare, with the thousands dot, with cents, copied from the screen.
     expect(parseMoney("10000", BR_PT)).toBe(10_000n * U);
     expect(parseMoney("10.000", BR_PT)).toBe(10_000n * U);
     expect(parseMoney("R$ 10.000", BR_PT)).toBe(10_000n * U);

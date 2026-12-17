@@ -29,7 +29,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("askAgentToRun: the run after a member's operation (spec, 8.3)", () => {
+describe("askAgentToRun: the run after a member's operation", () => {
   it("asks the route once, and no more when the agent ran", async () => {
     const askAgentToRun = await load();
     answers = [{ status: 202 }];

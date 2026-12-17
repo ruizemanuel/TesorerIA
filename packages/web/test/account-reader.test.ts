@@ -52,7 +52,7 @@ function gate() {
   return { open, sleep: () => opened };
 }
 
-describe("accountReader: what a member's own account holds (spec, 9.2)", () => {
+describe("accountReader: what a member's own account holds", () => {
   it("hands each read over, and null when one fails, so whoever shows it keeps the last", async () => {
     const { state, client } = node({ wars: 5_000n, usdt: 3n, head: 10n });
     const { seen, reader } = reads(client);

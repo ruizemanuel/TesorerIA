@@ -16,7 +16,7 @@ const draft = (id: string, name = "Asado") => ({ id, status: "draft" as const, a
 const deploying = (id: string, name = "Pádel") => ({ id, status: "deploying" as const, address: null, name });
 const request = (inviteCode: string, fundId = "f-req", name = "Fútbol de los martes") => ({ fundId, name, inviteCode, requestedAt: new Date() });
 
-describe("homeTarget: where the home page takes someone logged in (spec, 9.4 C)", () => {
+describe("homeTarget: where the home page takes someone logged in", () => {
   it("takes them to the last fund they opened, if they're still in it, even when it isn't the first", () => {
     expect(homeTarget({ funds: [live("1", A), live("2", B)], lastFund: B, requests: [] })).toBe(`/f/${B}`);
   });
@@ -54,7 +54,7 @@ describe("homeTarget: where the home page takes someone logged in (spec, 9.4 C)"
   });
 });
 
-describe("yourFunds: the list in Tu cuenta (spec, 9.4 C)", () => {
+describe("yourFunds: the list in Tu cuenta", () => {
   it("marks the fund on screen, with no link, and links the others", () => {
     expect(yourFunds({ funds: [live("1", A), live("2", B, "Pádel")], requests: [], current: A })).toEqual([
       { key: "1", name: "Fútbol de los jueves", href: null, tag: "here" },
@@ -88,7 +88,7 @@ describe("yourFunds: the list in Tu cuenta (spec, 9.4 C)", () => {
 /** A row as the panel shows it: the name, then the tag fundTag gives (the panel only wraps the tag in a span). */
 const label = (row: YourFund, m: typeof es) => `${row.name}${fundTag(row, m) ?? ""}`;
 
-describe("the rows of Tus fondos as the panel shows them, in both languages (spec, 9.4 C)", () => {
+describe("the rows of Tus fondos as the panel shows them, in both languages", () => {
   it("with a single fund, shows just the one on screen, tagged as the place they are", () => {
     const rows = yourFunds({ funds: [live("1", A)], requests: [], current: A });
     expect(rows.map((row) => label(row, es))).toEqual(["Fútbol de los jueves · estás acá"]);
@@ -138,7 +138,7 @@ describe("HomeJudges: the portada's line for the judges", () => {
   });
 });
 
-describe("the portada's steps for the visitor's country (spec, 12)", () => {
+describe("the portada's steps for the visitor's country", () => {
   it("tells a Mexican visitor to load pesos with Ripio, without USDT", () => {
     expect(messagesFor("es", "MX").home.steps(false).join(" ")).not.toContain("USDT");
   });

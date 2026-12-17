@@ -153,7 +153,7 @@ describe("changeKey", () => {
   });
 
   describe("with nothing pending and nothing due", () => {
-    // What /api/me answers on the tap once it confirmed a swap that landed after its page closed (spec, 9.5).
+    // What /api/me answers on the tap once it confirmed a swap that landed after its page closed.
     const CHANGED = () => ({ ...member({ due: false }), credential: { ...OLD, rpId: "tesoreria.finance" } });
 
     it("makes no passkey and says changed once the active passkey is the new site's", async () => {

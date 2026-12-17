@@ -1,6 +1,6 @@
 // packages/web/scripts/i18n-table.ts
 // Writes i18n-table.html: every sentence of the web in Rioplatense Spanish, in neutral Spanish, in English, in
-// Brazilian Portuguese and in Brazil's English, side by side, for a person to read through before a push (spec, 9.3).
+// Brazilian Portuguese and in Brazil's English, side by side, for a person to read through before a push.
 // Not committed.
 //
 // A sentence with values is a function, so each one has realistic arguments in ARGS below, in its own parameter

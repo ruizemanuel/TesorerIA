@@ -123,7 +123,7 @@ describe("parseEnv", () => {
     expect(message).not.toContain(secret);
   });
 
-  it("leaves the chat off without CHAT_MODEL, with its caps at 30 a member and 150 in all (spec, 8.2)", () => {
+  it("leaves the chat off without CHAT_MODEL, with its caps at 30 a member and 150 in all", () => {
     const settings = parseEnv(base);
     expect(settings.CHAT_MODEL).toBeUndefined();
     expect(settings).toMatchObject({ CHAT_MEMBER_DAILY_LIMIT: 30, CHAT_DAILY_LIMIT: 150 });

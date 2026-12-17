@@ -279,7 +279,7 @@ describe("drafts and invitations", () => {
   });
 });
 
-describe("a fund's country (spec, 6)", () => {
+describe("a fund's country", () => {
   const MXN = COUNTRIES.MX.currency.token;
 
   it("is its currency's, whatever its status, and Argentina for an address no fund has", async () => {
@@ -660,7 +660,7 @@ describe("the fund's version: v1 `Fund` or v2 `FundV2`, taken when the draft is 
   });
 });
 
-describe("a fund in its country's currency (spec, 9: the draft is the deal)", () => {
+describe("a fund in its country's currency (the draft is the deal)", () => {
   const MX = messagesFor("es", "MX");
   const WMXN = COUNTRIES.MX.currency.token;
   /** One unit of any wFIAT: they all have 18 decimals. */
@@ -1332,7 +1332,7 @@ describe("in the language of the dictionary", () => {
       error: en.checks.feeTooBig(formatMoney(MAX_PESOS, en)),
     });
 
-    // A fund that is being created takes nobody else, and one that is live takes their request (spec, 9.4).
+    // A fund that is being created takes nobody else, and one that is live takes their request.
     await deployCall(db, { fundId, userId: ana, votesRequired: 2, agent: AGENT, m: es });
     const late = await addUser(db, "Dani");
     expect(await joinFund(db, late.id, inviteCode, en)).toEqual({ ok: false, status: 409, error: en.funds.beingCreated });

@@ -4,7 +4,7 @@
 // (toAnswerStream) the way useChat reads it. So an answer the route would refuse with the next message shows here.
 // It reserves no message and loads no expense. The questions are those of the fund's country, in the language of the
 // member's page. A run costs about US$ 0.08 at Sonnet 5.5's list price: on 15/10, 11 calls in Spanish and 12 in
-// English, of about 3,000 tokens in each, cost that much per language (spec, 8.2). It prints its own count at the end.
+// English, of about 3,000 tokens in each, cost that much per language. It prints its own count at the end.
 //
 // A live fund, read-only: from packages/web, with production's settings pulled to a file outside the repo, plus CHAT_MODEL:
 //   CHAT_MODEL=anthropic/claude-sonnet-5.5 pnpm exec tsx --env-file=<file> scripts/chat-check.ts <fund> <position> [--brief] [--en]

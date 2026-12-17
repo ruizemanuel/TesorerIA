@@ -80,7 +80,7 @@ describe("offRampUrl", () => {
   });
 });
 
-describe("cashOutProblem: the Ripio address, checked before signing (spec, 9.2)", () => {
+describe("cashOutProblem: the Ripio address, checked before signing", () => {
   it("refuses any token of ours as the Ripio address, in any fund", () => {
     const m = messagesFor("es", "MX");
     expect(cashOutProblem(WARS, { account: ACCOUNT, fund: MX_FUND }, m)).toBe(m.cashOut.ours);
@@ -235,7 +235,7 @@ describe("Pasar a pesos in English", () => {
   });
 });
 
-describe("the Ripio address this browser remembers (spec, 9.2)", () => {
+describe("the Ripio address this browser remembers", () => {
   const memory = (initial: Record<string, string> = {}) => {
     const items = new Map(Object.entries(initial));
     return { items, getItem: (key: string) => items.get(key) ?? null, setItem: (key: string, value: string) => void items.set(key, value) };

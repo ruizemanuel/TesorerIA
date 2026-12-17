@@ -80,7 +80,7 @@ const stored = async () =>
     facts: readFacts(row.facts),
   }));
 
-describe("writeWeekSummaries: the agent's photo of each week that closes (spec, 9.4)", () => {
+describe("writeWeekSummaries: the agent's photo of each week that closes", () => {
   it("keeps the photo of the week that just closed, once, and none during a fund's first week", async () => {
     const statuses = new Map([[address, inWeek(0n)]]);
     const { deps, asked } = fakeChain(statuses);
@@ -94,7 +94,7 @@ describe("writeWeekSummaries: the agent's photo of each week that closes (spec, 
     expect(asked).toEqual([{ fund: address, week: 2n }]);
   });
 
-  it("hands the photo the transactions the agent proposed the fund's give-back expenses in, and no other (spec, 7.3)", async () => {
+  it("hands the photo the transactions the agent proposed the fund's give-back expenses in, and no other", async () => {
     const { deps } = fakeChain(new Map([[address, inWeek(3n)]]));
     const seen: ReadonlySet<string>[] = [];
     const photo = deps.facts;
@@ -121,7 +121,7 @@ describe("writeWeekSummaries: the agent's photo of each week that closes (spec, 
     expect(seen).toEqual([new Set([tx("a1")])]);
   });
 
-  it("after a heartbeat that was down over a week, writes only the last week that closed, and never the one it skipped (Review Focus 1)", async () => {
+  it("after a heartbeat that was down over a week, writes only the last week that closed, and never the one it skipped", async () => {
     const statuses = new Map([[address, inWeek(3n)]]);
     const { deps, asked } = fakeChain(statuses);
     await writeWeekSummaries(db, deps);
@@ -277,7 +277,7 @@ describe("chainWeekSummaryDeps: the photo of a week, from the chain", () => {
     expect(read).not.toContain("balanceInWars");
   });
 
-  it("tells a payment that gave a contribution back, and takes it off the dues, by the transaction of its expense (spec, 7.3)", async () => {
+  it("tells a payment that gave a contribution back, and takes it off the dues, by the transaction of its expense", async () => {
     // Later in week 0, the agent proposed giving Beto back his 10.000 (transaction 0xa1), and a vote executed it (0xa2).
     const proposedIn = pad("0xa1", { size: 32 }) as Hash;
     const raw = (topics: Hex[], data: Hex, block: bigint, transactionHash: Hash, logIndex: number): RawLog => ({

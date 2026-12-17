@@ -15,7 +15,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("apiFor: the browser's asks to our routes (spec, 6)", () => {
+describe("apiFor: the browser's asks to our routes", () => {
   it("tells every route the page's country, so one that knows no fund answers in that country's Spanish", async () => {
     const asks = recordAsks();
     const api = apiFor("MX");

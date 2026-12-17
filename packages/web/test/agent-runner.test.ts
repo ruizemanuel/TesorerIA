@@ -25,7 +25,7 @@ describe("saveDecisions", () => {
   });
 });
 
-describe("runAgent: the week summaries (spec, 9.4)", () => {
+describe("runAgent: the week summaries", () => {
   async function setup() {
     const db = await testDb();
     const ana = await addUser(db, "Ana", ANA);

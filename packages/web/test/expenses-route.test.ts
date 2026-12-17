@@ -155,7 +155,7 @@ describe("POST /api/funds/:address/expenses", () => {
     expect(await db.select().from(expenses)).toHaveLength(1);
   });
 
-  it("keeps a contribution given back, which the agent always puts to the vote (spec, 7.3)", async () => {
+  it("keeps a contribution given back, which the agent always puts to the vote", async () => {
     const response = await expense({ kind: "give-back", amount: "10.000", note: "deposité en otro fondo" });
     expect(await response.json()).toEqual({ status: "proposed", busy: false });
     const [kept] = await db.select().from(expenses);

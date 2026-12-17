@@ -94,7 +94,7 @@ afterEach(() => {
   errors.mockRestore();
 });
 
-describe("Entrar, on the way to a fund (spec, 6)", () => {
+describe("Entrar, on the way to a fund", () => {
   it("speaks a Brazilian fund's Portuguese to a browser that names no language, as the fund's pages will", async () => {
     const markup = await page(`/f/${brazilianFund}`);
     expect(langOf(markup)).toBe("pt-BR");

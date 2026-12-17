@@ -44,7 +44,7 @@ function view(change: Partial<FundView> = {}): FundView {
 const V2 = { version: 2, feeBps: FEE_BPS } as const;
 
 describe("RulesCard: the rules on a fund's Inicio", () => {
-  it("says a version 2 fund's fee after its rules, in each language (spec, 5.5)", () => {
+  it("says a version 2 fund's fee after its rules, in each language", () => {
     const spanish = renderToStaticMarkup(createElement(RulesCard, { view: view(V2), m: es }));
     expect(spanish).toContain(
       `Nadie puede cambiar esto solo, ni el agente. El 0,25${NBSP}% de cada aporte va a TesorerIA para cubrir lo que cuestan las operaciones del fondo. Sale una vez por semana, sin votación, y nadie puede cambiarlo.`,

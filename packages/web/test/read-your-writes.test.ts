@@ -17,7 +17,7 @@ function node(...heads: (bigint | null)[]) {
 }
 const noPause = async () => {};
 
-describe("waitForBlock: read-your-writes (spec, 9.2)", () => {
+describe("waitForBlock: read-your-writes", () => {
   it("goes ahead at once when the node already has the block", async () => {
     const forno = node(101n);
     expect(await waitForBlock(forno, 100n, noPause)).toBe(true);
