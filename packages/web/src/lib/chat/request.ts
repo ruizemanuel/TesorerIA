@@ -3,15 +3,13 @@ import type { Messages } from "../i18n/messages";
 import { MAX_HISTORY_CHARS, MAX_HISTORY_MESSAGES, MAX_MESSAGE_CHARS } from "./limits";
 import { type ChatUIMessage, chatTools } from "./tools";
 
-/** A message's text parts, together. */
 export function messageText(message: UIMessage): string {
   return message.parts.map((part) => (part.type === "text" ? part.text : "")).join("");
 }
 
 /**
- * What a message weighs against the history's cap. It fails closed: a plain text part weighs its text, and every
- * other part (a tool call with its input, output or error, reasoning, a text part that carries provider metadata)
- * weighs its whole JSON, because whatever the browser puts in a part is forwarded to the model.
+ * Fails closed: a plain text part weighs its text, and every other part, a text part that carries provider metadata
+ * included, weighs its whole JSON, because whatever the browser puts in a part is forwarded to the model.
  */
 export function messageChars(message: UIMessage): number {
   let chars = 0;
@@ -21,11 +19,7 @@ export function messageChars(message: UIMessage): number {
   return chars;
 }
 
-/**
- * The history the model gets: the last MAX_HISTORY_MESSAGES messages, the oldest dropped until the rest
- * fits in MAX_HISTORY_CHARS, starting with one of the member's. Whole messages go, so a tool call and its result,
- * which live in the same message, stay together.
- */
+/** Whole messages go, so a tool call and its result, which live in the same message, stay together. */
 export function trimHistory<M extends UIMessage>(messages: readonly M[]): M[] {
   const kept = messages.slice(-MAX_HISTORY_MESSAGES);
   let total = kept.reduce((sum, message) => sum + messageChars(message), 0);
@@ -36,9 +30,8 @@ export function trimHistory<M extends UIMessage>(messages: readonly M[]): M[] {
 }
 
 /**
- * The parts a message may carry. The member's message is text and nothing else: no files, no metadata.
- * The agent's are what it makes: text, reasoning (Anthropic needs its signed thinking back along with a tool
- * result), step markers, and the one tool's card, which becomes a dynamic-tool part when its input was invalid.
+ * Anthropic needs its signed thinking back along with a tool result, and the card becomes a dynamic-tool part when its
+ * input was invalid.
  */
 const ASSISTANT_PARTS = new Set<string>(["text", "reasoning", "step-start", "tool-proposeExpense", "dynamic-tool"]);
 
@@ -49,12 +42,6 @@ function hasOnlyAllowedParts(message: UIMessage): boolean {
 
 export type ChatRequest = { ok: true; messages: ChatUIMessage[] } | { ok: false; error: string };
 
-/**
- * The conversation the browser sent, checked: a valid list of messages (tool parts against their schemas, a card's
- * amount as `m`'s country writes it), no system message, only the parts a message may carry, and the member's text
- * last, up to MAX_MESSAGE_CHARS. Then it's trimmed (trimHistory). What it refuses with is said in the request's
- * language (`m`).
- */
 export async function readChatRequest(messages: unknown, m: Messages): Promise<ChatRequest> {
   const validated = await safeValidateUIMessages<ChatUIMessage>({ messages, tools: chatTools(m.country) });
   if (!validated.success) return { ok: false, error: m.chat.badRequest };

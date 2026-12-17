@@ -6,10 +6,8 @@ import { CHAT_MAX_OUTPUT_TOKENS, CHAT_MAX_STEPS } from "./limits";
 import { chatTools } from "./tools";
 
 /**
- * What every chat call sends: the fixed instructions of the page's language and the fund's country
- * first, marked for Anthropic's cache (each pair has its own), then the fund's brief; the country's one tool; and the
- * caps. Effort is "low", the chat's: set on Anthropic's own options, it leaves the thinking's display at "omitted", so
- * no reasoning text reaches the browser. The route and the check script both start from this.
+ * The fixed instructions go first, marked for Anthropic's cache, and the brief after them. Effort is set on Anthropic's
+ * own options, where it leaves the thinking's display at "omitted", so no reasoning text reaches the browser.
  */
 export function chatCall({ model, brief, locale, country }: { model: LanguageModel; brief: string; locale: Locale; country: Country }) {
   const instructions: SystemModelMessage[] = [

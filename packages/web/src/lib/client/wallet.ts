@@ -6,37 +6,27 @@ import type { OperationToken } from "../operations";
 import type { Api } from "./api";
 import { OnItsWayError, UserFacingError } from "./errors";
 
-/** Where the member is in swapping their old-site passkey for a tesoreria.finance one (`keyChangeOf`). */
 export type KeyChange = {
   due: boolean;
   pending: { id: string; rpId: string; publicKey: Hex } | null;
   ready: boolean;
   onItsWay: boolean;
 };
-/** `credential` is the passkey the Safe holds: the one that signs, for its own `rpId`. */
 export type Me = { name: string; account: Address; credential: { id: string; publicKey: Hex; rpId: string }; keyChange: KeyChange };
-/** What /api/me answers. A member always has an active passkey, but a key change cut halfway could leave them none. */
+/** A key change cut halfway could leave a member with no active passkey. */
 type MeAnswer = Omit<Me, "credential"> & { credential?: Me["credential"] | null };
 export type OperationInfo = {
   kind: "create-fund" | "contribute" | "vote" | "execute" | "cash-out" | "propose";
   fund?: Address;
   amount?: bigint;
   token?: OperationToken;
-  /** For `create-fund`: the draft it deploys, so a retried deploy finds the operation already sent. */
   draftId?: string;
 };
 
-/** Celo from the browser: forno, or anvil on the fork (NEXT_PUBLIC_CELO_RPC_URL). */
 export function celoBrowserClient() {
   return createPublicClient({ chain: celo, transport: http(process.env.NEXT_PUBLIC_CELO_RPC_URL ?? "https://forno.celo.org") });
 }
 
-/**
- * The member, as the server has them. `api` is the page's (useApi), as in every function here that asks our routes:
- * their refusals, an expired session's included, then speak the page's country.
- *
- * Without an active passkey nothing can sign, so nothing is tried: the person is told to try again in a while.
- */
 export async function loadMe(api: Api): Promise<Me> {
   const me = await api.get<MeAnswer>("/api/me");
   if (!me.credential) throw new UserFacingError({ key: "generic" });
@@ -54,11 +44,9 @@ function bundlerTransport() {
 type BrowserClient = ReturnType<typeof celoBrowserClient>;
 
 /**
- * The member's Safe at `me.account`, signing with the passkey it holds (`me.credential`) for that passkey's own site.
- * The address is given, not derived from the passkey: once the key was changed, the passkey no longer derives it.
- * Another passkey of the person can't sign by mistake: the browser is asked for this one only, and a signature the
- * Safe doesn't accept is refused by the bundler (AA24, shown as `wrongPasskey`). `onSigned` is called when the
- * person has confirmed with the passkey.
+ * Signs for the passkey's own site. The address is given, not derived from the passkey: once the key was changed,
+ * the passkey no longer derives it. Another passkey of the person can't sign by mistake: the browser is asked for
+ * this one only.
  */
 export function memberAccount(me: Me, client: BrowserClient, onSigned?: () => void) {
   const passkey = toWebAuthnAccount({ credential: me.credential, rpId: me.credential.rpId });
@@ -74,24 +62,17 @@ export function memberAccount(me: Me, client: BrowserClient, onSigned?: () => vo
   return createMemberAccount({ client, owner, address: me.account });
 }
 
-/** The bundler for the member's operations, sponsored: the server fills in the policy. */
 export function memberBundlerClient(client: BrowserClient) {
   return createPimlicoBundlerClient({
     client,
     transport: bundlerTransport(),
-    sponsorshipPolicyId: "set by the server", // /api/bundler replaces it
+    sponsorshipPolicyId: "set by the server",
   });
 }
 
 /**
- * Signs `calls` with the member's passkey and sends them as one sponsored UserOperation through /api/bundler.
- * The only function that knows a Safe with a passkey is behind it: the rest of the web just asks to sign calls.
- * The operation is recorded before its receipt, so it shows "en camino" and is never sent twice.
- *
- * `onSigned` is called as soon as the person has confirmed with the passkey, before the operation is sent.
- * `nonce` pins a createFund's EntryPoint nonce: the resend of one that never came back, so both can't land.
- * Its own errors are `UserFacingError`s, and an `OnItsWayError` when the operation is out and may still land;
- * viem's and the bundler's pass through for `userMessage` to map.
+ * The operation is recorded before its receipt, so it shows "en camino" and is never sent twice. `nonce` pins a
+ * createFund's EntryPoint nonce for the resend of one that never came back, so both can't land.
  */
 export async function sendCalls(
   api: Api,
@@ -106,12 +87,12 @@ export async function sendCalls(
   const bundlerClient = memberBundlerClient(client);
 
   // A createFund goes on nonce key 0, read here so the record keeps it: the server releases one that never came
-  // back only while the chain still has that nonce, and pins its resend to it (funds.ts). Anything else lets viem
-  // pick a fresh key per operation, as before, so a contribution and a vote can be out at the same time.
+  // back only while the chain still has that nonce. Anything else lets viem pick a fresh key per operation, so a
+  // contribution and a vote can be out at the same time.
   const useNonce = info.kind === "create-fund" ? (nonce ?? (await nonceOf(account))) : nonce;
   const record = (userOpHash: Hash) =>
     api.post("/api/operations", { ...info, amount: info.amount?.toString(), nonce: useNonce?.toString(), userOpHash });
-  let sent = undefined as Hash | undefined; // the hash as soon as the bundler took the operation, whatever happens next
+  let sent = undefined as Hash | undefined;
   let result: SendTaggedCallsResult;
   try {
     result = await sendTaggedCalls({
@@ -125,7 +106,7 @@ export async function sendCalls(
       },
     });
   } catch (error) {
-    if (sent === undefined) throw error; // it never left: the error says why
+    if (sent === undefined) throw error;
     // It is out, and either its receipt didn't come or it isn't recorded. Try to record it again and don't invite a retry.
     await record(sent).catch(() => {});
     throw new OnItsWayError({ cause: error });
@@ -136,7 +117,10 @@ export async function sendCalls(
   return result;
 }
 
-/** Tells the server an operation landed. That has happened: a receipt without a block (viem reads null, whatever its type says), or a server that doesn't answer, must not fail it. */
+/**
+ * The operation landed: a receipt without a block (viem reads null, whatever its type says), or a server that doesn't
+ * answer, must not fail it.
+ */
 export async function recordDone(api: Api, result: SendTaggedCallsResult): Promise<void> {
   await api.post("/api/operations/done", {
     userOpHash: result.userOpHash,
@@ -146,17 +130,12 @@ export async function recordDone(api: Api, result: SendTaggedCallsResult): Promi
   }).catch(() => {});
 }
 
-/** The account's EntryPoint nonce now, with key 0: the one its next operation takes. */
 async function nonceOf(account: Awaited<ReturnType<typeof createMemberAccount>>): Promise<bigint> {
   if (account.getNonce === undefined) throw new Error("The account can't tell its nonce");
   return account.getNonce({ key: 0n });
 }
 
-/**
- * Settles an operation that went out earlier but whose receipt the server never got (the page closed, the wait
- * ran out): asks the bundler for it and records it. While it isn't included it throws "en camino", so nothing
- * is sent again in the meantime.
- */
+/** While the operation isn't included it throws "en camino", so nothing is sent again in the meantime. */
 export async function settleOperation(api: Api, userOpHash: Hash): Promise<void> {
   const bundlerClient = createBundlerClient({ transport: bundlerTransport() });
   let receipt: Awaited<ReturnType<typeof bundlerClient.getUserOperationReceipt>>;
@@ -169,7 +148,7 @@ export async function settleOperation(api: Api, userOpHash: Hash): Promise<void>
   await api.post("/api/operations/done", {
     userOpHash,
     transactionHash: receipt.receipt.transactionHash,
-    blockNumber: receipt.receipt.blockNumber?.toString(), // null if the receipt has none: the server takes it without
+    blockNumber: receipt.receipt.blockNumber?.toString(), // Null if the receipt has none: the server takes it without.
     success: receipt.success,
   });
 }

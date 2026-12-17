@@ -16,7 +16,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
-/** wARS and USDT in their smallest units: numeric(78, 0) holds any uint256, and comes back as bigint. */
+/** numeric(78, 0) holds any uint256. */
 const units = customType<{ data: bigint; driverData: string }>({
   dataType: () => "numeric(78, 0)",
   toDriver: (value) => value.toString(),
@@ -28,9 +28,8 @@ const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull(
 export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
   name: text("name").notNull(),
-  /** Only for reminders; optional. */
   email: text("email"),
-  /** The member's Safe, checksummed. The server derives it from the passkey's public key: one per person. */
+  /** The member's Safe, checksummed. The server derives it from the passkey's public key. */
   account: text("account").notNull().unique(),
   createdAt: createdAt(),
 });
@@ -43,15 +42,14 @@ export const credentials = pgTable(
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id),
-    /** Uncompressed P-256 key, 0x + x ‖ y: the Safe's owner. A later login doesn't return it. */
+    /** Uncompressed P-256 key, 0x + x ‖ y. A later login doesn't return it. */
     publicKey: text("public_key").notNull(),
-    /** The random user.id given to the authenticator: never derived from a name or a mail. */
     userHandle: text("user_handle").notNull(),
-    /** The site the passkey belongs to: the browser only offers it there, and signs for that RP ID alone. */
+    /** The browser only offers the passkey on this site, and signs for this RP ID alone. */
     rpId: text("rp_id").notNull(),
     /**
      * `pending` is a new passkey whose key the member's Safe doesn't have yet; it becomes `active` once the chain
-     * confirms the swap, and the `active` one it replaces is `retired`. A person has at most one of each.
+     * confirms the swap, and the `active` one it replaces is `retired`.
      */
     state: text("state", { enum: ["active", "pending", "retired"] })
       .notNull()
@@ -68,7 +66,7 @@ export const funds = pgTable("funds", {
   id: uuid("id").primaryKey().defaultRandom(),
   name: text("name").notNull(),
   agreedExpense: text("agreed_expense").notNull(),
-  /** Off chain: what each member puts in per week. */
+  /** Off chain. */
   weeklyFee: units("weekly_fee").notNull(),
   weeklyCap: units("weekly_cap").notNull(),
   balanceCap: units("balance_cap").notNull(),
@@ -85,13 +83,11 @@ export const funds = pgTable("funds", {
   address: text("address").unique(),
   /** The block of its FundCreated: no event of this fund is older. */
   createdBlock: bigint("created_block", { mode: "bigint" }),
-  /** The public, read-only view: only the real group's fund has it. */
   publicView: boolean("public_view").notNull().default(false),
-  /** Whether that view shows first names; if not, "Miembro 1…N". */
   publicNames: boolean("public_names").notNull().default(false),
-  /** The contract it runs: 1 is `Fund` (wARS with USDT), 2 is `FundV2` (any wFIAT). A fund that existed before version 2 is 1. */
+  /** 1 is `Fund` (wARS with USDT), 2 is `FundV2` (any wFIAT). A fund that existed before version 2 is 1. */
   version: integer("version").$type<1 | 2>().notNull().default(1),
-  /** The token it keeps its money in. The literal is wARS (WARS in the agent package), which drizzle-kit can't load here. */
+  /** The literal is wARS (WARS in the agent package), which drizzle-kit can't load here. */
   currency: text("currency").notNull().default("0x0DC4F92879B7670e5f4e4e6e3c801D229129D90D"),
   createdAt: createdAt(),
 });
@@ -105,16 +101,15 @@ export const memberships = pgTable(
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id),
-    /** The order of the list, like the group's WhatsApp list, and of the members passed to createFund. */
+    /** The order of the list, and of the members passed to createFund. */
     joinedAt: timestamp("joined_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.fundId, t.userId] })],
 );
 
 /**
- * Someone who asked to join a live fund by its link: open for JOIN_REQUEST_DAYS from `createdAt`
- * (join-requests.ts), and gone once the chain lists them as a member (admitMembers). Asking again once it expired
- * renews the date; a double tap keeps the one row.
+ * Open for JOIN_REQUEST_DAYS from `createdAt`, and gone once the chain lists them as a member. Asking again once it
+ * expired renews the date; a double tap keeps the one row.
  */
 export const joinRequests = pgTable(
   "join_requests",
@@ -130,10 +125,7 @@ export const joinRequests = pgTable(
   (t) => [primaryKey({ columns: [t.fundId, t.userId] })],
 );
 
-/**
- * "waiting" is for pesos the fund doesn't hold yet; "quota" is for a proposal the agent has none of its weekly ones
- * left for, which it makes when the next week starts (v2). A text column, so a new status needs no migration.
- */
+/** A text column, so a new status needs no migration. */
 export const EXPENSE_STATUSES = ["new", "sending", "reimbursed", "proposed", "waiting", "quota", "rejected", "blocked"] as const;
 export type ExpenseStatus = (typeof EXPENSE_STATUSES)[number];
 
@@ -149,16 +141,15 @@ export const expenses = pgTable(
       .references(() => users.id),
     /** Made by the panel when it opens: a double click or a retry sends the same one. */
     clientKey: text("client_key").notNull(),
-    /** "give-back": part of what the member contributed, given back to them. A text column: no migration. */
     kind: text("kind", { enum: ["agreed", "other", "give-back"] }).notNull(),
     amount: units("amount").notNull(),
     note: text("note").notNull(),
     /** keccak256 of the id: what goes on chain with the reimbursement, and how the agent dedupes it. */
     ref: text("ref").notNull().unique(),
     status: text("status", { enum: EXPENSE_STATUSES }).notNull().default("new"),
-    /** The agent's last reason, in English, for whoever reads the logs; the web shows its own sentences. */
+    /** In English, for whoever reads the logs: the web shows its own sentences. */
     reason: text("reason"),
-    /** The agent's transaction, kept as soon as it's sent (`onSent`), and what it was. */
+    /** The agent's transaction, kept as soon as it's sent, and what it was. */
     tx: text("tx"),
     sentAction: text("sent_action", { enum: ["reimburse", "propose-payment"] }),
     createdAt: createdAt(),
@@ -167,59 +158,48 @@ export const expenses = pgTable(
   (t) => [unique("expenses_user_client_key").on(t.userId, t.clientKey)],
 );
 
-/** Every agent decision, with its reason. */
 export const decisions = pgTable("decisions", {
   id: serial("id").primaryKey(),
   fund: text("fund"),
   expenseId: uuid("expense_id").references(() => expenses.id),
   kind: text("kind").notNull(),
   reason: text("reason").notNull(),
-  /** For a skipped conversion: why, as the agent's SkipCode. The timeline says it in its own words (F8). */
+  /** For a skipped conversion, the agent's SkipCode. */
   code: text("code"),
-  /** The action with its amounts as decimal strings. */
+  /** Amounts as decimal strings. */
   action: jsonb("action").$type<Record<string, string>>(),
   tx: text("tx"),
   status: text("status"),
   createdAt: createdAt(),
 });
 
-/** A member's UserOperation, kept before its receipt: the timeline shows it "en camino". */
 export const operations = pgTable("operations", {
   userOpHash: text("user_op_hash").primaryKey(),
   userId: uuid("user_id")
     .notNull()
     .references(() => users.id),
-  /**
-   * The fund's address; null for createFund, for a pass to pesos (`cash-out`), which leaves the member's own account,
-   * and for a key change (`key-change`), which swaps that account's passkey.
-   */
   fund: text("fund"),
-  /** For `create-fund`: the draft (a `funds` row) it deploys, so a retried deploy finds the operation already sent. */
+  /** The draft a createFund deploys, so a retried deploy finds the operation already sent. */
   draftId: uuid("draft_id").references(() => funds.id),
   kind: text("kind", { enum: ["create-fund", "contribute", "vote", "execute", "cash-out", "propose", "key-change"] }).notNull(),
-  /** For a contribution or a pass to pesos: the amount in the token's units. */
   amount: units("amount"),
-  /**
-   * For a contribution or a pass to pesos: the fund's `currency`, or the `dollar` it also takes. Rows from before the
-   * rename say `wars` and `usdt` (a plain text column: nothing was rewritten); only the new names are written.
-   */
+  /** Rows from before the rename say `wars` and `usdt` (nothing was rewritten); only the new names are written. */
   token: text("token", { enum: ["currency", "dollar", "wars", "usdt"] }),
   /**
-   * For `create-fund`: its EntryPoint nonce, on key 0. One that never came back is released only while the chain
-   * still has this nonce, and its resend is pinned to it (funds.ts). Null for other kinds, which take a fresh nonce
-   * key each, and in rows from before it was kept (never released).
+   * For `create-fund`, on key 0: one that never came back is released only while the chain still has this nonce, and
+   * its resend is pinned to it. Null in rows from before it was kept, which are never released.
    */
   nonce: units("nonce"),
   transactionHash: text("transaction_hash"),
-  /** The block its receipt names: this member's next reads wait for the node to reach it (read-your-writes). */
+  /** This member's next reads wait for the node to reach it (read-your-writes). */
   block: units("block"),
   success: boolean("success"),
   createdAt: createdAt(),
 });
 
 /**
- * Each EntryPoint nonce (key 0) the paymaster signed a person's createFund on: at most MAX_CREATE_FUND_NONCES each
- * (create-fund-cap.ts). A nonce lands at most once, so this bounds the createFunds one person gets sponsored, ever.
+ * Each EntryPoint nonce (key 0) the paymaster signed a person's createFund on: at most MAX_CREATE_FUND_NONCES each.
+ * A nonce lands at most once, so this bounds the createFunds one person gets sponsored, ever.
  */
 export const createFundNonces = pgTable(
   "create_fund_nonces",
@@ -233,10 +213,7 @@ export const createFundNonces = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.nonce] })],
 );
 
-/**
- * One message a member sent the chat: what its daily caps count, and the tokens it cost. Never what was
- * said: conversations aren't kept.
- */
+/** Never what was said: conversations aren't kept. */
 export const chatMessages = pgTable("chat_messages", {
   id: uuid("id").primaryKey().defaultRandom(),
   userId: uuid("user_id")
@@ -247,7 +224,7 @@ export const chatMessages = pgTable("chat_messages", {
     .references(() => funds.id),
   inputTokens: integer("input_tokens"),
   outputTokens: integer("output_tokens"),
-  /** How the answer ended: the AI SDK's finishReason, "refusal", or "error". Null while it's being written. */
+  /** The AI SDK's finishReason, "refusal", or "error". Null while the answer is being written. */
   finish: text("finish"),
   createdAt: createdAt(),
 });
@@ -258,7 +235,7 @@ export const locks = pgTable("locks", {
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
 });
 
-/** WeekSummaryFacts (@tesoreria/agent) as JSON: every bigint as its decimal string (week-summaries.ts). */
+/** WeekSummaryFacts (@tesoreria/agent) as JSON: every bigint as its decimal string. */
 export type StoredWeekSummary = {
   week: string;
   block: string;
@@ -275,10 +252,6 @@ export type StoredWeekSummary = {
   joined: string[];
 };
 
-/**
- * The agent's photo of a fund's week once it closed: what the week's summary says, as it was at the
- * week's last block. One per fund and week, written by the heartbeat (writeWeekSummaries); the web writes its text.
- */
 export const weekSummaries = pgTable(
   "week_summaries",
   {
@@ -296,9 +269,9 @@ export const weekSummaries = pgTable(
 );
 
 /**
- * Each fund's logs, kept so that its history comes from here and only the newest blocks from the node:
- * on 3/11 Blockscout's logs fell a day behind, and on 4/11 its getLogs stopped answering. The latest UNKEPT_BLOCKS of
- * each read are never kept (fund-logs.ts), so a reorg can't leave a log here that the chain dropped.
+ * Kept so that a fund's history comes from here and only the newest blocks from the node: Blockscout's logs fell a day
+ * behind, and its getLogs stopped answering. The latest UNKEPT_BLOCKS of each read are never kept, so a reorg can't
+ * leave a log here that the chain dropped.
  */
 export const fundLogs = pgTable(
   "fund_logs",
@@ -314,7 +287,7 @@ export const fundLogs = pgTable(
   (t) => [primaryKey({ columns: [t.transactionHash, t.logIndex] }), index("fund_logs_fund_block").on(t.fund, t.block)],
 );
 
-/** The blocks of each fund kept in fund_logs, both included: every log the fund emitted in them is there. */
+/** Both ends of the range included: every log the fund emitted in it is in fund_logs. */
 export const fundLogRanges = pgTable("fund_log_ranges", {
   /** The fund's address, lowercase. */
   fund: text("fund").primaryKey(),

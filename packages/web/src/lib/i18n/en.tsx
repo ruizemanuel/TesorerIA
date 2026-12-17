@@ -4,16 +4,14 @@ import type { Dictionary } from "./es";
 const SOMEONE = "someone";
 const NEW_ACCOUNT = "a new account";
 
-/** The two stand-ins for a name, as they read where they start a sentence. */
 const STAND_INS = new Map([
   [SOMEONE, "Someone"],
   [NEW_ACCOUNT, "A new account"],
 ]);
 
-/** Capitalizes a stand-in where it starts a sentence, and leaves a member's name as they wrote it. */
 const sentenceStart = (who: string) => STAND_INS.get(who) ?? who;
 
-/** Everything the web says, in English: the voice and the glossary, never a word of jargon. */
+/** Never a word of jargon. */
 export const en: Dictionary = {
   locale: "en",
   meta: {

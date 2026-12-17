@@ -3,10 +3,6 @@ import { NBSP, WARS_UNIT, formatMoney } from "../format";
 import { type Locale, type Side, sideOf } from "../i18n/locales";
 import { BRIEF_TAG } from "./brief";
 
-/**
- * How the model speaks in one language: how it's told to, and the sentences it says, word for word. `paid` is an amount
- * the agent paid back, for the example of its first person.
- */
 type Voice = {
   manner: (paid: string) => string;
   cantSee: string;
@@ -14,11 +10,9 @@ type Voice = {
   contribute: string;
   vote: string;
   carryOut: string;
-  /** What a member asks, and what the agent answers, with the amounts the fund's screen writes. */
   examples: (money: (pesos: bigint) => string) => Array<[asked: string, answer: string]>;
 };
 
-/** The group's own Spanish, word for word as it went live on October 13, with the weekly dues' example of December 14. */
 const RIOPLATENSE: Voice = {
   manner: (paid) =>
     `In Rioplatense Spanish, with voseo, warm and plain, like a friend who keeps the group's money. About what you did, in first person ("Le devolví ${paid} a Ana").`,
@@ -37,7 +31,6 @@ const RIOPLATENSE: Voice = {
   ],
 };
 
-/** The Spanish the rest of Latin America reads: the Rioplatense's every sentence, with tú. */
 const NEUTRAL: Voice = {
   manner: (paid) =>
     `In neutral Latin American Spanish, using tú, warm and plain, like a friend who keeps the group's money. About what you did, in first person ("Le devolví ${paid} a Ana").`,
@@ -57,10 +50,9 @@ const NEUTRAL: Voice = {
 };
 
 /**
- * The Portuguese of Brazil: the Rioplatense's every sentence, with você, naming the screens and the buttons
- * as pt.tsx does (Contribuir, Início, Movimentações, Executar), so the member finds what the agent names. The shared
- * English says "load an expense", which the model would carry over as "carregar": this voice alone, and one more
- * example, tell it the word is "adicionar", leaving the other countries' prompts as they are.
+ * Names the screens and the buttons as pt.tsx does, so the member finds what the agent names. The shared English says
+ * "load an expense", which the model would carry over as "carregar": this voice alone, and one more example, tell it
+ * the word is "adicionar", leaving the other countries' prompts as they are.
  */
 const PORTUGUESE: Voice = {
   manner: (paid) =>
@@ -81,7 +73,6 @@ const PORTUGUESE: Voice = {
   ],
 };
 
-/** The English one: only what depends on the language changes from the Rioplatense. */
 const ENGLISH: Voice = {
   manner: (paid) =>
     `In plain English, warm and short, like a friend who keeps the group's money. About what you did, in first person ("I paid Ana back ${paid}").`,
@@ -100,28 +91,20 @@ const ENGLISH: Voice = {
   ],
 };
 
-/** The voice of each country's own dictionary (Country.dictionary): a dictionary without a voice doesn't compile. */
 const voiceOf: Record<Country["dictionary"], Voice> = { rioplatense: RIOPLATENSE, neutral: NEUTRAL, portuguese: PORTUGUESE };
 
 const CENT = 10n ** 16n;
 
 /**
- * An amount of the instructions as the fund's screen writes it (formatMoney): "$10,000" in Mexico, "MXN 10,000" in its
- * English. Argentina's two variants went live with a plain space after the mark ("$ 10.000", "ARS 10,000"), and they stay
- * as they went live, byte for byte, so their prompt cache holds and the group's model reads what it always read.
+ * Argentina's two variants went live with a plain space after the mark ("$ 10.000", "ARS 10,000"), and they stay as
+ * they went live, byte for byte, so their prompt cache holds and the group's model reads what it always read.
  */
 function amountOf(units: bigint, speech: Speech): string {
   const written = formatMoney(units, speech);
   return speech.country.code === "AR" ? written.replaceAll(NBSP, " ") : written;
 }
 
-/**
- * The chat model's fixed instructions for a page in `speech`'s language and a fund in its country.
- * The instructions are in English, like the rest of the repo; the sentences the model says are in the country's
- * own language (Rioplatense or neutral Spanish, or Brazilian Portuguese) or in English, and the amounts are the fund's
- * screen's. Every rule is the same in every variant. They stay here, apart from the dictionaries: they are a prompt for
- * the model, not text the web shows.
- */
+/** A prompt for the model, not text the web shows, so it stays apart from the dictionaries. */
 function instructionsFor(speech: Speech): string {
   const voice = speech.locale === "en" ? ENGLISH : voiceOf[speech.country.dictionary];
   const money = (pesos: bigint, cents = 0n) => amountOf(pesos * WARS_UNIT + cents * CENT, speech);
@@ -154,21 +137,13 @@ Examples:
 ${examples.map(([asked, answer]) => `- "${asked}" → "${answer}"`).join("\n")}`;
 }
 
-/** A country's two variants, by side (sideOf): in its own language, and in English. */
 function variantsOf(country: Country): Record<Side, string> {
   return { own: instructionsFor({ locale: country.language, country }), en: instructionsFor({ locale: "en", country }) };
 }
 
-/**
- * Every variant, built once when the module loads, one per country and language it speaks: each text never changes, so
- * it goes first in the prompt and is cached; the fund's brief comes after it.
- */
+/** Built once: each text never changes, so it goes first in the prompt and is cached. */
 const INSTRUCTIONS = Object.fromEntries(COUNTRY_CODES.map((code) => [code, variantsOf(COUNTRIES[code])])) as Record<CountryCode, Record<Side, string>>;
 
-/**
- * The instructions for a page in `locale` about a fund in `country`: in English for a language the country doesn't
- * speak, as its dictionary is (messagesFor).
- */
 export function chatInstructions(locale: Locale, country: Country): string {
   return INSTRUCTIONS[country.code][speaks(country, locale) ? sideOf(locale) : "en"];
 }

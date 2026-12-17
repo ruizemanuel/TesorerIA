@@ -8,11 +8,8 @@ import * as schema from "./schema";
 export type Db = PgDatabase<PgQueryResultHKT, typeof schema>;
 
 /**
- * "memory": an in-memory Postgres (PGlite) with every migration applied, for tests and the fork.
- * "pglite:<folder>": the same, kept on disk, for local development. Anything else: Neon, over HTTP.
- * Migrations come from packages/web/drizzle, so the process must run from packages/web.
- *
- * PGlite is loaded only on its own branch, by dynamic import: production on Neon never loads it.
+ * Migrations come from packages/web/drizzle, so the process must run from packages/web. PGlite is loaded only on its
+ * own branch, by dynamic import: production on Neon never loads it.
  */
 export async function openDb(url: string): Promise<Db> {
   if (url === "memory" || url.startsWith("pglite:")) {
@@ -28,11 +25,9 @@ export async function openDb(url: string): Promise<Db> {
 }
 
 /**
- * Runs the statements `build` makes on `tx`, in order and in one transaction, and returns their results. Neon's
- * HTTP driver has no interactive transactions, only batches (one request, one transaction), and PGlite has no
- * batches, so this is a batch on the one and a transaction on the other. Either way a statement can't use another's
- * result: only what the database holds when it runs, which under READ COMMITTED is what committed before it began,
- * so a row locked by an earlier statement is read as whoever held it before left it.
+ * A batch on Neon, whose HTTP driver has no interactive transactions, and a transaction on PGlite, which has no
+ * batches. Either way a statement can't use another's result, only what the database holds when it runs: under READ
+ * COMMITTED, a row locked by an earlier statement is read as whoever held it before left it.
  */
 export async function inTransaction<T extends unknown[] | []>(
   db: Db,
@@ -52,8 +47,8 @@ export async function inTransaction<T extends unknown[] | []>(
 const shared = globalThis as { tesoreriaDb?: Promise<Db> };
 
 /**
- * One database per process: route handlers and pages may load this module more than once in development.
- * It is DATABASE_URL (required on mainnet, see env.ts), or in memory on the fork.
+ * One database per process: route handlers and pages may load this module more than once in development. It is
+ * DATABASE_URL, required on mainnet, or in memory on the fork.
  */
 export function getDb(): Promise<Db> {
   shared.tesoreriaDb ??= openDb(env().DATABASE_URL ?? "memory");

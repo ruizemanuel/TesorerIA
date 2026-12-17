@@ -5,17 +5,10 @@ import { COUNTRIES, COUNTRY_CODES, type Country, type CountryCode, languagesOf }
 import { MAX_PESOS, WARS_UNIT, amountExamples, parseMoneyInChat } from "../format";
 import type { Locale } from "../i18n/locales";
 
-/** Each language's name in English: the model reads its tool, and the hint for a card it got wrong, in English. */
 const LANGUAGE_NAMES: Record<Locale, string> = { es: "Spanish", pt: "Portuguese", en: "English" };
 
-/** Each country's money in English, as the model reads it of the tool and of the hint for a card it got wrong. */
 export const CURRENCY_NAMES: Record<CountryCode, string> = { AR: "pesos", MX: "pesos", BR: "reais", CO: "pesos" };
 
-/**
- * How an amount may be written in `country`, said to the model: each language's way, without cents and with them
- * ("45.000 or 45.000,50 in Spanish, 45,000 or 45,000.50 in English" in Argentina), or the one way when both languages
- * write it alike ("45,000 or 45,000.50" in Mexico). `quote` wraps each example, as the tool's description does.
- */
 export function amountFormats(country: Country, quote: (amount: string) => string = (amount) => amount): string {
   const ways = languagesOf(country).map((locale) => {
     const [whole, cents] = amountExamples(45_000n * WARS_UNIT, { locale, country });
@@ -25,11 +18,7 @@ export function amountFormats(country: Country, quote: (amount: string) => strin
   return ways.map((way) => `${way.said} in ${LANGUAGE_NAMES[way.locale]}`).join(", ");
 }
 
-/**
- * What the model may put on a card of a fund in `country`. The amount is the country's money (pesos, reais) as the
- * member said it, read in either of the country's languages' way (parseMoneyInChat): the model writes as the page does,
- * and one tool serves both languages. Above zero, up to MAX_PESOS.
- */
+/** One tool serves both of the country's languages, so the amount is read in either one's way. */
 function inputOf(country: Country) {
   const currency = CURRENCY_NAMES[country.code];
   const money = z
@@ -47,13 +36,11 @@ function inputOf(country: Country) {
 }
 export type ProposedExpense = z.infer<ReturnType<typeof inputOf>>;
 
-/** The card's answer: the expense's status from the expenses route, or "dismissed". */
 const proposeExpenseOutput = z.object({ status: z.string().max(20) });
 
 /**
- * The chat's one tool. It has no `execute`: the browser shows the member a card, they confirm it, and the
- * card loads the expense through the same route as the Cargar gasto panel. The one who gets paid is always the member
- * of the session, and the card carries no address.
+ * No `execute`: the member confirms the card, which loads the expense through the same route as the Cargar gasto
+ * panel. The one who gets paid is always the member of the session, and the card carries no address.
  */
 function toolsOf(input: ReturnType<typeof inputOf>) {
   return {
@@ -68,22 +55,19 @@ function toolsOf(input: ReturnType<typeof inputOf>) {
 export type ChatTools = ReturnType<typeof toolsOf>;
 
 /**
- * Each country's card input and tool, built once when the module loads: what the model reads of the tool
- * comes before the instructions in the prompt's cached prefix, so a country's never changes.
+ * Built once: what the model reads of the tool comes before the instructions in the prompt's cached prefix, so a
+ * country's never changes.
  */
 const INPUTS = Object.fromEntries(COUNTRY_CODES.map((code) => [code, inputOf(COUNTRIES[code])])) as Record<CountryCode, ReturnType<typeof inputOf>>;
 const TOOLS = Object.fromEntries(COUNTRY_CODES.map((code) => [code, toolsOf(INPUTS[code])])) as Record<CountryCode, ChatTools>;
 
-/** What the model may put on a card of a fund in `country`. */
 export function proposeExpenseInput(country: Country): ReturnType<typeof inputOf> {
   return INPUTS[country.code];
 }
 
-/** The chat's tools for a fund in `country`: the same object every time, so what the model reads of them holds. */
 export function chatTools(country: Country): ChatTools {
   return TOOLS[country.code];
 }
 
-/** What the route sends with each answer: the member's messages left today, and how it ended. */
 export type ChatMetadata = { remaining?: number; finish?: string };
 export type ChatUIMessage = UIMessage<ChatMetadata, never, InferUITools<ChatTools>>;

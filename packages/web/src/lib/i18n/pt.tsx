@@ -4,25 +4,17 @@ import type { Dictionary } from "./es";
 const SOMEONE = "alguém";
 const NEW_ACCOUNT = "uma conta nova";
 
-/** The two stand-ins for a name, as they read where they start a sentence. */
 const STAND_INS = new Map([
   [SOMEONE, "Alguém"],
   [NEW_ACCOUNT, "Uma conta nova"],
 ]);
 
-/** Capitalizes a stand-in where it starts a sentence, and leaves a member's name as they wrote it. */
 const sentenceStart = (who: string) => STAND_INS.get(who) ?? who;
 
 /**
- * Everything the web says in Brazilian Portuguese, the one a fund of Brazil speaks (Country.dictionary),
- * written sentence by sentence from the neutral Spanish: você, "dinheiro", "reais", and none of Argentina's or
- * Mexico's words. What changes by country (the Pix key, the token, the clock) comes in as a value, from COUNTRIES.
- * What the group wrote (the agreed expense, a note) follows "com" or goes in parentheses, which never contract with
- * its article ("com a quadra"). The off-ramp's button is ours, "Vender com Ripio"; Ripio's app keeps its own
- * ("Depositar"), though a page of Brazil never names the app. A native speaker's review set the words that carry
- * the money: it goes in with "Contribuir" ("Contribuir com R$ 30", a "contribuição"), never the investor's "aportar",
- * while the week's due is still "pagar a cota"; the agent "reembolsa" an expense and "devolve" money; and it goes out
- * to the bank with "Sacar via Pix", into "a sua conta do banco".
+ * What the group wrote follows "com" or goes in parentheses, which never contract with its article. Money goes in with
+ * "Contribuir", never the investor's "aportar", while the week's due is "pagar a cota"; the agent "reembolsa" an
+ * expense and "devolve" money; and it goes out with "Sacar via Pix". The off-ramp's button is ours, "Vender com Ripio".
  */
 export const pt: Dictionary = {
   locale: "pt",

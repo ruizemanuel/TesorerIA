@@ -4,14 +4,13 @@ import { MockLanguageModelV4 } from "ai/test";
 import type { Country } from "../countries";
 import { WARS_UNIT, formatAmount } from "../format";
 
-/** What the scripted model says to anything but an expense. */
 export const SCRIPTED_ANSWER = "Soy el agente de prueba: en el fork no hay modelo.";
 
 const usage = { inputTokens: { total: 1, noCache: 1, cacheRead: 0, cacheWrite: 0 }, outputTokens: { total: 1, text: 1, reasoning: 0 } };
 
 /**
- * How Anthropic, through the AI Gateway, starts every answer: with its own record of the message, a custom part that
- * must never reach the panel (toAnswerStream), or the member's next message would be refused.
+ * Anthropic, through the AI Gateway, starts every answer with this custom part, which must never reach the panel, or
+ * the member's next message would be refused.
  */
 const messageStart: LanguageModelV4StreamPart = { type: "custom", kind: "anthropic.message_start", providerMetadata: { anthropic: { id: "scripted" } } };
 
@@ -22,11 +21,9 @@ function lastUserText(prompt: LanguageModelV4CallOptions["prompt"]): string {
 }
 
 function script(prompt: LanguageModelV4CallOptions["prompt"], country: Country): LanguageModelV4StreamPart[] {
-  // "Pagué" in Spanish, "Paguei" in Portuguese.
   if (/pagu[eé]/i.test(lastUserText(prompt))) {
     // A new id each time: the card uses it as the expense's client key.
     const id = `scripted-${Date.now()}`;
-    // The amount as the fund's own-language screen writes it, as the model would: "5.000" in Argentina and Brazil, "5,000" in Mexico.
     const amount = formatAmount(5_000n * WARS_UNIT, { locale: country.language, country });
     const input = JSON.stringify({ kind: "other", amount, note: "Pelotas nuevas" });
     return [
@@ -47,11 +44,6 @@ function script(prompt: LanguageModelV4CallOptions["prompt"], country: Country):
   ];
 }
 
-/**
- * The end-to-end test's model (CHAT_MODEL=mock, on the fork only: env.ts), for a fund in `country`: an expense the
- * member says they paid becomes a card for 5.000 of the fund's pesos of new balls, and anything else gets
- * SCRIPTED_ANSWER. Loaded only then (model.ts).
- */
 export function scriptedModel(country: Country): LanguageModel {
   return new MockLanguageModelV4({
     doStream: async (options) => ({

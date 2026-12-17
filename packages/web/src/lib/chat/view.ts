@@ -4,14 +4,9 @@ import { ALL_DICTIONARIES, type Messages } from "../i18n/messages";
 import { MAX_MESSAGE_CHARS } from "./limits";
 import type { ChatUIMessage, ProposedExpense } from "./tools";
 
-/** What the card needs from the fund to say what will happen. */
 export type ProposalRules = { agreedExpense: string; leftThisWeek: bigint; votesRequired: number; members: number };
 
-/**
- * The card before it's confirmed: the kind, the amount (null if it can't be read), the note, and what comes next, in
- * the page's language. The amount is the model's, not a person's: it is read in either language's way, in the page's
- * country (parseMoneyInChat).
- */
+/** The amount is the model's, not a person's: it is read in either language's way. */
 export function proposalPreview(input: ProposedExpense, rules: ProposalRules, m: Messages) {
   const amount = parseMoneyInChat(input.amount, m.country);
   return {
@@ -25,16 +20,13 @@ export function proposalPreview(input: ProposedExpense, rules: ProposalRules, m:
   };
 }
 
-/** The route's own words, in every language: it answers in its request's, which isn't always the page's by the time they arrive. */
+/** In every language: the route answers in its request's, which isn't always the page's by the time they arrive. */
 const OURS = new Set(
   ALL_DICTIONARIES.flatMap((m) => [m.chat.unavailable, m.chat.memberLimit, m.chat.longMessage(MAX_MESSAGE_CHARS), m.chat.badRequest, m.chat.notFound]),
 );
 const MEMBER_LIMITS = new Set(ALL_DICTIONARIES.map((m) => m.chat.memberLimit));
 
-/**
- * What the panel says when a message didn't go through: the route's own words (its JSON `error`, or a stream error,
- * which carries the text the route chose), and otherwise that the message didn't go out. Never a raw error.
- */
+/** Never a raw error: only the route's own words, from its JSON `error` or a stream error. */
 export function chatErrorText(error: unknown, m: Messages): string {
   if (APICallError.isInstance(error)) {
     try {
@@ -49,19 +41,16 @@ export function chatErrorText(error: unknown, m: Messages): string {
   return m.chat.sendFailed;
 }
 
-/** Whether "Probar de nuevo" makes sense: not once the member reached their cap (said in either language). */
 export function canRetry(text: string): boolean {
   return !MEMBER_LIMITS.has(text);
 }
 
-/** "Te quedan 3 mensajes por hoy" ("You have 3 messages left today"), from 5 down. */
 export function remainingText(remaining: number | undefined, m: Messages): string | null {
   if (remaining === undefined || remaining > 5) return null;
   if (remaining === 0) return m.chat.memberLimit;
   return m.chat.remaining(remaining);
 }
 
-/** The messages left today, as the newest answer that says it does. */
 export function lastRemaining(messages: ChatUIMessage[]): number | undefined {
   for (let i = messages.length - 1; i >= 0; i--) {
     const remaining = messages[i]!.metadata?.remaining;
@@ -70,18 +59,16 @@ export function lastRemaining(messages: ChatUIMessage[]): number | undefined {
   return undefined;
 }
 
-/** An answer the model refused, with no words of its own: the panel says `chat.refused` for it. */
 export function isRefusal(message: ChatUIMessage): boolean {
   const finish = message.metadata?.finish;
   return (finish === "refusal" || finish === "content-filter") && !message.parts.some((part) => part.type === "text" && part.text !== "");
 }
 
-/** The card's states that show something (ExpenseProposalCard): the card itself, its outcome, or `chat.badCard`. */
 const SHOWN_CARD = new Set(["input-available", "output-available", "output-error"]);
 
 /**
- * Whether the panel shows an answer: once it has words, a card that says something, or a refusal. The route's first
- * chunk makes an empty answer at once; until it has one of those, the typing row stands for it, with its own avatar.
+ * The route's first chunk makes an empty answer at once: until it has words, a card that says something, or a
+ * refusal, the typing row stands for it.
  */
 export function isShownAnswer(message: ChatUIMessage): boolean {
   return (
@@ -90,10 +77,7 @@ export function isShownAnswer(message: ChatUIMessage): boolean {
   );
 }
 
-/**
- * The tool calls of cards still waiting for the member: the panel answers them "dismissed" before the next message.
- * Not the ones being confirmed right now (`confirming`): their expense is on its way, and the card answers for itself.
- */
+/** Not the cards being confirmed (`confirming`): their expense is on its way, and the card answers for itself. */
 export function pendingCards(messages: ChatUIMessage[], confirming: ReadonlySet<string> = new Set()): string[] {
   return messages.flatMap((message) =>
     message.parts.flatMap((part) =>
@@ -102,7 +86,6 @@ export function pendingCards(messages: ChatUIMessage[], confirming: ReadonlySet<
   );
 }
 
-/** Whether "El agente está escribiendo…" shows: the question went out and no words of the answer are in yet. */
 export function waitingForText(messages: ChatUIMessage[], status: string): boolean {
   if (status === "submitted") return true;
   if (status !== "streaming") return false;

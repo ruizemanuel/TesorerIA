@@ -3,10 +3,10 @@ const MARGIN_MS = 1_000;
 /** The route's minute is 60 s: a longer wait isn't one it means, and the heartbeat comes before. */
 const LONGEST_WAIT_S = 120;
 
-/** The retry waiting for the minute to end: the page's, so it outlives the panel or the button that asked. */
+/** The page's, so it outlives the panel or the button that asked. */
 let retry: ReturnType<typeof setTimeout> | null = null;
 
-/** POSTs to the route, or null when the network failed: either way, the next heartbeat does what this run would. */
+/** Null when the network failed: the next heartbeat does what this run would. */
 async function ask(): Promise<Response | null> {
   try {
     return await fetch("/api/agent/run", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
@@ -16,10 +16,9 @@ async function ask(): Promise<Response | null> {
 }
 
 /**
- * Asks the agent to run now, after a member's operation, and never throws. The route runs at most once a
- * minute for everyone: when another run just took it, it answers 429 with the seconds left in Retry-After, and this
- * asks once more then, so a contribution doesn't wait for the heartbeat (up to 15 minutes). Only once: a second 429
- * means a run started after the operation, and that one covers it. An ask while a retry waits adds no other.
+ * So a contribution doesn't wait up to 15 minutes for the heartbeat. The route runs at most once a minute for
+ * everyone: on a 429 this asks once more after Retry-After, and only once, as a second 429 means a run started after
+ * the operation, and that one covers it.
  */
 export async function askAgentToRun(): Promise<void> {
   const response = await ask();

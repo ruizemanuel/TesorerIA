@@ -3,18 +3,16 @@ import { type Db, inTransaction } from "../db/client";
 import { chatMessages, users } from "../db/schema";
 
 /**
- * The key of the advisory lock every chat reservation takes first, and holds until its transaction ends: any number
- * nothing else locks on (CREATE_FUND_CLAIM_LOCK is 4_251_001). One for everyone, because the global cap counts all.
+ * Any number nothing else locks on (CREATE_FUND_CLAIM_LOCK is 4_251_001). One for everyone, because the global cap
+ * counts all.
  */
 export const CHAT_RESERVE_LOCK = 4_251_002;
 
 export type Reservation = { ok: true; id: string; remaining: number } | { ok: false; limit: "member" | "global" };
 
 /**
- * Keeps one message of `userId` if both caps have room: their messages in the last 24 hours, in any fund,
- * under `memberLimit`, and everyone's under `globalLimit`. Then it says how many the member has left; otherwise which
- * cap stopped it. It's one batch (Neon's HTTP driver has no interactive transactions): the lock, an insert that
- * selects nothing once a cap is reached, and the counts, which see that insert since they run in its transaction.
+ * One batch, as Neon's HTTP driver has no interactive transactions: the lock, an insert that selects nothing once a
+ * cap is reached, and the counts, which see that insert since they run in its transaction.
  */
 export async function reserveChatMessage(
   db: Db,
@@ -52,7 +50,6 @@ export async function reserveChatMessage(
   return { ok: false, limit: mineNow >= memberLimit ? "member" : "global" };
 }
 
-/** What a message cost and how its answer ended. Never its text. */
 export async function recordChatUsage(
   db: Db,
   id: string,

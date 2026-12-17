@@ -5,16 +5,13 @@ import type { Messages } from "../i18n/messages";
 import type { FundScreen } from "../read-fund";
 import type { TimelineItem } from "../timeline";
 
-/** The tag the brief comes in: the instructions say everything inside it is data. */
 export const BRIEF_TAG = "estado_del_fondo";
-/** The newest movements the brief carries: about 2.000 tokens in all. */
 export const BRIEF_MOVEMENTS = 50;
 
 /**
- * Text that anyone in the timeline wrote (a member's note or the agreed expense, or the self-chosen name of someone
- * who only has the fund's link, as in a join request), as the brief carries it: on one line, so it can't make up a
- * line of its own; with ‹ › for < >, so it can't close the brief's tag; and with no full address in it (the page's
- * language says what it becomes).
+ * Anyone with the fund's link can write text the brief carries, as a join request's name. On one line, so it can't
+ * make up a line of its own; with ‹ › for < >, so it can't close the brief's tag; and with no full address, which the
+ * model never reads.
  */
 export function briefText(text: string, m: Messages): string {
   // `\s` also matches the no-break space that formatMoney puts in "$ 50": keep it, so amounts read as they do on screen.
@@ -52,8 +49,8 @@ function yours(view: FundView, m: Messages): string[] {
 }
 
 /**
- * The fund as `viewerName` sees it on their screen, in the page's language, for the chat's model:
- * the same numbers and sentences, so the model can't contradict the screen. No address goes in it, only names.
+ * The same numbers and sentences as the member's screen, so the model can't contradict it. No address goes in it,
+ * only names.
  */
 export function fundBrief(screen: FundScreen, viewerName: string, now: Date, m: Messages): string {
   const { view, timeline } = screen;
@@ -90,7 +87,6 @@ export function fundBrief(screen: FundScreen, viewerName: string, now: Date, m: 
       view.votesRequired,
       view.rows.length,
     ),
-    // A version 2 fund's fee: what makes Aportar ask for more than the dues.
     ...(view.feeBps > 0 ? [brief.fee(formatPercent(view.feeBps, m))] : []),
     brief.speaking(briefText(viewerName, m)),
     ...yours(view, m),
