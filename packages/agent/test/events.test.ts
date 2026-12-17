@@ -22,7 +22,6 @@ function txHash(n: number): Hash {
   return pad(toHex(n), { size: 32 });
 }
 
-/** A Reimbursement log of FUND at block `block`, log index `index`. */
 function reimbursementLog(block: bigint, index = 0, amount = 1n): RawLog {
   return {
     address: FUND,
@@ -34,7 +33,6 @@ function reimbursementLog(block: bigint, index = 0, amount = 1n): RawLog {
   };
 }
 
-/** The same log the way Blockscout's API returns it: hex numbers, and the missing topics as null. */
 function asBlockscout(log: RawLog) {
   return {
     ...log,
@@ -45,14 +43,12 @@ function asBlockscout(log: RawLog) {
   };
 }
 
-/** Blockscout's answer to its indexed head, in JSON-RPC shape. */
 function head(block: bigint) {
   return { jsonrpc: "2.0", result: toHex(block), id: 1 };
 }
 
 const HEAD_URL = "https://example.org/api?module=block&action=eth_block_number";
 
-/** A fetch that answers each request with the next body, and keeps the URLs. */
 function fakeFetch(bodies: (object | { httpStatus: number })[]) {
   const urls: string[] = [];
   const fetchFn = (async (url: string) => {
@@ -144,7 +140,6 @@ describe("blockscoutLogReader", () => {
       const read = blockscoutLogReader({ apiUrl: "https://example.org/api", rpc: noTail, fetchFn, retries: 0 });
       await expect(read({ address: FUND, fromBlock: 0n, toBlock: 10n })).rejects.toThrow("Blockscout answered");
     }
-    // The same when it is the indexed head that can't be read.
     for (const body of [{ httpStatus: 503 }, { jsonrpc: "2.0", result: null, id: 1 }, { jsonrpc: "2.0", result: "soon", id: 1 }]) {
       const { fetchFn } = fakeFetch([body]);
       const read = blockscoutLogReader({ apiUrl: "https://example.org/api", rpc: noTail, fetchFn, retries: 0 });
@@ -252,7 +247,7 @@ describe("readFundEvents", () => {
   });
 
   describe("of either version", () => {
-    /** FundV2's events that Fund doesn't have, with the contract's signatures. */
+    /** With the contract's signatures. */
     const v2Abi = parseAbi([
       "event Conversion(address indexed member, uint256 dollarIn, uint256 currencyOut, uint256 credited)",
       "event ContributionGivenBack(address indexed member, uint256 amount)",
@@ -277,7 +272,7 @@ describe("readFundEvents", () => {
       expect(event?.args).toEqual({ member: MEMBER, dollarIn: 3_000_000n, currencyOut: 4_000n * 10n ** 18n, credited: 3_990n * 10n ** 18n });
     });
 
-    it("decodes a v1 Conversion as before", async () => {
+    it("decodes a v1 Conversion, which has no member", async () => {
       const topics = encodeEventTopics({ abi: fundAbi, eventName: "Conversion" }) as Hex[];
       const data = encodeAbiParameters(uints(2), [3_000_000n, 4_000n * 10n ** 18n]);
       const [event] = await read(log(topics, data));

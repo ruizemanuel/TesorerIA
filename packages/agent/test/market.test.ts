@@ -7,7 +7,6 @@ import { FUND, OUTSIDER, fundSnapshot, fundSnapshotV2, fundSnapshotWithoutDollar
 
 type Call = { address: Address; functionName: string; args?: readonly unknown[] };
 
-/** A chain that answers each read from a table keyed by address and function, and keeps every call. */
 function fakeChain(answers: Record<string, unknown>) {
   const calls: Call[] = [];
   const answer = async (call: Call) => {

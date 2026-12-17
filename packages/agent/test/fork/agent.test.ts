@@ -58,7 +58,6 @@ async function send(from: (typeof members)[number], to: Address, data: Hex) {
   return receipt;
 }
 
-/** The pool holds plenty of both tokens: hand some out by impersonating it. */
 async function giveFromPool(token: Address, to: Address, amount: bigint) {
   await testClient.impersonateAccount({ address: POOL });
   const hash = await walletClient.sendTransaction({
@@ -74,10 +73,7 @@ function wars(address: Address) {
   return publicClient.readContract({ address: WARS, abi: erc20Abi, functionName: "balanceOf", args: [address] });
 }
 
-/**
- * Chainlink's USD / ARS lives on Base, which the fork doesn't have: a stand-in that agrees with the forked
- * pool's price and was updated just now. USDT / USD is the real feed on the fork.
- */
+/** Chainlink's USD / ARS lives on Base, which the fork doesn't have. */
 async function baseAgreeingWithThePool(): Promise<ContractReader> {
   const answering = (answer: bigint, updatedAt: bigint) =>
     ({
@@ -95,7 +91,7 @@ beforeAll(async () => {
   for (const address of [agent, POOL, ...members.map((m) => m.address)]) {
     await testClient.setBalance({ address, value: parseEther("10") });
   }
-  await giveFromPool(USDT, agent, parseUnits("1", 6)); // the agent's gas money (unused on the fork, but checked)
+  await giveFromPool(USDT, agent, parseUnits("1", 6)); // The agent's gas money: unused on the fork, but checked.
   await giveFromPool(USDT, ana.address, parseUnits("50", 6));
   await giveFromPool(WARS, beto.address, parseUnits("100000", 18));
 
@@ -186,19 +182,16 @@ describe("the agent against a fork of Celo mainnet, with the deployed FundFactor
   });
 });
 
-/** Moves the fork's clock `seconds` ahead and mines a block on it: how a week ends on the fork. */
 async function advanceClock(seconds: bigint) {
   await testClient.increaseTime({ seconds: Number(seconds) });
   await testClient.mine({ blocks: 1 });
 }
 
-/** The receipt of the transaction a decision sent. */
 function receiptOf(decision: Decision | undefined): Promise<TransactionReceipt> {
   if (decision?.tx === undefined) throw new Error(`The decision sent no transaction: ${decision?.kind} (${decision?.reason})`);
   return publicClient.getTransactionReceipt({ hash: decision.tx });
 }
 
-/** A member creates a fund on the deployed FundFactoryV2, with this agent and the table's fee, and returns its address. */
 async function createFundV2(params: { name: string; currency: Address; dollar: Address; pool: Address; weeklyCap: bigint; balanceCap: bigint }) {
   const created = await send(
     ana,
@@ -325,7 +318,7 @@ describe("FundV2 on the deployed FundFactoryV2", () => {
       currency: mxn.token,
       dollar: zeroAddress,
       pool: zeroAddress,
-      // v2 needs weeklyCap <= balanceCap, so WEEKLY_CAP (60,000) would revert: the table's cap, and a weekly one under it.
+      // FundV2 needs weeklyCap <= balanceCap, so WEEKLY_CAP (60,000) would revert: the table's cap, and a weekly one under it.
       weeklyCap: parseUnits("1000", 18),
       balanceCap: parseUnits("5000", 18),
     });
@@ -349,7 +342,6 @@ describe("FundV2 on the deployed FundFactoryV2", () => {
     expect(servedProblem(read)).toBeNull();
 
     expect((await runHeartbeat(ctx)).filter((d) => d.fund === fundMxn)).toEqual([]);
-    // An agreed expense can't be paid back from a fund with no wMXN: it waits, and nothing goes on chain.
     const enteredAt = BigInt(Math.floor(Date.now() / 1000));
     const expense = { member: ana.address, amount: parseUnits("500", 18), kind: "agreed", ref: ref(11), note: "Cancha", enteredAt } as const;
     const decision = await handleExpense(ctx, fundMxn, expense);

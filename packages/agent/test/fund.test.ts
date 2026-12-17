@@ -10,7 +10,6 @@ const MEMBER = getAddress("0x2F8218c7cF6d822091EDe24Db9c46B0324c21A6F");
 const OTHER = getAddress("0x000000000000000000000000000000000000aaa2");
 const AGENT = getAddress("0x00000000000000000000000000000000000a6e17");
 const FUND_START = 1_791_000_000n;
-/** A block's time: a few hours into the fund's week 2. */
 const TIMESTAMP = FUND_START + 2n * WEEK + 3_600n;
 const WMXN = CURRENCIES.find((currency) => currency.symbol === "wMXN")?.token as Address;
 const V1: FundRef = { address: FUND, version: 1 };
@@ -18,10 +17,6 @@ const V2: FundRef = { address: FUND, version: 2 };
 
 type Call = { address: Address; functionName: string; args?: readonly unknown[]; blockNumber?: bigint };
 
-/**
- * A client whose contracts answer by function name, and that keeps every call it was asked, whether as a multicall's
- * entry or a readContract. `answer` throws for what the fund shouldn't be asked.
- */
 function fakeClient(answer: (call: Call) => unknown, { block = 100n }: { block?: bigint } = {}) {
   const calls: Call[] = [];
   const read = (call: Call) => {
@@ -46,7 +41,6 @@ function fakeClient(answer: (call: Call) => unknown, { block = 100n }: { block?:
 
 const names = (calls: Call[]) => calls.map((call) => call.functionName);
 
-/** What a version 1 fund of two answers: wARS and USDT are its currency and its dollar, and it holds some of each. */
 function version1(call: Call): unknown {
   switch (call.functionName) {
     case "agent":
@@ -87,10 +81,8 @@ const PENDING = new Map<Address, bigint>([
   [OTHER, 0n],
 ]);
 
-/** What a version 2 fund of two answers, with the currency, dollar and pool given (zero for no dollar and no pool). */
 function version2({ currency, dollar, pool }: { currency: Address; dollar: Address; pool: Address }) {
   return (call: Call): unknown => {
-    // A fund with no dollar has no pool to read, and the fake says so for any address it was never given.
     if (pool === zeroAddress && (call.address === POOL || call.address === zeroAddress)) {
       throw new Error(`the pool, or the zero address, was asked for ${call.functionName}`);
     }
@@ -118,7 +110,6 @@ function version2({ currency, dollar, pool }: { currency: Address; dollar: Addre
       case "proposalsInWeek":
         return call.args?.[0] === 2n && call.args?.[1] === AGENT ? 4n : 99n;
       case "balanceOf":
-        // The dollar the fund holds, pending or sent straight to it; of a fund with no dollar, nobody asks.
         if (dollar !== zeroAddress && call.address === dollar) return 55_000_000n;
         throw new Error(`balanceOf of ${call.address}`);
       default:
@@ -202,7 +193,6 @@ describe("readFund", () => {
       totalPendingDollar: 0n,
       agentProposalsThisWeek: 0n,
     });
-    // `version1` throws for any function the contract doesn't have: these were never asked.
     expect(names(calls)).not.toContain("quoteDollar");
     expect(names(calls)).not.toContain("proposalsInWeek");
   });
@@ -233,17 +223,13 @@ describe("readFund", () => {
       contributed: [30_000n * 10n ** 18n, 20_000n * 10n ** 18n],
       proposalCount: 3n,
     });
-    // The agent's proposals of the fund's current week.
     expect(snapshot.agentProposalsThisWeek).toBe(4n);
     expect(calls).toContainEqual(expect.objectContaining({ address: FUND, functionName: "quoteDollar", args: [40_000_000n] }));
     expect(calls).toContainEqual(expect.objectContaining({ address: USDT, functionName: "balanceOf", args: [FUND] }));
-    // Every call at the block the snapshot says.
     for (const call of calls) expect(call.blockNumber).toBe(100n);
   });
 
   it("reads a v2 fund without a dollar and never calls quoteDollar", async () => {
-    // quoteDollar reverts with NoDollar even for 0: asking would break the screen of a wMXN fund. The fake throws for it,
-    // for the dollar's balanceOf, and for anything of a pool.
     const { client, calls } = fakeClient(version2({ currency: WMXN, dollar: zeroAddress, pool: zeroAddress }));
 
     const snapshot = await readFund(client, V2);
@@ -289,7 +275,6 @@ describe("listFunds", () => {
       { address: C, version: 2 },
     ];
     expect(await listFunds(client)).toEqual(expected);
-    // The oldest factory leads whatever the order it was handed in.
     expect(await listFunds(client, [...FACTORIES].reverse())).toEqual(expected);
   });
 
@@ -306,7 +291,6 @@ describe("listFunds", () => {
 const CREATED = 79_700_000n;
 const START = 1_791_764_388n;
 
-/** A chain whose block `b` was made at `timeOf(b)`, up to `latest`; it keeps the blocks it was asked for. */
 function chain(timeOf: (block: bigint) => bigint, latest: bigint) {
   const read: bigint[] = [];
   const client = {
@@ -320,7 +304,7 @@ function chain(timeOf: (block: bigint) => bigint, latest: bigint) {
   return { client, read };
 }
 
-/** Celo since it's an L2: one block a second. */
+/** Celo is an L2: one block a second. */
 const oneASecond = (block: bigint) => START + (block - CREATED);
 
 describe("weekBlockRange: where a fund's week starts and ends on the chain", () => {
@@ -330,7 +314,7 @@ describe("weekBlockRange: where a fund's week starts and ends on the chain", () 
       first: CREATED + WEEK,
       last: CREATED + 2n * WEEK - 1n,
     });
-    expect(read).toHaveLength(5); // the latest, and two around each end
+    expect(read).toHaveLength(5); // The latest, and two around each end.
   });
 
   it("starts week 0 at the block the fund was created in", async () => {

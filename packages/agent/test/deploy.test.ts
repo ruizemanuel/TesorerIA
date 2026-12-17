@@ -24,7 +24,7 @@ import {
 
 type Read = { address: Address; functionName: string; args?: readonly unknown[]; blockNumber?: bigint };
 
-/** Celo as it was on 2026-10-09 (slot0 included), with one thing changed per test. Keeps every read it gets. */
+/** Celo as it was on 2026-10-09, slot0 included. */
 function fakeCelo(
   change: { chainId?: number; officialPool?: Address; token0?: Address; observeReverts?: boolean } = {},
   reads: Read[] = [],
@@ -99,13 +99,9 @@ function currency(symbol: string) {
   if (!found) throw new Error(`No ${symbol} in the table`);
   return found;
 }
-/** wARS is the only currency with a dollar entry. */
 const wars = currency("wARS");
 
-/**
- * Celo's wARS/USDT pool as it was on 2026-10-09 (slot0: observation index 969 of 1200), the latest block at `NOW`,
- * and one thing changed per test. Keeps every read it gets.
- */
+/** Celo's wARS/USDT pool as it was on 2026-10-09 (slot0: observation index 969 of 1200). */
 function fakeDollarCelo(
   change: {
     chainId?: number;
@@ -113,9 +109,7 @@ function fakeDollarCelo(
     token0?: Address;
     token1?: Address;
     observeReverts?: boolean;
-    /** How old the oldest observation is: 7 days unless said otherwise. */
     oldestAge?: bigint;
-    /** The observation after the latest one has never been written (the ring is not full yet). */
     nextUninitialized?: boolean;
   } = {},
   reads: Read[] = [],

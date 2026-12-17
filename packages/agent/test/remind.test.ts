@@ -22,7 +22,6 @@ import {
 const [ANA, BETO, CARLA] = MEMBERS as [Address, Address, Address];
 const FEE = 10_000n * WARS_UNIT;
 
-/** A version 2 fund's events, at `block` in transaction `tx`: what FundV2 emits. */
 const v2At = (block: bigint, tx: number, logIndex = 0) => ({ blockNumber: block, transactionHash: pad(toHex(tx), { size: 32 }) as Hash, logIndex });
 /** contributeDollar: the dollars wait under the member's name, credited with nothing until they're converted. */
 const dollarIn = (member: Address, amount: bigint, block: bigint, tx: number): FundEvent => ({
@@ -30,7 +29,6 @@ const dollarIn = (member: Address, amount: bigint, block: bigint, tx: number): F
   args: { member, token: USDT, amount, credited: 0n },
   ...v2At(block, tx),
 });
-/** convert: one member's part of a swap, and what it credited them once the fee was set aside. */
 const convertedFor = (member: Address, dollarAmount: bigint, currencyOut: bigint, credited: bigint, block: bigint, tx: number, logIndex = 0): FundEvent => ({
   eventName: "Conversion",
   args: { member, dollarIn: dollarAmount, currencyOut, credited },
@@ -57,7 +55,6 @@ describe("joinWeeks", () => {
 });
 
 describe("memberDues: the fee falls due with the week", () => {
-  /** What one member put in, week by week, as weeklyPaid gives it: [week, amount] each. */
   const weeks = (...entries: [bigint, bigint][]) => new Map(entries);
   const dues = (week: bigint, paid: ReadonlyMap<Address, ReadonlyMap<bigint, bigint>>, joined: ReadonlyMap<Address, bigint> = new Map()) =>
     memberDues({ fund: fundSnapshot({ week }), weeklyFee: FEE, joined, paid });
@@ -71,13 +68,11 @@ describe("memberDues: the fee falls due with the week", () => {
   });
 
   it("starts a new week at zero for whoever didn't pay the last one", () => {
-    // Beto paid weeks 0, 1 and 3, and not week 2: what he didn't pay of week 2 went with it.
     const paid = new Map([[BETO, weeks([0n, FEE], [1n, FEE], [3n, FEE])]]);
     expect(dues(3n, paid)[1]).toEqual({ member: BETO, owed: 0n, ahead: 0n });
   });
 
   it("carries what was put in over the fee as paid ahead, and uses it up", () => {
-    // Ana put in two fees in week 2: one is week 2's, the other week 3's.
     const paid = new Map([[ANA, weeks([2n, 2n * FEE])]]);
     expect(dues(2n, paid)[0]).toEqual({ member: ANA, owed: 0n, ahead: FEE });
     expect(dues(3n, paid)[0]).toEqual({ member: ANA, owed: 0n, ahead: 0n });
@@ -96,7 +91,7 @@ describe("memberDues: the fee falls due with the week", () => {
     const shown = 1_965_770_000_000_000_000_000n;
     const owed = (put: bigint) => dues(0n, new Map([[ANA, weeks([0n, put])]]))[0]?.owed;
     expect(owed(credited + shown)).toBe(0n);
-    expect(owed(FEE - (4_999n * WARS_UNIT) / 100n)).toBe(0n); // $ 49,99
+    expect(owed(FEE - (4_999n * WARS_UNIT) / 100n)).toBe(0n);
     expect(owed(FEE - 50n * WARS_UNIT)).toBe(50n * WARS_UNIT);
   });
 
@@ -316,7 +311,6 @@ describe("closeShares", () => {
   });
 });
 
-/** The weeks the weekly summaries and weeklyPaid tests tell events by. */
 const WEEK = 604_800n;
 /** fundSnapshot() is read at BLOCK, the last block of its week 2: with one block a second, this is the first. */
 const FIRST = BLOCK - WEEK + 1n;
@@ -341,9 +335,7 @@ const executed = (id: bigint, block: bigint, tx: number, logIndex: number): Fund
 describe("weeklyPaid: what each member put in, week by week", () => {
   const W = WARS_UNIT;
   const U = USDT_UNIT;
-  /** Units of a thousandth of a wARS, for the fee's decimals. */
   const mW = W / 1_000n;
-  /** A block `weekOf` puts in `week`. */
   const inWeek = (week: bigint, offset = 10n) => FIRST + (week - 2n) * WEEK + offset;
   const paid = (events: FundEvent[], fund = fundSnapshot(), giveBacks?: ReadonlySet<bigint>) =>
     weeklyPaid({ fund, events, weekOf, ...(giveBacks === undefined ? {} : { giveBacks }) });
@@ -496,8 +488,8 @@ describe("weekSummary: the photo of a week that closed", () => {
 
   it("adds up the week's contributions and lists its reimbursements and payments, each payment with its proposal's note", () => {
     const facts = summary(fundSnapshot(), [
-      contribution(ANA, 10_000n * WARS_UNIT, FIRST - 5n, 10), // week 1's: not in this summary, and Ana owes week 2's fee
-      proposal(0n, CARLA, 8_000n * WARS_UNIT, "las pelotas", FIRST - 100n, 11), // proposed the week before
+      contribution(ANA, 10_000n * WARS_UNIT, FIRST - 5n, 10), // Week 1's: not in this summary, and Ana owes week 2's fee.
+      proposal(0n, CARLA, 8_000n * WARS_UNIT, "las pelotas", FIRST - 100n, 11), // Proposed the week before.
       proposal(1n, BETO, 3_000n * WARS_UNIT, "el asado", FIRST + 5n, 12),
       contribution(BETO, 10_000n * WARS_UNIT, FIRST + 10n, 13),
       contribution(CARLA, 10_050n * WARS_UNIT, FIRST + 20n, 14),
@@ -507,7 +499,7 @@ describe("weekSummary: the photo of a week that closed", () => {
       executed(0n, FIRST + 40n, 16, 1),
       payment(BETO, 3_000n * WARS_UNIT, FIRST + 40n, 16, 2),
       executed(1n, FIRST + 40n, 16, 3),
-      converted(5n * USDT_UNIT, FIRST + 50n, 17), // the group doesn't need it: left out
+      converted(5n * USDT_UNIT, FIRST + 50n, 17), // The group doesn't need it: left out.
     ]);
     expect(facts).toEqual({
       week: 2n,
@@ -552,7 +544,7 @@ describe("weekSummary: the photo of a week that closed", () => {
       { member: CARLA, amount: 10_000n * WARS_UNIT, note: "deposité en otro fondo", givenBack: true },
     ]);
     expect(facts(new Set([4n])).dues.map((d) => d.owed)).toEqual([0n, 0n, 10_000n * WARS_UNIT]);
-    expect(facts().dues.map((d) => d.owed)).toEqual([0n, 0n, 0n]); // with no proposal marked, a payment is a payment
+    expect(facts().dues.map((d) => d.owed)).toEqual([0n, 0n, 0n]); // With no proposal marked, a payment is a payment.
   });
 
   it("keeps who owes in a week where nothing happened", () => {
@@ -586,7 +578,6 @@ describe("weekSummary: the photo of a week that closed", () => {
   describe("in version 2", () => {
     const W = WARS_UNIT;
     const U = USDT_UNIT;
-    /** Units of a thousandth of a wARS, for the fee's decimals. */
     const mW = W / 1_000n;
 
     it("counts a converted dollar contribution by what its conversion credited, in the week it arrived", () => {

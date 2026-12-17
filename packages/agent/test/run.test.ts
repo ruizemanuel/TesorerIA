@@ -43,7 +43,7 @@ const QUOTE: ConversionQuote = {
 const MEMBER = MEMBERS[1] as Address;
 const WARS_CURRENCY = currencyOf(WARS) as Currency;
 
-/** A chain with the given funds and histories; everything else as on 2026-10-09. */
+/** The references and the quote are those of 2026-10-09. */
 function fakeChain(
   funds: FundSnapshot[],
   {
@@ -73,10 +73,7 @@ function fakeChain(
   };
 }
 
-/**
- * The agent's wallet, keeping what it would send. `estimateError` makes every estimate fail; `sendError`, every
- * send, after the node took it (kept in `sent`).
- */
+/** `sendError` makes a send fail after the node took it (kept in `sent`). */
 function fakeSigner({ estimateError, sendError }: { estimateError?: Error; sendError?: Error } = {}) {
   const sent: AgentTransaction[] = [];
   const signer: AgentSigner = {
@@ -249,7 +246,6 @@ describe("runHeartbeat", () => {
 
   it("pays the fee even with nothing to convert", async () => {
     const { signer, sent } = fakeSigner();
-    // A fund with no dollar at all, in wMXN: there's nothing to convert, ever.
     const fund = fundSnapshotWithoutDollar("wMXN", { feeOwed: 4n * WARS_UNIT });
     const decisions = await runHeartbeat(context(fakeChain([fund]), signer));
     expect(decisions).toMatchObject([{ fund: FUND, kind: "pay-fee", reason: "Send the fund's fee: 4 wMXN", tx: HASH, status: "success" }]);
@@ -280,7 +276,6 @@ describe("runHeartbeat", () => {
 
   it("pays the last fee of a closed v2 fund, and doesn't go on to convert", async () => {
     const { signer, sent } = fakeSigner();
-    // Closed, with dollars a member still has pending: the fee is owed, the conversion isn't done.
     const fund = fundSnapshotWithPending([300n * USDT_UNIT, 0n, 0n], { closed: true, feeOwed: 40n * WARS_UNIT });
     const quotes: bigint[] = [];
     const chain: ChainView = { ...fakeChain([fund]), quote: async (_fund, dollarAmount) => (quotes.push(dollarAmount), { ...QUOTE, dollarAmount }) };
@@ -290,7 +285,6 @@ describe("runHeartbeat", () => {
     ]);
     expect(sent).toHaveLength(1);
     expect(quotes).toEqual([]);
-    // Once it's paid there's nothing left to do for it, and its history isn't read.
     const historiesRead: Address[] = [];
     const paid = fakeChain([{ ...fund, feeOwed: 0n }]);
     const watched: ChainView = { ...paid, events: async (address, toBlock) => (historiesRead.push(address), paid.events(address, toBlock)) };
@@ -536,7 +530,6 @@ describe("handleExpense", () => {
     // An agreed expense that fits is paid back all the same.
     expect(await handleExpense(context(chain, signer), FUND, PITCH)).toMatchObject({ kind: "reimburse", tx: HASH });
     expect(sent).toHaveLength(1);
-    // A wait that has no code carries none.
     const short = await handleExpense(context(fakeChain([fundSnapshot({ currencyBalance: 0n })]), signer), FUND, PITCH);
     expect(short).toEqual({ fund: FUND, kind: "wait", reason: "The fund doesn't hold enough wARS yet" });
   });
@@ -552,7 +545,7 @@ describe("handleExpense", () => {
       sendFailed: true,
     });
     expect(sent).toHaveLength(1);
-    // A block before anything was sent is just that.
+    // A block before anything was sent is a plain one.
     const refused = fakeSigner({ estimateError: new Error("execution reverted") });
     const before = await handleExpense(context(fakeChain([fundSnapshot()]), refused.signer), FUND, PITCH);
     expect(before).toMatchObject({ kind: "blocked" });

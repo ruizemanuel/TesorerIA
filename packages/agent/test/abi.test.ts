@@ -3,13 +3,11 @@ import type { Abi, AbiParameter } from "viem";
 import { describe, expect, it } from "vitest";
 import { fundAbi, fundErrorAbi, fundEventAbi, fundFactoryAbi, fundFactoryV2Abi, fundV2Abi } from "../src/abi";
 
-/** What `forge build` writes in contracts/out; absent in a fresh clone until it runs. */
 function compiled(name: string): Abi | null {
   const file = new URL(`../../../contracts/out/${name}.sol/${name}.json`, import.meta.url);
   return existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as { abi: Abi }).abi : null;
 }
 
-/** Types, indexed flags, outputs and mutability: everything that changes encoding or decoding. */
 function shape(params: readonly AbiParameter[]): string {
   return params
     .map((p) => {
@@ -49,7 +47,7 @@ describe("the agent's event ABI", () => {
   const events = (abi: Abi) => signatures(abi).filter((signature) => signature.startsWith("event "));
   it.skipIf(fund === null || fundV2 === null)("has every event of either version (run forge build in contracts/ first)", () => {
     const ours = events(fundEventAbi);
-    // The same signature twice would be one event twice; the two Conversions differ in their types, so both stay.
+    // The two Conversions differ in their types, so both stay.
     expect(new Set(ours).size).toBe(ours.length);
     const theirs = [...events(fund as Abi), ...events(fundV2 as Abi)];
     for (const signature of ours) expect(theirs).toContain(signature);

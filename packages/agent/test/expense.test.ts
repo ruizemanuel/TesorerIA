@@ -131,7 +131,7 @@ describe("decideExpense", () => {
   it("takes a payment the agent already proposed for this expense as proposed: the contract keeps no ref for proposals", () => {
     const BALLS: Expense = { ...PITCH, kind: "other", note: "  Pelotas nuevas " };
     const ours = { a: MEMBER, amount: PITCH.amount, note: "Pelotas nuevas" };
-    const earlier = proposed(AGENT, BLOCK - 600n, 42, ours); // ten minutes ago, after it was entered
+    const earlier = proposed(AGENT, BLOCK - 600n, 42, ours);
     expect(decide(BALLS, {}, [earlier])).toEqual({
       kind: "proposed",
       transactionHash: earlier.transactionHash,
@@ -177,7 +177,7 @@ describe("decideExpense", () => {
   });
 
   describe("an expense short of what the fund holds by less than half a centavo, what a screen in centavos can't show", () => {
-    // The barbecue fund on 3/11: its screen said $ 50.013,31, a member entered that, and the fund held 50.013,3069…
+    // The barbecue fund on 3/11: its screen said $ 50.013,31, a member entered that, and the fund held 50.013,3069.
     const HELD = 50_013_306_937_880_539_911_180n;
     const ALL: Expense = { ...PITCH, kind: "other", amount: 50_013_310_000_000_000_000_000n, note: "carne+bebida" };
     const WIDE = { weeklyCap: 1_000_000n * WARS_UNIT, currencyBalance: HELD };
@@ -225,7 +225,6 @@ describe("decideExpense in a v2 fund: give-backs by vote and the agent's weekly 
   const decideIn = (fund: FundSnapshot, expense: Expense, events: readonly FundEvent[] = []) =>
     decideExpense({ expense, fund, events, today: QUIET_DAY, now: NOW });
 
-  /** A v2 fund of `n` members, each with 30,000 wARS contributed and nothing pending. */
   function fundOf(n: number, change: Partial<FundSnapshot> = {}): FundSnapshot {
     const members = Array.from({ length: n }, (_, i) => getAddress(`0x${(0xcc00 + i).toString(16).padStart(40, "0")}`));
     return fundSnapshotV2({
@@ -237,7 +236,6 @@ describe("decideExpense in a v2 fund: give-backs by vote and the agent's weekly 
       ...change,
     });
   }
-  /** What the agent proposed in this week for `member`, in a block after the week's first. */
   const proposedFor = (fund: FundSnapshot, member: Address, tx: number, note = `earlier ${tx}`) =>
     proposed(AGENT, weekStartBlock(fund) + 1n + BigInt(tx), tx, { a: member, amount: 2n, note });
 
@@ -314,7 +312,6 @@ describe("decideExpense in a v2 fund: give-backs by vote and the agent's weekly 
     expect(decideIn(fund, GIVE_BACK, [giveBack])).toMatchObject({ kind: "proposed", transactionHash: giveBack.transactionHash });
     const pay = proposed(AGENT, BLOCK - 30n, 43, { a: MEMBER, amount: OTHER.amount, note: OTHER.note });
     expect(decideIn(fund, OTHER, [pay])).toMatchObject({ kind: "proposed", transactionHash: pay.transactionHash });
-    // Without it, the same fund has no place left for them.
     expect(decideIn(fund, GIVE_BACK)).toMatchObject({ kind: "wait", code: "proposal-quota" });
   });
 
@@ -332,7 +329,6 @@ describe("decideExpense in a v2 fund: give-backs by vote and the agent's weekly 
       reason: "The agent's proposals for this week are shared among the members and none is left for this one: it will be proposed when next week starts",
     });
     expect(decideIn(ninth, GIVE_BACK, events)).toMatchObject({ kind: "wait", code: "proposal-quota" });
-    // The other two still have theirs.
     expect(decideIn(ninth, { ...OTHER, member: MEMBERS[0] as Address }, events)).toMatchObject({ kind: "propose-payment" });
     expect(proposalQuota(ninth, events, MEMBER)).toEqual({ used: 8, left: 0 });
     expect(proposalQuota(ninth, events, MEMBERS[0] as Address)).toEqual({ used: 0, left: 1 });
@@ -344,7 +340,6 @@ describe("decideExpense in a v2 fund: give-backs by vote and the agent's weekly 
     expect(proposalQuota(fund, [], first)).toEqual({ used: 0, left: 1 });
     expect(decideIn(fund, { ...OTHER, member: first })).toMatchObject({ kind: "propose-payment" });
 
-    // The first one's went out: their second waits, and the second member still has theirs.
     const afterFirst = fundOf(10, { agentProposalsThisWeek: 1n });
     const events = [proposedFor(afterFirst, first, 1)];
     expect(proposalQuota(afterFirst, events, first)).toEqual({ used: 1, left: 0 });
@@ -352,7 +347,6 @@ describe("decideExpense in a v2 fund: give-backs by vote and the agent's weekly 
     expect(proposalQuota(afterFirst, events, second)).toEqual({ used: 0, left: 1 });
     expect(decideIn(afterFirst, { ...OTHER, member: second }, events)).toMatchObject({ kind: "propose-payment" });
 
-    // Once each of the other 9 has made one, the first has the last place.
     const nine = fundOf(10, { agentProposalsThisWeek: 9n });
     const others = nine.members.slice(1).map((m, i) => proposedFor(nine, m, i + 1));
     expect(proposalQuota(nine, others, first)).toEqual({ used: 0, left: 1 });
@@ -429,7 +423,6 @@ describe("decideExpense in a v2 fund: give-backs by vote and the agent's weekly 
     ];
     expect(proposalQuota(fund, [mine, ...theirs], MEMBER)).toEqual({ used: 1, left: 7 });
     expect(proposalQuota(fund, [mine, ...theirs], MEMBERS[0] as Address)).toEqual({ used: 0, left: 8 });
-    // Whatever the case of the address in the event.
     const lowercase = proposed(AGENT, BLOCK - 50n, 4, { a: MEMBER.toLowerCase() as Address });
     expect(proposalQuota(fund, [lowercase], MEMBER)).toMatchObject({ used: 1 });
   });

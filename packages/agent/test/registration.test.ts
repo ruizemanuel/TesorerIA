@@ -64,17 +64,14 @@ describe("the ERC-8004 registration", () => {
     expect(description).toContain(
       "Each FundFactoryV2 fund sets its own fee, fixed when it's created: new funds are created in FundFactoryV2, today in wARS, wBRL, wMXN or wCOP, and the app gives them a 0.25% fee, which pays for gas.",
     );
-    // The fee goes to TesorerIA's account, not to a member: the agent sends it, as anyone may.
     expect(description).toContain(
       `it can only pay members, never above the weekly cap, and, in a FundFactoryV2 fund, send the fee the fund sets aside to TesorerIA's account, ${FEE_RECIPIENT}, which anyone can do; and it can't change the rules.`,
     );
-    // The limits of each currency the web offers, and the other currencies' set per currency.
     expect(description).toContain("100,000 wARS per reimbursement and 150,000 wARS a day");
     expect(description).toContain("350 wBRL per reimbursement and 500 wBRL a day");
     expect(description).toContain("1,100 wMXN per reimbursement and 1,650 wMXN a day");
     expect(description).toContain("200,000 wCOP per reimbursement and 300,000 wCOP a day");
     expect(description).toContain("limits in other currencies are set per currency");
-    // The ones it doesn't offer yet: none is named as one a group can pick.
     for (const symbol of ["wPEN", "wCLP"]) expect(description).not.toContain(symbol);
   });
 

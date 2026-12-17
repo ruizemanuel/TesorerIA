@@ -23,7 +23,6 @@ const WARS_CURRENCY = currencyOf(WARS) as Currency;
 const WARS_MAX_AGE = (WARS_CURRENCY.reference as ReferenceFeed).maxAge;
 const [ANA, BETO] = MEMBERS as [Address, Address, Address];
 
-/** The currency with part of its reference changed. */
 function withReference(currency: Currency, change: Partial<ReferenceFeed>): Currency {
   return { ...currency, reference: { ...(currency.reference as ReferenceFeed), ...change } };
 }
@@ -53,7 +52,6 @@ describe("planConversion", () => {
   });
 
   it("converts a v2 fund's pending dollars once they add up to 5 USDT", () => {
-    // Nobody with 0 pending is named, and the amounts are exactly what each member has pending.
     const fund = fundSnapshotWithPending([3n * USDT_UNIT, 2n * USDT_UNIT, 0n]);
     expect(planConversion(fund, QUIET_DAY)).toEqual({
       kind: "quote",
@@ -89,7 +87,6 @@ describe("planConversion", () => {
       members: [ANA],
       amounts: [200n * USDT_UNIT],
     });
-    // Under 5 USDT left, it says so, as in v1.
     const after998 = { ...QUIET_DAY, convertedDollar: 998n * USDT_UNIT };
     expect(planConversion(fund, after998)).toEqual({ kind: "skip", code: "daily-limit", reason: expect.stringContaining("daily conversion limit") });
   });
@@ -160,7 +157,6 @@ describe("decideConversion", () => {
   });
 
   describe("with another currency's reference", () => {
-    // A peso quoted in dollars per unit, like BRL / USD or MXN / USD, with the wARS pool standing in for its own.
     const dollarsPerUnit: Currency = { ...withReference(WARS_CURRENCY, { perUsd: false, maxAge: 7_200n }), symbol: "wMXN" };
     // MXN / USD 0.05405405 (18.5 pesos to the dollar), so 300 USDT at 0.99913512 are ~5,545.2 pesos.
     const mxnUsd = { answer: 5_405_405n, decimals: 8, updatedAt: NOW - 100n };
@@ -189,7 +185,7 @@ describe("decideConversion", () => {
     });
 
     it("scales by the table's decimals, not by a fixed 10^12", () => {
-      // The same conversion in a currency of 6 decimals: the pool's price and Chainlink's still agree.
+      // The same conversion in a currency of 6 decimals.
       const sixDecimals: Currency = { ...WARS_CURRENCY, decimals: 6 };
       const inSix = { ...QUOTE, quotedCurrency: 482_243_292_884n, twapCurrency: 482_243_292_884n, poolCurrency: 106_669_036_955_606n };
       expect(decide({ quote: inSix, currency: sixDecimals })).toMatchObject({ kind: "convert", dollarAmount: 300n * USDT_UNIT });

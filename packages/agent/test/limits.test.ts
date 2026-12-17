@@ -38,11 +38,11 @@ describe("dailyActivity", () => {
   it("adds up the last day's reimbursements, conversions and the agent's own proposals", () => {
     const since = BLOCK - DAY_BLOCKS;
     const events = [
-      reimbursed(MEMBER, 10_000n * WARS_UNIT, ref(1), since, 1), // a day and a block ago: left out
+      reimbursed(MEMBER, 10_000n * WARS_UNIT, ref(1), since, 1), // A day and a block ago: left out.
       reimbursed(MEMBER, 20_000n * WARS_UNIT, ref(2), since + 1n, 2),
       converted(50n * USDT_UNIT, BLOCK - 5n, 3),
       proposed(AGENT, BLOCK - 4n, 4),
-      proposed(MEMBERS[0] as Address, BLOCK - 3n, 5), // a member's proposal isn't the agent's
+      proposed(MEMBERS[0] as Address, BLOCK - 3n, 5), // A member's proposal isn't the agent's.
     ];
     expect(dailyActivity(events, AGENT, since)).toEqual({
       reimbursed: 20_000n * WARS_UNIT,
@@ -54,7 +54,7 @@ describe("dailyActivity", () => {
   it("counts the transaction of each fee sent among the day's transactions", () => {
     const since = BLOCK - DAY_BLOCKS;
     const events = [
-      feePaid(5n * WARS_UNIT, since, 1), // a day and a block ago: left out
+      feePaid(5n * WARS_UNIT, since, 1), // A day and a block ago: left out.
       feePaid(7n * WARS_UNIT, since + 1n, 2),
       // The same transaction as a conversion's counts once.
       converted(50n * USDT_UNIT, BLOCK - 5n, 3),
@@ -90,7 +90,6 @@ describe("authorize", () => {
 
   it("encodes propose(GiveBack) and payFee", () => {
     const fund = fundSnapshotV2({ feeOwed: 40n * WARS_UNIT });
-    // The member comes out as the contract lists it, whatever the case it was given in.
     const giveBack = authorize(
       { kind: "propose-give-back", member: MEMBER.toLowerCase() as Address, amount: 5n * WARS_UNIT, note: "Deposité en otro fondo" },
       fund,
@@ -148,7 +147,6 @@ describe("authorize", () => {
 
   it("encodes FundV2's convert with each member and amount", () => {
     const fund = fundSnapshotWithPending([3n * USDT_UNIT, 2n * USDT_UNIT, 0n]);
-    // The members come out as the contract lists them, whatever the case they were given in.
     const members = [MEMBERS[0] as Address, (MEMBERS[1] as Address).toLowerCase() as Address];
     const tx = authorize(
       { kind: "convert", dollarAmount: 5n * USDT_UNIT, minCurrencyOut: 8_000n * WARS_UNIT, members, amounts: [3n * USDT_UNIT, 2n * USDT_UNIT] },
@@ -175,7 +173,6 @@ describe("authorize", () => {
     // Dollars sent straight to the fund (the 300 USDT balance) are nobody's pending.
     expect(convert([caro], [1n])).toThrow("more than");
     expect(convert([OUTSIDER], [1n])).toThrow("is not a member");
-    // The sum is the amount the action says, and the lists line up.
     expect(convert([ana, beto], [3n * USDT_UNIT, 2n * USDT_UNIT], 4n * USDT_UNIT)).toThrow("add up");
     expect(convert([ana], [3n * USDT_UNIT, 2n * USDT_UNIT])).toThrow("same number");
     expect(convert([], [], 1n)).toThrow("names no member");
@@ -268,7 +265,7 @@ describe("authorize", () => {
     expect(reimbursementLimits(fund)).toEqual({ perReimbursement: 1_100n * WARS_UNIT, perDay: 1_650n * WARS_UNIT });
   });
 
-  it("gives wARS's limits to a fund in wARS, as the agent always had them", () => {
+  it("gives a fund in wARS 100,000 per reimbursement and 150,000 a day, in either version", () => {
     expect(reimbursementLimits(fundSnapshot())).toEqual({ perReimbursement: 100_000n * WARS_UNIT, perDay: 150_000n * WARS_UNIT });
     expect(reimbursementLimits(fundSnapshotV2())).toEqual({ perReimbursement: 100_000n * WARS_UNIT, perDay: 150_000n * WARS_UNIT });
   });

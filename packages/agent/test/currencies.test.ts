@@ -39,14 +39,14 @@ describe("CURRENCIES", () => {
     expect(CURRENCIES.filter((c) => c.offered).map((c) => c.symbol)).toEqual(["wARS", "wBRL", "wMXN", "wCOP"]);
   });
 
-  it("gives only wARS a dollar entry, today's pool", () => {
+  it("gives only wARS a dollar entry: USDT, in the wARS/USDT pool", () => {
     expect(currency("wARS").dollar).toEqual({ token: USDT, decimals: 6, pool: POOL, poolFee: 100 });
     for (const symbol of ["wBRL", "wMXN", "wCOP", "wPEN", "wCLP"]) {
       expect(currency(symbol).dollar).toBeNull();
     }
   });
 
-  it("keeps wARS's limits as the agent's today", () => {
+  it("gives wARS 100,000 per reimbursement, 150,000 a day and a balance cap of 450,000", () => {
     expect(currency("wARS").limits).toEqual({
       reimbursement: 100_000n * UNIT,
       dailyReimbursed: 150_000n * UNIT,
@@ -120,7 +120,7 @@ describe("currencyOf", () => {
 describe("servedProblem", () => {
   it("serves a v2 fund in wARS with USDT, like the ones the web creates, whatever its fee and a lower balance cap", () => {
     expect(servedProblem(fundSnapshotV2())).toBeNull();
-    // The contract caps the fee at 1 %: the table's 25 bps are for the funds created from now on, not a condition.
+    // The contract caps the fee at 1 %, so the table's 25 bps are not a condition.
     expect(servedProblem(fundSnapshotV2({ feeBps: 30 }))).toBeNull();
     expect(servedProblem(fundSnapshotV2({ feeBps: 100 }))).toBeNull();
     expect(servedProblem(fundSnapshotV2({ balanceCap: 400_000n * UNIT }))).toBeNull();

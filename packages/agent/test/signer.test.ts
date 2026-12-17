@@ -18,7 +18,6 @@ const LATEST_BLOCK = {
   transactions: [],
 };
 
-/** Parses a raw transaction the fake node received, checking that it is a CIP-64 one. */
 function parseCip64(raw: Hex | undefined): TransactionSerializableCIP64 {
   if (raw === undefined) throw new Error("nothing was sent");
   const tx = parseTransaction(raw);
@@ -26,7 +25,6 @@ function parseCip64(raw: Hex | undefined): TransactionSerializableCIP64 {
   return tx as TransactionSerializableCIP64;
 }
 
-/** A Celo node that answers what viem asks before sending, and keeps every raw transaction it gets. */
 function fakeCelo() {
   const sent: Hex[] = [];
   const calls: { method: string; params: unknown[] }[] = [];
