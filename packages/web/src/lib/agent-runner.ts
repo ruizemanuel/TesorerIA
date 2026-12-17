@@ -14,29 +14,26 @@ export const AGENT_LOCK_TTL_MS = 310_000;
 
 export type MakeContext = (onSent?: AgentContext["onSent"]) => Promise<AgentContext>;
 export type TxStatus = (hash: Hash) => Promise<"success" | "reverted" | "pending">;
-/** Whether the agent has a transaction sent and not yet mined (true when that can't be told). */
+/** True also when it can't be told whether the agent has a transaction sent and not yet mined. */
 export type InFlight = () => Promise<boolean>;
 export type AgentRun = { ran: false } | { ran: true; decisions: Decision[] };
 
 /**
- * An expense's status after the agent's decision on it; `before` is the status the run found it in. A dry run
- * (sending off) decides to reimburse or propose but sends nothing, so its decision has no hash and no status:
- * the expense stays as it was, to be handled for real once sending is on. "sending" means "sent, receipt unknown",
- * or "the send threw, so it may be out": without a hash, settleSent requeues it only once nothing of the agent's is
- * unmined, and then the chain's history shows whether it landed (the ref, or the agent's proposal).
+ * A send that threw may be out all the same, so it stays "sending" like one whose receipt is unknown. A dry run sends
+ * nothing: the expense stays as it was, to be handled for real once sending is on.
  */
 export function statusAfter(decision: Decision, before: ExpenseStatus): ExpenseStatus {
   if (decision.sendFailed) return "sending";
   if (decision.tx !== undefined) {
     if (decision.status === "reverted") return "blocked";
-    if (decision.status === undefined) return "sending"; // sent, receipt unknown: settleSent finishes it
+    if (decision.status === undefined) return "sending";
     return sentAction(decision.kind) === "reimburse" ? "reimbursed" : "proposed";
   }
   switch (decision.kind) {
     case "reimburse":
     case "propose-payment":
     case "propose-give-back":
-      return before; // a dry run
+      return before;
     case "wait":
       return decision.code === "proposal-quota" ? "quota" : "waiting";
     case "reject":
@@ -54,12 +51,11 @@ export function statusAfter(decision: Decision, before: ExpenseStatus): ExpenseS
   }
 }
 
-/** Fails the typecheck, where it is called, when a union has a member that wasn't handled above it. */
 function unreachable(kind: never): never {
   throw new Error(`Unhandled decision kind ${String(kind)}`);
 }
 
-/** What an expense's transaction did: a reimbursement, or else a proposal (a give-back's too: it's kept as a payment proposal). */
+/** A give-back is kept as a payment proposal. */
 function sentAction(kind: Decision["kind"]): "reimburse" | "propose-payment" {
   switch (kind) {
     case "reimburse":
@@ -67,7 +63,7 @@ function sentAction(kind: Decision["kind"]): "reimburse" | "propose-payment" {
     case "propose-payment":
     case "propose-give-back":
       return "propose-payment";
-    // Never an expense's transaction (those are the agent's heartbeat), and kept as a proposal, as they always were.
+    // Never an expense's transaction.
     case "convert":
     case "pay-fee":
     case "skip":
@@ -80,7 +76,6 @@ function sentAction(kind: Decision["kind"]): "reimburse" | "propose-payment" {
   }
 }
 
-/** A decision as a row, its amounts as decimal strings. */
 export async function saveDecisions(db: Db, list: readonly Decision[], expenseId?: string): Promise<void> {
   for (const d of list) {
     const action = d.action === undefined ? null : Object.fromEntries(Object.entries(d.action).map(([k, v]) => [k, String(v)]));
@@ -89,16 +84,13 @@ export async function saveDecisions(db: Db, list: readonly Decision[], expenseId
 }
 
 /**
- * Settles the expenses a run left in "sending". With a hash, its receipt decides; one that never shows up stays
- * "sending", since nothing is ever sent again on a guess. Without a hash, the run died before sending, or
- * between sending and keeping the hash, or its send threw (and may have gone out all the same). It goes back to
- * the queue only once the lock that run held has expired and none of the agent's transactions is waiting to be
- * mined: a transaction that did go out is mined by then, and handleExpense finds its ref, or its proposal. (The
- * run may have sent near its end, well after the claim it is timed from.)
+ * A receipt that never shows up leaves the expense "sending": nothing is sent again on a guess. Without a hash it may
+ * have gone out, even near the end of a run timed from its claim, so it is requeued only once that run's lock expired
+ * and nothing of the agent's is unmined: then handleExpense finds its ref, or its proposal.
  */
 async function settleSent(db: Db, txStatus: TxStatus, inFlight: InFlight): Promise<void> {
   const rows = await db.select().from(expenses).where(eq(expenses.status, "sending"));
-  let idle: boolean | undefined; // asked once, and only if a row needs it
+  let idle: boolean | undefined;
   for (const row of rows) {
     if (row.tx === null) {
       if (Date.now() - row.updatedAt.getTime() <= AGENT_LOCK_TTL_MS) continue;
@@ -113,7 +105,6 @@ async function settleSent(db: Db, txStatus: TxStatus, inFlight: InFlight): Promi
   }
 }
 
-/** One expense, if it is queued: handed to the agent, and its status and decision kept. */
 async function processExpense(db: Db, makeContext: MakeContext, id: string, queued: ExpenseStatus[]): Promise<Decision | null> {
   const [expense] = await db.select().from(expenses).where(eq(expenses.id, id));
   if (expense === undefined || !queued.includes(expense.status)) return null;
@@ -138,7 +129,7 @@ async function processExpense(db: Db, makeContext: MakeContext, id: string, queu
     await db.update(expenses).set({ status: "rejected", reason: "No live fund", updatedAt: new Date() }).where(eq(expenses.id, id));
     return null;
   }
-  // What the fund's other expenses went out in: a proposal in one of those is theirs, even one identical to this
+  // A proposal in a transaction another of the fund's expenses went out in is theirs, even one identical to this
   // expense's, made after it was entered (both waited for the agent's weekly proposals).
   const others = await db
     .select({ tx: expenses.tx })
@@ -168,16 +159,6 @@ async function processExpense(db: Db, makeContext: MakeContext, id: string, queu
   return decision;
 }
 
-/**
- * Runs the agent once, under the lock: settles what earlier runs sent, handles `expenseId`
- * first, converts on a heartbeat, and then retries the queue (new, waiting and quota; blocked too on a heartbeat),
- * without taking `expenseId` a second time. The queue takes new expenses first and then the ones tried longest
- * ago: rows that wait for pesos or stay blocked take turns, and never keep a newer expense out.
- *
- * A heartbeat ends with `afterHeartbeat` (the week summaries), after the queue and still under the lock:
- * a slow summary (an explorer that times out, fund after fund) must never keep a reimbursement waiting, and it
- * runs even if the queue threw. A failure there is logged and cuts nothing.
- */
 export async function runAgent(
   db: Db,
   makeContext: MakeContext,
@@ -208,7 +189,8 @@ export async function runAgent(
         .select({ id: expenses.id })
         .from(expenses)
         .where(and(inArray(expenses.status, queued), expenseId === undefined ? undefined : ne(expenses.id, expenseId)))
-        // Every attempt sets updatedAt, so the oldest one is the one tried longest ago.
+        // New first, then the one tried longest ago, since every attempt sets updatedAt: rows that wait for pesos or
+        // stay blocked take turns, and never keep a newer expense out.
         .orderBy(sql`case when ${expenses.status} = 'new' then 0 else 1 end`, asc(expenses.updatedAt))
         .limit(10);
       for (const { id } of waiting) {

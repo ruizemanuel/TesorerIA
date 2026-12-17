@@ -12,26 +12,23 @@ export const CHALLENGE_TTL_MS = 5 * 60_000;
 
 export type AuthResult = { ok: true; userId: string } | { ok: false; status: number; error: string };
 
-/** Derives a member's Safe from their passkey. On the server, never from the browser's word. */
+/** A member's Safe is derived on the server, never taken from the browser's word. */
 export type DeriveAccount = (credential: { id: string; publicKey: Hex }) => Promise<Address>;
 
-/** A passkey a creation ceremony just made, as the page posts it. */
 export type NewPasskey = {
   credentialId: string;
   /**
-   * What the authenticator answered the creation with: the passkey's key is read from here, never from a field the
-   * browser fills in. Missing only from a page whose JavaScript predates it, which is refused as a bad passkey.
+   * The passkey's key is read from here, never from a field the browser fills in. Missing only from a page whose
+   * JavaScript predates it, which is refused as a bad passkey.
    */
   attestationObject?: Hex;
-  /** The random user.id the authenticator got, 16 bytes. */
   userHandle: Hex;
-  /** The creation ceremony's client data, to check its challenge and origin. */
   clientDataJSON: string;
 };
 
 export type Registration = NewPasskey & { name: string; email?: string };
 
-/** A fresh challenge for the next passkey ceremony; the caller saves the session. */
+/** The caller saves the session. */
 export function issueChallenge(session: Session, now = Date.now()): Hex {
   const challenge = OxHex.random(32);
   session.challenge = challenge;
@@ -39,7 +36,7 @@ export function issueChallenge(session: Session, now = Date.now()): Hex {
   return challenge;
 }
 
-/** The pending challenge, once: it's cleared whether or not it's still fresh, so an answer can't be replayed. */
+/** Cleared whether or not it's still fresh, so an answer can't be replayed. */
 export function takeChallenge(session: Session, now: number): Hex | null {
   const { challenge, challengeAt } = session;
   session.challenge = undefined;
@@ -48,7 +45,6 @@ export function takeChallenge(session: Session, now: number): Hex | null {
   return challenge;
 }
 
-/** Creates the person, their passkey and their account (derived here), and starts their session. */
 export async function registerMember({
   db,
   session,
@@ -63,7 +59,6 @@ export async function registerMember({
   session: Session;
   input: Registration;
   deriveAccount: DeriveAccount;
-  /** The site the new passkey has to be made for (its attestation says which): kept with it. */
   rpId: string;
   origin: string;
   now?: number;
@@ -75,7 +70,7 @@ export async function registerMember({
     return { ok: false, status, error };
   };
   if (challenge === null) return fail(400, m.auth.late);
-  const problem = personProblem(input, m); // the same check the form ran before making the passkey
+  const problem = personProblem(input, m);
   if (problem !== null) return fail(400, problem);
   const name = input.name.trim();
   const email = input.email?.trim() || undefined;
@@ -92,7 +87,7 @@ export async function registerMember({
     const [user] = await db.insert(users).values({ name, email, account }).returning({ id: users.id });
     userId = user!.id;
   } catch (error) {
-    if (isUniqueViolation(error)) return fail(409, m.auth.taken); // someone registered the same account in the meantime
+    if (isUniqueViolation(error)) return fail(409, m.auth.taken); // Someone registered the same account in the meantime.
     throw error;
   }
   try {
@@ -110,12 +105,6 @@ export async function registerMember({
   return { ok: true, userId };
 }
 
-/**
- * The key of the passkey a creation ceremony made, read from its attestation, if it is the one this site asked for:
- * made for `rpId`, with the person verified, under the id the page says, with a 16-byte user handle, and answering
- * `challenge` from `origin`. Null otherwise, which is a passkey we can't take. A registration and a key change
- * (key-change.ts) both check a new passkey with it.
- */
 export function attestedKey(input: NewPasskey, { challenge, rpId, origin }: { challenge: Hex; rpId: string; origin: string }): Hex | null {
   const attestation = attestationOf(input.attestationObject);
   if (
@@ -143,7 +132,7 @@ export function attestedKey(input: NewPasskey, { challenge, rpId, origin }: { ch
   return attestation.publicKey;
 }
 
-/** `readAttestation` throws on anything that isn't the attestation of a P-256 passkey; for a new passkey that is one we can't take. */
+/** `readAttestation` throws on anything that isn't a P-256 passkey's attestation: one we can't take. */
 function attestationOf(attestationObject: Hex | undefined): Attestation | null {
   if (attestationObject === undefined) return null;
   try {
@@ -153,10 +142,7 @@ function attestationOf(attestationObject: Hex | undefined): Attestation | null {
   }
 }
 
-/**
- * Postgres' unique_violation (23505). The driver's error carries the code, and drizzle wraps it as the `cause`
- * of its own, so both are looked at. Anything else (an outage, a bug) is not a taken passkey and must surface.
- */
+/** Postgres' unique_violation is 23505, and drizzle wraps the driver's error as the `cause` of its own. */
 export function isUniqueViolation(error: unknown): boolean {
   for (let depth = 0; depth < 3 && typeof error === "object" && error !== null; depth++) {
     const { code, cause } = error as { code?: unknown; cause?: unknown };
@@ -167,11 +153,9 @@ export function isUniqueViolation(error: unknown): boolean {
 }
 
 /**
- * Checks a passkey's answer to this session's challenge, and starts the session. Each passkey is checked
- * against the site it was made for, so one from tesoreriaia.vercel.app still logs in on tesoreria.finance.
- * A pending passkey is the person's own, proved by its signature, and a session that logs in with it is ready for the
- * key change (key-change.ts). Only an active or a pending one is accepted: a retired one, or a state this code doesn't
- * name (the column is plain text), keeps the passkey out.
+ * Each passkey is checked against the site it was made for, so one from tesoreriaia.vercel.app still logs in on
+ * tesoreria.finance. Only an active or a pending one gets in: a retired one, or a state this code doesn't name (the
+ * column is plain text), stays out.
  */
 export async function logIn({
   db,
@@ -209,7 +193,7 @@ export async function logIn({
   return { ok: true, userId: row.userId };
 }
 
-/** `verifyPasskeyAssertion` throws on some malformed input; for a login or a proof that is just an answer that doesn't verify. */
+/** `verifyPasskeyAssertion` throws on some malformed input: for a login or a proof, an answer that doesn't verify. */
 export function isValidAnswer(args: Parameters<typeof verifyPasskeyAssertion>[0]): boolean {
   try {
     return verifyPasskeyAssertion(args);

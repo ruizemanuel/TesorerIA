@@ -4,8 +4,8 @@ import { privateKeyToAddress } from "viem/accounts";
 import { type Env, env } from "./env";
 
 /**
- * The agent every new fund names: AGENT_PRIVATE_KEY's address. On mainnet it must be AGENT_ADDRESS (the
- * registered ERC-8004 agent); anything else stops the server rather than create funds nobody runs.
+ * On mainnet the key must be AGENT_ADDRESS's, the registered ERC-8004 agent: anything else stops the server rather
+ * than create funds nobody runs.
  */
 export function agentAddress(settings: Pick<Env, "AGENT_PRIVATE_KEY" | "CHAIN_MODE"> = env()): Address {
   const { AGENT_PRIVATE_KEY, CHAIN_MODE } = settings;

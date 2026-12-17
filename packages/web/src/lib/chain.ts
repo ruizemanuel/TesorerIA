@@ -11,15 +11,14 @@ type ChainClient = PublicClient<Transport, Chain>;
 
 const shared = globalThis as { tesoreriaCelo?: ChainClient; tesoreriaBase?: ChainClient };
 
-/** Celo, through CELO_RPC_URL: forno on mainnet, anvil on the fork. */
 export function celoClient(): ChainClient {
   shared.tesoreriaCelo ??= createPublicClient({ chain: celo, transport: retryingBlockOutOfRange(http(env().CELO_RPC_URL)) }) as ChainClient;
   return shared.tesoreriaCelo;
 }
 
 /**
- * Celo, through CELO_RPC_URL, for one read that answers within `timeoutMs` or fails, without viem's own retries
- * (three more, of up to 10 s each): for a read made while a person waits, which their next tap tries again.
+ * Without viem's own retries (three more, of up to 10 s each): for a read made while a person waits, which their next
+ * tap tries again.
  */
 export function quickCeloClient(timeoutMs: number): ChainClient {
   return createPublicClient({ chain: celo, transport: http(env().CELO_RPC_URL, { timeout: timeoutMs, retryCount: 0 }) }) as ChainClient;
@@ -28,19 +27,14 @@ export function quickCeloClient(timeoutMs: number): ChainClient {
 /** Forno's answer to a request at a block the node that took it doesn't have yet: "block is out of range". */
 export const BLOCK_OUT_OF_RANGE = -32019;
 
-/** A request for a block by its number, not by a tag like "latest": a node that answers it with null doesn't have it yet. */
 function blockByNumber({ method, params }: { method: string; params?: unknown }): boolean {
   return method === "eth_getBlockByNumber" && Array.isArray(params) && typeof params[0] === "string" && params[0].startsWith("0x");
 }
 
 /**
- * `transport`, but a request at a block the node doesn't have yet is asked again, up to `retries` times, `delayMs`
- * apart. Forno spreads requests over nodes, and a read at the block one of them just gave as the latest can reach
- * another that is a block behind (21/10: 4 reads in 40, each readable again within 400 ms). A fund's screen and the
- * agent's heartbeat read the whole fund at one block, so one such answer failed them all. The node says so in two
- * ways: a call answers BLOCK_OUT_OF_RANGE, and a block asked for by its number comes back null, which viem turns into
- * "Block at number … could not be found" (29/10: the portada lost its fund to it). viem asks again only on a few codes
- * of its own, and neither is one of them. A block that still isn't there after the retries comes back null as it did.
+ * Forno spreads requests over nodes, and a read at the block one just gave as the latest can reach another a block
+ * behind: a call answers BLOCK_OUT_OF_RANGE, and a block asked for by its number comes back null. viem asks again only
+ * on a few codes of its own, and neither is one of them.
  */
 export function retryingBlockOutOfRange(transport: Transport, { retries = 3, delayMs = 500 }: { retries?: number; delayMs?: number } = {}): Transport {
   return (config) => {
@@ -64,21 +58,18 @@ export function retryingBlockOutOfRange(transport: Transport, { retries = 3, del
   };
 }
 
-/** Base, for Chainlink's USD / ARS. */
 export function baseClient(): ChainClient {
   shared.tesoreriaBase ??= createPublicClient({ chain: base, transport: http(env().BASE_RPC_URL) }) as ChainClient;
   return shared.tesoreriaBase;
 }
 
-/** The node alone, RPC_LOG_RANGE blocks per request: what fills a hole in a history that misses logs (completeHistory). */
 export function nodeLogReader(): LogReader {
   return rpcLogReader(celoClient());
 }
 
 /**
- * A fund's history: on mainnet, what the database keeps of it plus the node for the blocks it doesn't (keptLogReader);
- * on the fork, the node alone (its blocks are made up, so they're never kept). Blockscout isn't used: on 3/11 its logs
- * fell a day behind, and on 4/11 its getLogs stopped answering. completeHistory checks a history against the contract.
+ * On the fork, the node alone: its blocks are made up, so they're never kept. Blockscout isn't used: its logs fell a
+ * day behind, and its getLogs stopped answering.
  */
 export function logReader(): LogReader {
   const rpc = nodeLogReader();
@@ -88,18 +79,13 @@ export function logReader(): LogReader {
 
 export type LandedOperation = { userOpHash: Hash; transactionHash: Hash; success: boolean };
 
-/** Where the EntryPoint ran one of `userOpHashes`, sent no earlier than `since`, or null if it hasn't. */
 export type UserOperationFinder = (query: { userOpHashes: Hash[]; since: Date }) => Promise<LandedOperation | null>;
 
 const userOperationEvent = getAbiItem({ abi: entryPoint07Abi, name: "UserOperationEvent" });
 /** Celo makes a block a second: the block an operation was sent in is about this many before the clocks could disagree. */
 const CLOCK_MARGIN_BLOCKS = 600n;
 
-/**
- * Finds an operation's UserOperationEvent on the chain itself (its userOpHash is indexed), for when the bundler
- * can't: Pimlico's bundler only looks about 2,000 blocks back. It reads the node RPC_LOG_RANGE blocks at a time,
- * from about the block of `since` (Celo makes one a second) up to the latest, oldest first, and stops at the first.
- */
+/** For when the bundler can't find it: Pimlico's bundler only looks about 2,000 blocks back. */
 export function userOperationFinder(client: Pick<PublicClient, "getBlock" | "getLogs">): UserOperationFinder {
   return async ({ userOpHashes, since }) => {
     const latest = await client.getBlock({ blockTag: "latest" });

@@ -1,10 +1,9 @@
 import { MAX_PESOS, amountExamples, formatMoney, parseMoney } from "./format";
 import type { Messages } from "./i18n/messages";
 
-// What the forms check, shared by the browser (before the passkey is made: see withAccount) and the server, so
-// both refuse the same things with the same sentence, in the language of the person (`m`).
+// The browser runs these before the passkey is made, and the server again, so both refuse the same things with the
+// same sentence.
 
-/** What's wrong with the name and mail of someone signing up, or null. */
 export function personProblem({ name, email }: { name: string; email?: string }, m: Messages): string | null {
   const trimmed = name.trim();
   if (trimmed.length === 0 || trimmed.length > 30) return m.checks.personName;
@@ -15,7 +14,7 @@ export function personProblem({ name, email }: { name: string; email?: string },
 
 export type DraftSettings = { name: string; agreedExpense: string; weeklyFee: bigint; weeklyCap: bigint };
 
-/** What's wrong with a draft's settings, or null. Its texts are checked trimmed, as they're kept. */
+/** Its texts are checked trimmed, as they're kept. */
 export function draftProblem({ name, agreedExpense, weeklyFee, weeklyCap }: DraftSettings, m: Messages): string | null {
   const [fundName, expense] = [name.trim(), agreedExpense.trim()];
   if (fundName.length === 0 || fundName.length > 40) return m.checks.fundName;
@@ -28,15 +27,13 @@ export function draftProblem({ name, agreedExpense, weeklyFee, weeklyCap }: Draf
 }
 
 /**
- * Whether a weekly cap is above the fund's cap on its balance, which FundV2 reverts at creation, and what to say of it.
- * The cap is the one a new fund of `m`'s country gets, its currency's (createDraft keeps it in the draft); a draft that
- * already has one passes its own (`cap`), the one its createFund names.
+ * FundV2 reverts at creation when the weekly cap is above the cap on its balance. A draft that already has its cap
+ * passes it (`cap`): the one its createFund names.
  */
 export function fundCapProblem(weeklyCap: bigint, m: Messages, cap: bigint = m.country.currency.limits.balanceCap): string | null {
   return weeklyCap > cap ? m.checks.capAboveFundCap(formatMoney(cap, m)) : null;
 }
 
-/** A draft as the form has it, with its amounts read the way `m` writes them (`parseMoney`), or what to fix in its words. */
 export function readDraft(
   input: {
     name: string;

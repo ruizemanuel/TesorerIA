@@ -6,7 +6,6 @@ import { getSession } from "./session";
 
 export type CurrentUser = { id: string; name: string; account: Address };
 
-/** Whoever this session belongs to, or null. */
 export async function currentUser(): Promise<CurrentUser | null> {
   const session = await getSession();
   if (session.userId === undefined) return null;

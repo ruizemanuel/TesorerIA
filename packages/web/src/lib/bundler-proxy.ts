@@ -36,7 +36,7 @@ import { ProposalAction, memberFundAbi } from "./fund-abi";
 import { frozenCreateFunds } from "./funds";
 import { sponsoredJoinRequests } from "./join-requests";
 
-/** The JSON-RPC methods a member's browser needs to send a sponsored UserOperation, and nothing else. */
+/** What a member's browser needs to send a sponsored UserOperation, and nothing else. */
 export const BUNDLER_METHODS = new Set([
   "eth_chainId",
   "eth_supportedEntryPoints",
@@ -49,15 +49,11 @@ export const BUNDLER_METHODS = new Set([
   "pm_getPaymasterData",
 ]);
 
-/**
- * The methods that carry a UserOperation ([userOp, entryPoint, …]), and with it the sponsorship: what they estimate,
- * stub, sign or send is paid by the paymaster. The others only read.
- */
+/** What these estimate, stub, sign or send is paid by the paymaster; the others only read. */
 const WITH_USER_OP = new Set(["eth_estimateUserOperationGas", "eth_sendUserOperation", "pm_getPaymasterStubData", "pm_getPaymasterData"]);
 const CELO = numberToHex(42220);
 const SUFFIX = ATTRIBUTION_SUFFIX.slice(2).toLowerCase();
 
-/** Whether the operation's callData ends with TesorerIA's attribution suffix, which every operation the web makes carries. */
 function isTagged(userOp: unknown): boolean {
   const callData = typeof userOp === "object" && userOp !== null ? (userOp as { callData?: unknown }).callData : undefined;
   return typeof callData === "string" && callData.toLowerCase().endsWith(SUFFIX);
@@ -67,10 +63,8 @@ export type BundlerRequest = { jsonrpc: "2.0"; id: number | string | null; metho
 export type BundlerCheck = { ok: true; request: BundlerRequest } | { ok: false; status: 400 | 401 | 403 | 502; error: string };
 
 /**
- * What /api/bundler forwards, rebuilt from scratch: only the flow's methods, only operations from
- * `account` (the logged-in member's Safe), only EntryPoint v0.7 on Celo, only operations that carry the attribution
- * tag (viem tags the callData before it asks for anything, so the estimate and the stub carry it too), and the
- * paymaster's context replaced by the server's sponsorship policy. Anything else never reaches Pimlico.
+ * Rebuilt from scratch, so nothing else the browser sends reaches Pimlico. viem tags the callData before it asks for
+ * anything, so the estimate and the stub carry the tag too.
  */
 export function checkBundlerRequest(body: unknown, account: Address | null, sponsorshipPolicyId: string): BundlerCheck {
   if (account === null) return { ok: false, status: 401, error: "Log in first" };
@@ -102,10 +96,9 @@ export function checkBundlerRequest(body: unknown, account: Address | null, spon
   return { ok: true, request: { jsonrpc: "2.0", id, method, params: [userOp, entryPoint] } };
 }
 
-/** A call the operation makes from the member's Safe. */
 export type OperationCall = { to: Address; value: bigint; data: Hex };
 
-/** Safe4337Module: the Safe runs `to`, `value`, `data` with `operation` 0 (call) or 1 (delegatecall). */
+/** Safe4337Module's `operation`: 0 is a call, 1 a delegatecall. */
 const safe4337Abi = parseAbi([
   "function executeUserOp(address to, uint256 value, bytes data, uint8 operation)",
   "function executeUserOpWithErrorString(address to, uint256 value, bytes data, uint8 operation)",
@@ -115,8 +108,8 @@ const multiSendAbi = parseAbi(["function multiSend(bytes transactions)"]);
 const MULTI_SEND_CALL_ONLY: Address = "0x9641d764fc13c8B624c04430C7356C1C7C8102e2";
 
 /**
- * `data` decoded with `abi`, but only if encoding what was decoded gives back exactly `data`: then what's checked is
- * what the contract runs, whatever bytes someone squeezed in or left out.
+ * Only if encoding what was decoded gives back exactly `data`: then what's checked is what the contract runs, whatever
+ * bytes someone squeezed in or left out.
  */
 function decodeExactly<const abi extends Abi>(abi: abi, data: Hex) {
   try {
@@ -146,16 +139,11 @@ function unpackMultiSend(transactions: Hex): OperationCall[] | null {
   return calls.length > 0 ? calls : null;
 }
 
-/** The callData without the attribution suffix, if it ends with it (once: a second one is left for the decoder to refuse). */
+/** Once: a second suffix is left for the decoder to refuse. */
 function untagged(callData: Hex): Hex {
   return callData.toLowerCase().endsWith(SUFFIX) ? slice(callData, 0, size(callData) - size(ATTRIBUTION_SUFFIX)) : callData;
 }
 
-/**
- * The calls a member's Safe makes for this callData, without the attribution suffix: Safe4337Module's
- * `executeUserOp` or `executeUserOpWithErrorString`, with one call, or with a batch delegated to MultiSendCallOnly.
- * Null for anything else, including an encoding other than the exact one those functions make.
- */
 export function operationCalls(callData: string): OperationCall[] | null {
   if (!isHex(callData)) return null;
   const executed = decodeExactly(safe4337Abi, untagged(callData));
@@ -170,11 +158,9 @@ export function operationCalls(callData: string): OperationCall[] | null {
 const sharedSignerAbi = parseAbi(["function configure((uint256 x, uint256 y, uint176 verifiers) signer)"]);
 
 /**
- * The passkey key a key change sets, `0x` + x ‖ y in lower case, if the callData is exactly the one
- * `keyChangeCallData` builds, without the attribution suffix: `executeUserOpWithErrorString` delegatecalling
- * `configure({ x, y, verifiers })` on SAFE_WEBAUTHN_SHARED_SIGNER, with no value and SAFE_P256_VERIFIERS. A
- * delegatecall runs with the whole Safe's power, so anything else is null: another target, function, value or
- * verifiers, a call, a batch, `executeUserOp`, a byte more.
+ * `0x` + x ‖ y in lower case, only for the exact callData `keyChangeCallData` builds: a delegatecall runs with the
+ * whole Safe's power, so another target, function, value or verifiers, a call, a batch, `executeUserOp` or a byte more
+ * is null.
  */
 export function keyChangeCallKey(callData: string): Hex | null {
   if (!isHex(callData)) return null;
@@ -188,41 +174,23 @@ export function keyChangeCallKey(callData: string): Hex | null {
   return verifiers === BigInt(SAFE_P256_VERIFIERS) ? concat([numberToHex(x, { size: 32 }), numberToHex(y, { size: 32 })]) : null;
 }
 
-/**
- * A live fund the person is a member of, with what decides which of its calls and tokens are sponsored: the contract it
- * runs (`version`), the token it keeps its money in (`currency`) and the dollar it takes in, if it takes one. A v1 fund's
- * are wARS and USDT, which its functions (`contributeWars`, `contributeUsdt`) are named after.
- */
 export type LiveFund = { address: Address; version: FundVersion; currency: Address; dollar: Address | null };
 
-/** Who may be sponsored, and for which funds. */
 export type Sponsorship = {
-  /** The live funds the person is a member of. */
   liveFunds: LiveFund[];
-  /**
-   * The createFund call (its factory and its calldata) of each draft they created that is being created right now
-   * (`deploying`), exactly as deployCall built it (`frozenCreateFunds`): the only createFunds theirs to send.
-   */
   createFundCalls: { to: Address; data: Hex }[];
-  /**
-   * The open requests to join those live funds, with the account each one asked from (sponsoredJoinRequests): the only
-   * accounts the person's propose may add. None in a fund that already has MAX_MEMBERS members.
-   */
+  /** The only accounts the person's propose may add; none in a fund that already has MAX_MEMBERS members. */
   joinRequests: { fund: Address; account: Address }[];
 };
 
-/** What a live v1 fund's member calls on it: contribute, in wARS or USDT, and vote and execute. */
 const FUND_CALLS = new Set(["contributeWars", "contributeUsdt", "vote", "execute"]);
-/** What a live v2 fund's member calls on it: contribute, in its currency or its dollar, and vote and execute. */
 const FUND_V2_CALLS = new Set(["contribute", "contributeDollar", "vote", "execute"]);
 
-/** Whether a contribution to `fund` pulls `token`: a v1 fund's wARS and USDT, a v2 fund's currency and its dollar, if it has one. */
 function takesToken(fund: LiveFund, token: Address): boolean {
   if (fund.version === 1) return isAddressEqual(token, WARS) || isAddressEqual(token, USDT);
   return isAddressEqual(token, fund.currency) || (fund.dollar !== null && isAddressEqual(token, fund.dollar));
 }
 
-/** Whether `data` is one of the functions a member calls on `fund`, decoded as the fund's version has them: a v1 call on a v2 fund, or the other way around, decodes to nothing. */
 function isFundCall(data: Hex, fund: LiveFund): boolean {
   if (fund.version === 1) {
     const decoded = decodeExactly(memberFundAbi, data);
@@ -234,9 +202,8 @@ function isFundCall(data: Hex, fund: LiveFund): boolean {
 }
 
 /**
- * Whether a member of the live funds `liveFunds` may make this call: approve one of them a token it takes, or call it
- * with what its version has (`isFundCall`). A fund's own tokens and functions only: the bundler would pay the gas of a
- * call that reverts there (contributeWars on a v2 fund, say) all the same.
+ * A fund's own tokens and functions only: the bundler would pay the gas of a call that reverts there (contributeWars on
+ * a v2 fund, say) all the same.
  */
 function memberCall({ to, data }: OperationCall, liveFunds: LiveFund[]): boolean {
   const fund = liveFunds.find((live) => isAddressEqual(live.address, to));
@@ -248,10 +215,8 @@ function memberCall({ to, data }: OperationCall, liveFunds: LiveFund[]): boolean
 }
 
 /**
- * Pasar a pesos: one `transfer` of the member's own tokens, to any address and for more than nothing. Alone:
- * in a batch, the other calls would ride on it unchecked. The destination isn't checked: this decides what the
- * paymaster pays for, and the browser checks the address for the person (`cashOutProblem`). The token it transfers,
- * which `checkCalls` holds to the currency of one of the person's live funds, or null if the calls aren't that.
+ * Pasar a pesos. Alone: in a batch, the other calls would ride on it unchecked. The destination isn't checked: this
+ * decides what the paymaster pays for, and the browser checks the address for the person.
  */
 function cashOutToken(calls: OperationCall[]): Address | null {
   const [only] = calls;
@@ -261,9 +226,8 @@ function cashOutToken(calls: OperationCall[]): Address | null {
 }
 
 /**
- * Proposing to add someone who asked to join: one `propose` alone, on a live fund of the person, to add an
- * account that has an open request there (`joinRequests`, from the server, never from the browser), with no second
- * address, amount or note. Alone: in a batch, the other calls would ride on it unchecked.
+ * Only an account with an open request to join that fund (`joinRequests`, from the server, never from the browser).
+ * Alone: in a batch, the other calls would ride on it unchecked.
  */
 function isAddMember(calls: OperationCall[], { liveFunds, joinRequests }: Sponsorship): boolean {
   const [only] = calls;
@@ -282,19 +246,8 @@ function isAddMember(calls: OperationCall[], { liveFunds, joinRequests }: Sponso
 }
 
 /**
- * The calls the paymaster pays for, and nothing else (no open sponsored bundler), all with no value:
- * - createFund, alone, on a factory, from the creator of a fund being created, and only with the exact target and
- *   calldata deployCall built for that frozen draft (`createFundCalls`): its members in order, its votes, the server's
- *   agent;
- * - for a live fund the person is a member of, its own version's (`memberCall`): on a v1 fund, approve(fund, x) on wARS
- *   or USDT, and contributeWars, contributeUsdt, vote and execute; on a v2 fund, approve(fund, x) on its currency or its
- *   dollar (if it has one), and contribute, contributeDollar (if it has a dollar), vote and execute. Never a call of one
- *   version on a fund of the other, nor an approve of a token that isn't that fund's.
- * - one transfer of one of the person's own tokens, alone, to any address and for more than nothing, and only of the
- *   currency of one of their live funds: Pasar a pesos (`cashOutToken`).
- * - one propose alone, adding an account with an open request to join one of the person's live funds: Proponer
- *   sumarlo (isAddMember).
- * `createsFund` says which: it gets the larger gas ceiling.
+ * What the paymaster pays for, and nothing else: no open sponsored bundler. A createFund only with the exact target and
+ * calldata deployCall built for a frozen draft: its members in order, its votes, the server's agent.
  */
 export function checkCalls(
   calls: OperationCall[],
@@ -321,30 +274,29 @@ export function checkCalls(
   return { ok: true, createsFund: false };
 }
 
-/** The operation's fee may be this many times Pimlico's current "fast" price: the client prices at "fast", the rest is room for the price to move before the paymaster signs. */
+/**
+ * Times Pimlico's "fast" price, which the client prices at: the rest is room for the price to move before the
+ * paymaster signs.
+ */
 export const MAX_FEE_MULTIPLE = 2n;
 /**
- * The creator's createFund: a first Safe deployment plus FundFactoryV2.createFund, which the web sends, used up to
- * 4.33M gas on the fork (19/11/2026; the FundV2's code deposit alone is ~3.4M); with FundFactory.createFund it was
- * 3.85M (the Fund's deposit, ~2.95M). This leaves room for Pimlico's estimate and still caps what it can take.
+ * A first Safe deployment plus FundFactoryV2.createFund, which the web sends, used up to 4.33M gas on the fork: this
+ * leaves room for Pimlico's estimate and still caps what it can take.
  */
 export const MAX_CREATE_FUND_GAS = 10_000_000n;
 /**
- * Every other operation. The heaviest measured on the fork, a first contribution in USDT with the Safe's deployment,
- * used up to 705k gas on a FundV2 (19/11/2026) and 642k on a Fund (a first FundV2 contribution in wARS with the
- * deployment, 594k; vote and execute with it on a Fund, 626k; once deployed, a contribution 224k on a FundV2 and 230k
- * on a Fund, and a vote 176k): nearly three times the heaviest leaves room for Pimlico's estimate, and keeps what one
- * operation can take small.
+ * The heaviest other operation measured on the fork, a first contribution in USDT with the Safe's deployment, used up
+ * to 705k gas on a FundV2: nearly three times that leaves room for Pimlico's estimate, and keeps what one operation can
+ * take small.
  */
 export const MAX_OPERATION_GAS = 2_000_000n;
 
 const QUANTITY = /^0x[0-9a-fA-F]{1,64}$/;
 
 /**
- * What the paymaster signs when it sponsors (pm_getPaymasterData) is the operation with its fees and gas limits,
- * so those are bounded here: a member can't get a signature for an operation that overpays its bundler (itself,
- * if it submits the operation) out of the paymaster's deposit. `fastMaxFeePerGas` is Pimlico's current price, and
- * `maxGas` the most the limits may add up to.
+ * What the paymaster signs when it sponsors (pm_getPaymasterData) is the operation with its fees and gas limits, so
+ * those are bounded here: a member can't get a signature for an operation that overpays its bundler (itself, if it
+ * submits the operation) out of the paymaster's deposit.
  */
 export function checkSponsoredGas(
   userOp: unknown,
@@ -375,17 +327,13 @@ export function checkSponsoredGas(
   return { ok: true };
 }
 
-/** The operation's EntryPoint nonce, if it's a hex quantity: its key in the upper 192 bits, its sequence in the lower 64. */
+/** An EntryPoint nonce has its key in the upper 192 bits, its sequence in the lower 64. */
 function operationNonce(userOp: unknown): bigint | undefined {
   const nonce = typeof userOp === "object" && userOp !== null ? (userOp as { nonce?: unknown }).nonce : undefined;
   return typeof nonce === "string" && QUANTITY.test(nonce) ? BigInt(nonce) : undefined;
 }
 
-/**
- * The live funds `userId` is a member of, each with its version and currency (and the dollar the agent's table gives
- * that currency, which the web always creates a fund with), the open requests to join them (sponsoredJoinRequests), and
- * the createFund of each draft they created that is being created, naming `agent()`, which is called only if there's one.
- */
+/** A fund's dollar is the one the agent's table gives its currency, which the web always creates a fund with. */
 async function sponsorshipOf(db: Db, userId: string, agent: () => Address): Promise<Sponsorship> {
   const live = await db
     .select({ address: funds.address, version: funds.version, currency: funds.currency })
@@ -396,7 +344,7 @@ async function sponsorshipOf(db: Db, userId: string, agent: () => Address): Prom
   try {
     createFundCalls = await frozenCreateFunds(db, userId, agent);
   } catch (error) {
-    // A wrong agent key, say: no createFund is sponsored meanwhile, and a member's contributions and votes go on (M3).
+    // A wrong agent key, say: no createFund is sponsored meanwhile, and a member's contributions and votes go on.
     console.error(`No createFund is sponsored for now: ${shortMessage(error)}`);
     createFundCalls = [];
   }
@@ -407,10 +355,7 @@ async function sponsorshipOf(db: Db, userId: string, agent: () => Address): Prom
   return { liveFunds, createFundCalls, joinRequests: await sponsoredJoinRequests(db, userId) };
 }
 
-/**
- * `checkSponsoredGas` at Pimlico's current price, which `fastMaxFeePerGas` reads: refused with 502 if it can't be
- * read, rather than signed blind. Nothing to check without it, as on the fork.
- */
+/** Refused if the price can't be read, rather than signed blind. Nothing to check without a reader, as on the fork. */
 async function checkGasNow(userOp: unknown, fastMaxFeePerGas: (() => Promise<bigint>) | null, maxGas: bigint) {
   if (fastMaxFeePerGas === null) return { ok: true } as const;
   let price: bigint;
@@ -423,30 +368,9 @@ async function checkGasNow(userOp: unknown, fastMaxFeePerGas: (() => Promise<big
 }
 
 /**
- * `checkBundlerRequest`, and then who gets what:
- * - reading (the chain's id, a receipt, the price) is for anyone in a fund, draft or live, and for whoever has a key
- *   change ready (`keyChangeKey`), who may be in none;
- * - a key change (`keyChangeCallKey`) is sponsored only to `keyChangeKey`, the pending passkey's key, which the route
- *   gives only once this session made that passkey or proved it holds it (`keyChangeKeyFor`): never to a
- *   key the browser names. It needs no fund and isn't one of `checkCalls`'s, and it's held to MAX_OPERATION_GAS;
- * - what else carries the sponsorship (estimating, stubbing, signing or sending an operation) is only for a member
- *   of a live fund, or the creator of a draft being created (deployCall freezes it to `deploying` before the browser
- *   asks for anything), and only for the calls `checkCalls` allows: a stranger who makes an account and a draft
- *   gets nothing paid, and a creator only the createFund deployCall built for their frozen draft, naming `agent()`
- *   (the server's, `agentAddress`), and only on EntryPoint nonce key 0, the one the web sends it on. `agent` is
- *   called only for someone with a draft being created; when it throws (the server's agent key is wrong), their
- *   createFund is refused, and their contributions and votes, and anyone's reads, go on.
- *
- * `fastMaxFeePerGas` reads Pimlico's current price, only when it's needed: a sponsoring request (pm_getPaymasterData)
- * also has to pass `checkSponsoredGas`, with 10M gas for a createFund and 2M for anything else, and if the price can't
- * be read it's refused with 502 rather than signed blind. It's null only on the fork, which has no paymaster to protect.
- *
- * Last, a createFund is signed only on one of the creator's MAX_CREATE_FUND_NONCES nonces, and only while fewer than
- * `createFundDailyLimit` (CREATE_FUND_DAILY_LIMIT) new ones were signed in the last day among everyone
- * (`claimCreateFundNonce`), on the fork too. A nonce lands at most once, so that's at most MAX_CREATE_FUND_NONCES
- * createFunds sponsored per creator, ever, however long a draft stays `deploying` (it's live only once the creator's
- * browser reports the receipt). Counted only there: estimating, stubbing and sending sign nothing, and a request
- * refused for its gas or price doesn't use one up.
+ * Only a member of a live fund, or the creator of a draft deployCall froze to `deploying` before the browser asks for
+ * anything, is sponsored: a stranger who makes an account and a draft gets nothing paid. A key change needs no fund,
+ * and goes only to the pending passkey this session made or proved, never to a key the browser names.
  */
 export async function authorizeBundlerRequest(
   db: Db,
@@ -458,14 +382,14 @@ export async function authorizeBundlerRequest(
   createFundDailyLimit: number,
 ): Promise<BundlerCheck> {
   const check = checkBundlerRequest(body, user?.account ?? null, sponsorshipPolicyId);
-  if (!check.ok || user === null) return check; // without a user the check never passes
+  if (!check.ok || user === null) return check; // Without a user the check never passes.
   const { method, params } = check.request;
   if (!WITH_USER_OP.has(method)) {
-    if (user.keyChangeKey !== null) return check; // changing their passkey, in a fund or not: the price, then the receipt
+    if (user.keyChangeKey !== null) return check; // Changing their passkey, in a fund or not: the price, then the receipt.
     const [membership] = await db.select({ fundId: memberships.fundId }).from(memberships).where(eq(memberships.userId, user.id)).limit(1);
     return membership === undefined ? { ok: false, status: 403, error: "Only members of a fund use the bundler" } : check;
   }
-  const callData = (params[0] as { callData: string }).callData; // a string: checkBundlerRequest saw its tag
+  const callData = (params[0] as { callData: string }).callData; // A string: checkBundlerRequest saw its tag.
   const keyChange = keyChangeCallKey(callData);
   if (keyChange !== null) {
     if (user.keyChangeKey === null || keyChange !== user.keyChangeKey.toLowerCase()) {
@@ -483,7 +407,7 @@ export async function authorizeBundlerRequest(
   if (calls === null) return { ok: false, status: 403, error: "Only a Safe's calls, one or a MultiSendCallOnly batch, are sponsored" };
   const allowed = checkCalls(calls, sponsorship);
   if (!allowed.ok) return allowed;
-  // The web sends a createFund on nonce key 0 (client/wallet.ts), the only key whose nonces are counted below.
+  // The web sends a createFund on nonce key 0, the only key whose nonces are counted below.
   const nonce = allowed.createsFund ? operationNonce(params[0]) : undefined;
   if (allowed.createsFund && nonce === undefined) return { ok: false, status: 400, error: "The nonce must be a hex quantity" };
   if (nonce !== undefined && nonce >> 64n !== 0n) return { ok: false, status: 403, error: "A createFund is sponsored only on EntryPoint nonce key 0" };
@@ -491,6 +415,8 @@ export async function authorizeBundlerRequest(
   if (method !== "pm_getPaymasterData") return check;
   const gas = await checkGasNow(params[0], fastMaxFeePerGas, allowed.createsFund ? MAX_CREATE_FUND_GAS : MAX_OPERATION_GAS);
   if (!gas.ok) return gas;
+  // Counted only here, after the gas check: estimating, stubbing and sending sign nothing. It caps a creator's
+  // createFunds however long a draft stays `deploying`, which lasts until their browser reports the receipt.
   if (nonce !== undefined && !(await claimCreateFundNonce(db, user.id, nonce, createFundDailyLimit))) {
     return {
       ok: false,
@@ -502,9 +428,8 @@ export async function authorizeBundlerRequest(
 }
 
 /**
- * Pimlico's answer, before it goes back to the browser. A paymaster stub that says it's final (ERC-7677 `isFinal`)
- * would make viem skip pm_getPaymasterData and send with the stub's data: a sponsorship signed without the gas and
- * fee checks above. Only the checked pm_getPaymasterData may sign, so such a stub is refused with 502.
+ * A paymaster stub that says it's final (ERC-7677 `isFinal`) would make viem skip pm_getPaymasterData and send with the
+ * stub's data: a sponsorship signed without the gas and fee checks. Only the checked pm_getPaymasterData may sign.
  */
 export function checkBundlerAnswer(method: string, text: string): { ok: true } | { ok: false; status: 502; error: string } {
   if (method !== "pm_getPaymasterStubData") return { ok: true };
@@ -512,25 +437,20 @@ export function checkBundlerAnswer(method: string, text: string): { ok: true } |
   try {
     answer = JSON.parse(text);
   } catch {
-    return { ok: true }; // not JSON: viem fails on it by itself
+    return { ok: true }; // Not JSON: viem fails on it by itself.
   }
   const result = typeof answer === "object" && answer !== null ? (answer as { result?: unknown }).result : undefined;
   const isFinal = typeof result === "object" && result !== null && (result as { isFinal?: unknown }).isFinal === true;
   return isFinal ? { ok: false, status: 502, error: "The paymaster's stub must not be final" } : { ok: true };
 }
 
-/**
- * Whether the request sends a key change (`keyChangeCallKey`) to the bundler: the one request after which a swap of
- * the Safe's passkey may land, which /api/bundler records before it goes out.
- */
 export function isKeyChangeSend(request: BundlerRequest): boolean {
-  return request.method === "eth_sendUserOperation" && keyChangeCallKey((request.params[0] as { callData: string }).callData) !== null; // checked: a tagged operation
+  return request.method === "eth_sendUserOperation" && keyChangeCallKey((request.params[0] as { callData: string }).callData) !== null; // Checked: a tagged operation.
 }
 
 /**
- * The hash EntryPoint v0.7 gives `userOp` on Celo (`getUserOpHash`), the one a bundler answers its
- * eth_sendUserOperation with; the signature isn't part of it. Null for an operation that can't be hashed: a field
- * missing, or one that isn't a quantity, or doesn't fit.
+ * The hash EntryPoint v0.7 gives `userOp` on Celo, the one a bundler answers its eth_sendUserOperation with; the
+ * signature isn't part of it.
  */
 export function userOperationHash(userOp: unknown): Hash | null {
   try {
@@ -542,9 +462,7 @@ export function userOperationHash(userOp: unknown): Hash | null {
 }
 
 /**
- * Whether the bundler refused the operation outright: a JSON-RPC error and no result, which a bundler answers an
- * operation it didn't take. Not a gateway's 5xx, nor an answer that isn't JSON: those say nothing for sure, and the
- * operation may have gone in.
+ * Not a gateway's 5xx, nor an answer that isn't JSON: those say nothing for sure, and the operation may have gone in.
  */
 export function refusedByBundler({ status, text }: { status: number; text: string }): boolean {
   if (status >= 500) return false;
