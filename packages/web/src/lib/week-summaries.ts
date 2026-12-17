@@ -23,7 +23,6 @@ import { giveBackTransactions, proposalsIn } from "./give-backs";
 import { completeHistory } from "./history";
 import type { Messages } from "./i18n/messages";
 
-/** WeekSummaryFacts as the database keeps them (jsonb): every bigint as its decimal string. */
 export function storeFacts(facts: WeekSummaryFacts): StoredWeekSummary {
   return {
     week: facts.week.toString(),
@@ -40,7 +39,6 @@ export function storeFacts(facts: WeekSummaryFacts): StoredWeekSummary {
   };
 }
 
-/** The facts storeFacts kept, as they were. */
 export function readFacts(stored: StoredWeekSummary): WeekSummaryFacts {
   return {
     week: BigInt(stored.week),
@@ -62,10 +60,7 @@ export function readFacts(stored: StoredWeekSummary): WeekSummaryFacts {
   };
 }
 
-/**
- * A live fund, as writeWeekSummaries reads it from the database. `giveBackTxs` are the transactions the agent proposed
- * its give-back expenses in (giveBackTransactions), lowercase.
- */
+/** `giveBackTxs` are lowercase. */
 export type SummaryFund = {
   id: string;
   address: Address;
@@ -75,22 +70,14 @@ export type SummaryFund = {
   giveBackTxs: ReadonlySet<string>;
 };
 
-/** What writeWeekSummaries reads on the chain: chainWeekSummaryDeps reads it for real, a test stands in for it. */
 export type WeekSummaryDeps = {
-  /** The agent this web runs: a fund that names another one gets no summary. */
   agent: Address;
-  /** The fund at the latest block: its week, its start, its agent and whether it's closed. */
   status: (fund: Address) => Promise<{ week: bigint; startTime: bigint; agent: Address; closed: boolean }>;
-  /** The photo of the fund's week `week`, read at its last block. */
   facts: (fund: SummaryFund, week: bigint, startTime: bigint) => Promise<WeekSummaryFacts>;
 };
 
 type SummaryClient = Pick<PublicClient, "getBlock" | "getBlockNumber" | "multicall" | "readContract">;
 
-/**
- * The chain's side of the summaries: Celo through CELO_RPC_URL, the history as the screens read it (what the database
- * keeps plus the node: logReader; the node alone for a hole: completeHistory), and the agent every new fund names.
- */
 export function chainWeekSummaryDeps(
   client: SummaryClient = celoClient(),
   logs: LogReader = logReader(),
@@ -117,14 +104,14 @@ export function chainWeekSummaryDeps(
       if (snapshot.week !== week) throw new Error(`Block ${last} is in week ${snapshot.week}, not in week ${week}`);
       const [balance, events] = await Promise.all([
         readBalance(client, snapshot),
-        // A hole in the history would leave a contribution or a reimbursement out of the summary (3/11): the node
-        // fills it, or nothing is written from it.
+        // A hole in the history would leave a contribution or a reimbursement out of the summary: the node fills it, or
+        // nothing is written from it.
         readFundEvents(logs, fund.address, fund.createdBlock, last).then((read) =>
           completeHistory({ snapshot, events: read, fromBlock: fund.createdBlock, node: (from, to) => readFundEvents(node, fund.address, from, to) }),
         ),
       ]);
       const clock = { block: last, timestamp: snapshot.timestamp };
-      // The same weekOf as the screen (read-fund.ts), so the summary's dues are the week's list as it closed.
+      // The same weekOf as the screen, so the summary's dues are the week's list as it closed.
       const weekOf = (event: (typeof events)[number]) => weekAt(blockTime(event.blockNumber, clock), snapshot.startTime);
       const giveBacks = proposalsIn(events, fund.giveBackTxs);
       return weekSummary({ fund: snapshot, balance, weeklyFee: fund.weeklyFee, events, first, weekOf, giveBacks });
@@ -133,10 +120,8 @@ export function chainWeekSummaryDeps(
 }
 
 /**
- * The heartbeat's step after its conversions: for each live fund of our agent, the photo of its last
- * week that closed, if it doesn't have one yet. Only that week, never an older one: after a heartbeat that was down
- * over a week, the skipped week gets none. A closed fund, or one that names another agent, gets none. A fund that
- * fails is logged and tried again on the next heartbeat, and the others go on: this never throws.
+ * Only the last week that closed, never an older one: after a heartbeat that was down over a week, the skipped week
+ * gets none. A fund that fails is tried again on the next heartbeat, and the others go on: this never throws.
  */
 export async function writeWeekSummaries(db: Db, deps: WeekSummaryDeps): Promise<void> {
   let live: { id: string; address: string | null; version: FundVersion; createdBlock: bigint | null; weeklyFee: bigint }[];
@@ -181,13 +166,6 @@ async function writeLastWeek(db: Db, deps: WeekSummaryDeps, fund: SummaryFund): 
   await db.insert(weekSummaries).values({ fundId: fund.id, week: Number(week), block: facts.block, facts: storeFacts(facts) }).onConflictDoNothing();
 }
 
-/**
- * The week's summary as the text that goes to the group, in the language of `m`: the heading, the
- * balance, who didn't pay the week's fee when it closed (or, in a summary kept before 14/12/2026, who owed in total),
- * what happened, and the link to the fund. `names` are the screen's (in the public view, "Miembro N"); `link` is null
- * where there's nobody to send it to. The reimbursements, the payments and who joined say it with the movements' own
- * sentences, and an account with no name reads as it does there: "alguien", and "una cuenta nueva" for who joined.
- */
 export function weekSummaryText(
   facts: WeekSummaryFacts,
   { fundName, agreedExpense, names, link }: { fundName: string; agreedExpense: string; names: ReadonlyMap<Address, string>; link: string | null },

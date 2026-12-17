@@ -7,14 +7,11 @@ export type SessionData = {
   userId?: string;
   challenge?: Hex;
   challengeAt?: number;
-  /** The id of the pending passkey this session created or proved it holds, for the key change. */
   keyChange?: string;
 };
 
-/** What the auth functions need from a session: iron-session's, or a plain object in the tests. */
 export type Session = SessionData & { save(): Promise<void>; destroy(): void };
 
-/** The encrypted session cookie: 30 days, httpOnly, sameSite lax, secure on https. */
 export async function getSession(): Promise<Session> {
   const { SESSION_SECRET, ORIGIN } = env();
   return getIronSession<SessionData>(await cookies(), {

@@ -1,9 +1,9 @@
 const BASE = "https://x.invalid";
 
 /**
- * Where to send a person after logging in: a path on this site, or "/". `next` comes from the address bar, so
- * it is parsed the way the browser will read it (WHATWG URL): that is what turns "/\evil.example" and
- * "/<tab>/evil.example" into https://evil.example, which a plain `startsWith("//")` check lets through.
+ * `next` comes from the address bar, so it is parsed the way the browser will read it (WHATWG URL): that is what turns
+ * "/\evil.example" and "/<tab>/evil.example" into https://evil.example, which a plain `startsWith("//")` check lets
+ * through.
  */
 export function safeNext(next: unknown): string {
   if (typeof next !== "string") return "/";

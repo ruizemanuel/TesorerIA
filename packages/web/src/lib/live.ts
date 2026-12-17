@@ -1,14 +1,12 @@
 import { RPC_LOG_RANGE } from "@tesoreria/agent";
 
-/** How often an open fund screen asks the chain whether something happened. */
 export const LOOK_EVERY_MS = 15_000;
-/** Back on the page after this long, the screen is refreshed anyway: expenses others enter aren't on the chain. */
+/** Expenses others enter aren't on the chain, so a page back after this long is refreshed anyway. */
 export const RETURN_REFRESH_MS = 60_000;
 
 /**
- * The blocks one look reads: every one after the block the screen was read at (`shown`), up to `latest`, or the last
- * RPC_LOG_RANGE of them, all a public node answers at once. Older ones were read by earlier looks, or the page was
- * away and comes back with a refresh. Null while no block has come after the screen's.
+ * At most the last RPC_LOG_RANGE blocks, all a public node answers at once: older ones were read by earlier looks, or
+ * the page was away and comes back with a refresh.
  */
 export function logRange(shown: bigint, latest: bigint): { fromBlock: bigint; toBlock: bigint } | null {
   if (latest <= shown) return null;
@@ -17,10 +15,8 @@ export function logRange(shown: bigint, latest: bigint): { fromBlock: bigint; to
 }
 
 /**
- * Whether the screen, read at block `shown`, needs the server again: when the page comes back after
- * RETURN_REFRESH_MS or more, or when the fund has a log after `shown`. Each look reads from `shown` again, so a
- * refresh whose server read the chain before the event (its node can be a few seconds behind) is followed by another.
- * A failed read throws.
+ * Each look reads from `shown` again, so a refresh whose server read the chain before the event (its node can be a few
+ * seconds behind) is followed by another.
  */
 export async function checkForNews({
   shown,

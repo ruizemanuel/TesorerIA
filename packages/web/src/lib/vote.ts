@@ -5,7 +5,6 @@ import { ProposalAction, memberFundAbi } from "./fund-abi";
 
 type Vote = { fund: Address; proposalId: bigint; completes: boolean };
 
-/** A member's vote; when it completes the votes needed, the execution goes in the same operation. */
 export function voteCalls({ fund, proposalId, completes }: Vote): Call[] {
   const call = (functionName: "vote" | "execute") => ({
     to: fund,
@@ -14,14 +13,13 @@ export function voteCalls({ fund, proposalId, completes }: Vote): Call[] {
   return completes ? [call("vote"), call("execute")] : [call("vote")];
 }
 
-/** Executes a proposal that has its votes but didn't run with the last one (anyone may). */
 export function executeCalls({ fund, proposalId }: { fund: Address; proposalId: bigint }): Call[] {
   return [{ to: fund, data: encodeFunctionData({ abi: memberFundAbi, functionName: "execute", args: [proposalId] }) }];
 }
 
 /**
- * Proposes adding `account`, who asked to join. The proposer's own vote goes with it (Fund.propose). It's
- * the only propose the paymaster pays for (checkCalls), so its second address, amount and note are always these.
+ * The proposer's own vote goes with it (Fund.propose). It's the only propose the paymaster pays for, so its second
+ * address, amount and note are always these.
  */
 export function addMemberCalls({ fund, account }: { fund: Address; account: Address }): Call[] {
   return [
@@ -33,10 +31,9 @@ export function addMemberCalls({ fund, account }: { fund: Address; account: Addr
 }
 
 /**
- * Casts the vote through `send`, which sends one operation. If the vote that completes the count fails with its
- * execution in it (the fund may be short, so the execution reverts and takes the whole operation with it), it is
- * sent alone and the proposal waits, ready to run. Never a second time when the person cancelled the confirmation
- * or the first operation went out and may still land.
+ * If the vote that completes the count fails with its execution in it (the fund may be short, so the execution reverts
+ * and takes the whole operation with it), it is sent alone. Never a second time when the person cancelled the
+ * confirmation or the first operation went out and may still land.
  */
 export async function castVote(send: (calls: Call[]) => Promise<unknown>, vote: Vote): Promise<void> {
   try {

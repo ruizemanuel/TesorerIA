@@ -37,41 +37,27 @@ import { readFacts, weekSummaryText } from "./week-summaries";
 
 export type FundScreen = {
   fundId: string;
-  /** The block everything on the screen was read at. */
   block: bigint;
-  /** The country of the fund's currency: what the screen's sentences, amounts and times are written for. */
   country: CountryCode;
   view: FundView;
   timeline: TimelineItem[];
-  /** The agent's summary of each week that closed, newest first: the text that goes to the group. */
   weekSummaries: { week: number; text: string }[];
-  /**
-   * The link the fund was shared with, for a member to pass on from Tu cuenta: on a live fund it asks to join.
-   * Null on the public view, and once no one else could join: the fund is full or closed.
-   */
   invite: string | null;
   viewerIsMember: boolean;
   publicView: boolean;
-  /** The viewer has a contribution here that went out and has no receipt yet: Aportar must not offer to send another. */
   contributionOnItsWay: boolean;
-  /** The viewer has a pass to pesos that went out and has no receipt yet: Pasar a pesos must not offer to send another. */
   cashOutOnItsWay: boolean;
-  /**
-   * For a member of a version 2 fund, how many of the agent's proposals this week they may still ask for (proposalQuota):
-   * Cargar un gasto says it for another expense or a give-back. Null for anyone else, and in version 1, which has no limit.
-   */
+  /** How many of the agent's proposals this week a member may still ask for. Null in version 1, which has no limit. */
   proposalsLeft: number | null;
   /**
-   * For a member of a version 2 fund, the most they can ask back: what counts as their contribution, to the wei, which
-   * the contract takes a GiveBack off. Null for anyone else, and in version 1, whose give-backs are payments.
+   * What counts as their contribution, to the wei, which the contract takes a GiveBack off. Null in version 1, whose
+   * give-backs are payments.
    */
   giveBackMax: bigint | null;
 };
 
-// The history check lives in history.ts (week-summaries.ts needs it too); these names stay importable from here.
 export { HistoryGapError, checkHistory, completeHistory } from "./history";
 
-/** A fund's members in the database: their names and accounts. */
 function peopleOf(db: Db, fundId: string) {
   return db
     .select({ userId: users.id, name: users.name, account: users.account })
@@ -81,10 +67,8 @@ function peopleOf(db: Db, fundId: string) {
 }
 
 /**
- * Everything one screen of a live fund needs. Null when the fund isn't ours, isn't live, or the
- * viewer may not see it: a member sees their fund; anyone sees a fund whose public view is on. What the server writes
- * on it (the movements, the names of a public view) is in `locale`, the page's language, for the country of
- * the fund's currency, whoever looks at it from wherever.
+ * A member sees their fund; anyone sees a fund whose public view is on. What the server writes on it is in `locale`,
+ * for the country of the fund's currency, whoever looks at it from wherever.
  */
 export async function loadFundScreen(
   address: Address,
@@ -101,8 +85,8 @@ export async function loadFundScreen(
   const m = messagesFor(locale, country);
   let people = await peopleOf(db, fund.id);
   let viewerIsMember = viewer !== null && people.some((p) => p.userId === viewer.id);
-  // Someone the group just voted in may open the fund before anyone admitted them (below), from another device: only
-  // someone with a request here gets past this without being a member, and only to be admitted.
+  // Someone the group just voted in may open the fund before anyone admitted them, from another device: only someone
+  // with a request here gets past this without being a member, and only to be admitted.
   const mayBeIn = !publicView && !viewerIsMember && viewer !== null && (await joinRequestOf(db, fund.id, viewer.id)) !== null;
   if (!publicView && !viewerIsMember && !mayBeIn) return null;
 
@@ -112,17 +96,15 @@ export async function loadFundScreen(
   const mine = publicView || viewer === null ? null : await lastOperationBlock(db, viewer.id, getAddress(address));
   if (mine !== null) await waitForBlock(client, mine);
   const snapshot = await readFund(client, { address: getAddress(address), version: fund.version });
-  // The chain says who is in: whoever it added since their request gets their row, and their request goes.
   await admitMembers(db, fund.id, snapshot.members);
   // The rows above were read before the chain. Anyone it lists that they lack may have got theirs since: here, or from
-  // another visit that admitted them first, whose request is gone by now. Only then are the rows read again.
+  // another visit that admitted them first, whose request is gone by now.
   const known = new Set(people.map((person) => getAddress(person.account)));
   if (snapshot.members.some((member) => !known.has(getAddress(member)))) {
     people = await peopleOf(db, fund.id);
     viewerIsMember = viewer !== null && people.some((p) => p.userId === viewer.id);
   }
   if (!publicView && !viewerIsMember) return null;
-  // A history that doesn't add up to the snapshot gets its hole filled from the node, or nothing is shown from it.
   const fromBlock = fund.createdBlock ?? FUND_FACTORY_BLOCK;
   const node = nodeLogReader();
   const [balance, events] = await Promise.all([
@@ -133,19 +115,18 @@ export async function loadFundScreen(
   ]);
   const clock = { block: snapshot.block, timestamp: snapshot.timestamp };
 
-  // Names by account. A public view without the group's OK shows "Miembro N", in the contract's order.
+  // A public view without the group's OK shows "Miembro N", in the contract's order.
   const names = new Map<Address, string>();
   if (publicView && !fund.publicNames) snapshot.members.forEach((member, i) => names.set(getAddress(member), m.common.member(i + 1)));
   else for (const p of people) names.set(getAddress(p.account), p.name);
-  // Who asked to join, for their request and its proposal: never on the public view, which shows no requests. All of
-  // them are named, past reach too: a proposal to add someone reads with the name they asked with, however old.
+  // Never on the public view, which shows no requests. All of them are named, past reach too: a proposal to add
+  // someone reads with the name they asked with, however old.
   const requests = publicView ? [] : await requestsIn(db, fund.id);
   for (const request of requests) if (!names.has(request.account)) names.set(request.account, request.name);
-  // Who is in the fund now: the chain's list, with the names the database has. A member who left keeps their row there.
+  // The chain's list says who is in now: a member who left keeps their row in the database.
   const onChain = new Set(snapshot.members.map((member) => getAddress(member)));
   const memberNames = people.filter((person) => onChain.has(getAddress(person.account))).map((person) => person.name);
 
-  // The contract's week each event happened in: the week each member joined, and the week each thing they put in counts in.
   const weekOf = (e: FundEvent) => weekAt(blockTime(e.blockNumber, clock), snapshot.startTime);
   const joined = joinWeeks(events, weekOf);
   // The public view too: the dues are the group's list, and a payment that gave a contribution back says so.
@@ -165,8 +146,7 @@ export async function loadFundScreen(
 
   const hold = await conversionHold(db, snapshot);
 
-  // The agent's photos of the weeks that closed, newest first, written in the page's language with the
-  // screen's names. The link to the fund goes only to a member: the public view has nobody to send it to.
+  // The link to the fund goes only to a member: the public view has nobody to send it to.
   const summaryRows = await db
     .select({ week: weekSummaries.week, facts: weekSummaries.facts, createdAt: weekSummaries.createdAt })
     .from(weekSummaries)
@@ -179,8 +159,7 @@ export async function loadFundScreen(
     text: weekSummaryText(readFacts(row.facts), { fundName: fund.name, agreedExpense: fund.agreedExpense, names, link }, m),
   }));
 
-  // What converting each member's USDT got under or over what it was credited, for Movements to
-  // tell; the dues count it through weeklyPaid. Version 2 has none: its contract credits what each conversion got.
+  // Version 2 has no conversion loss: its contract credits what each conversion got.
   const loss: ConversionLoss = snapshot.version === 1 ? conversionLoss(events) : { byMember: new Map(), byConversion: new Map() };
   const view = buildFundView({
     snapshot,
@@ -210,7 +189,6 @@ export async function loadFundScreen(
     expenses: expenseRows,
     pending,
     dollar: snapshot.dollar,
-    // Movimientos shows a request while a proposal made in time could still carry it out (JOIN_REQUEST_REACH_DAYS).
     joinRequests: requests
       .filter((request) => request.withinReach)
       .map((request) => ({
@@ -232,7 +210,6 @@ export async function loadFundScreen(
   });
   const contributionOnItsWay = pending.some((operation) => operation.kind === "contribute");
   const cashOutOnItsWay = !publicView && viewer !== null && viewerIsMember ? await cashOutPending(db, viewer.id) : false;
-  // A member of a version 2 fund, on the chain's list: their weekly proposals and what they contributed are counted there.
   const member = !publicView && viewerIsMember && snapshot.version === 2 ? (viewer?.account ?? null) : null;
   const seat = member === null ? -1 : snapshot.members.findIndex((address) => isAddressEqual(address, member));
   return {
@@ -253,33 +230,22 @@ export async function loadFundScreen(
 }
 
 /**
- * The public screen of a fund, read at most once every 45 seconds per fund and per language: the portada
- * and /publico are open to anyone, and every hit would otherwise read the chain. It's the same for every viewer of a
- * language, which is why only it is kept; a member's screens are always read fresh. The key carries the language
- * because the screen's sentences are written on the server: without it, a visitor in English could be
- * handed the one written in Spanish for someone else. The country needs no place in it: it's the fund's, so the address
- * already says it.
+ * The portada and /publico are open to anyone, and every hit would otherwise read the chain. Only the public screen is
+ * kept, as it's the same for every viewer of a language; the key carries the language because its sentences are
+ * written on the server, and no country, since the fund's address already says it.
  */
 const publicFundScreen = ttlMemo("public-fund-screen", 45_000, (key) => {
   const [locale, address] = key.split(":") as [Locale, Address];
   return loadFundScreen(address, null, { publicView: true, locale });
 });
 
-/** The public screen of a fund, kept per fund and per language: its sentences are written on the server. */
 export function loadPublicFundScreen(address: Address, locale: Locale): Promise<FundScreen | null> {
   return publicFundScreen(`${locale}:${getAddress(address)}`);
 }
 
 /**
- * Why the agent hasn't converted the USDT waiting: its latest decision on the fund, when it skipped
- * the conversion, was blocked, or sent one that reverted. What waits is all the fund holds in version 1, and in version
- * 2 only what members have pending: a dollar sent straight to a version 2 fund is nobody's, and the agent never converts
- * it. Null under MIN_CONVERSION_USDT (the agent leaves that much where it is), or when its latest decision was a
- * conversion that went through. The fee a version 2 heartbeat sends before converting is no conversion decision, sent or
- * blocked: each of those carries its action, `pay-fee`. Only a decision of the last half hour counts: the heartbeat
- * decides again every 15 minutes while USDT waits, so an older one may be about other USDT (a run that couldn't read
- * the fund, with nothing to convert, before this USDT came). Both addresses are checksummed: the agent's come from
- * viem's decoding, and this one from getAddress.
+ * What waits is all the fund holds in version 1, and in version 2 only what members have pending: a dollar sent
+ * straight to a version 2 fund is nobody's, and the agent never converts it.
  */
 async function conversionHold(db: Db, snapshot: FundSnapshot): Promise<ConversionHold | null> {
   const waiting = snapshot.version === 2 ? snapshot.totalPendingDollar : snapshot.dollarBalance;
@@ -289,9 +255,12 @@ async function conversionHold(db: Db, snapshot: FundSnapshot): Promise<Conversio
     .from(decisions)
     .where(
       and(
+        // Both addresses are checksummed: the agent's come from viem's decoding, and this one from getAddress.
         eq(decisions.fund, snapshot.address),
         isNull(decisions.expenseId),
+        // The fee a version 2 heartbeat sends before converting is no conversion decision, sent or blocked.
         sql`${decisions.action}->>'kind' is distinct from 'pay-fee'`,
+        // The heartbeat decides again every 15 minutes while USDT waits, so an older decision may be about other USDT.
         sql`${decisions.createdAt} > now() - interval '30 minutes'`,
       ),
     )
@@ -302,7 +271,6 @@ async function conversionHold(db: Db, snapshot: FundSnapshot): Promise<Conversio
   return held ? { usdt: waiting, code: latest.kind === "skip" ? latest.code : null, at: latest.createdAt } : null;
 }
 
-/** Each proposal's state now: votes, executed, deadline, and whether `viewer` voted. */
 async function readProposals(snapshot: FundSnapshot, events: readonly FundEvent[], viewer: Address | null) {
   const proposals = new Map<bigint, ProposalState>();
   const ids = events.flatMap((e) => (e.eventName === "ProposalCreated" ? [e.args.id] : []));

@@ -11,12 +11,9 @@ import { LEGACY_RP_ID } from "./passkey-sites";
 import type { Session } from "./session";
 
 /**
- * Where a member is in swapping their passkey of the old site for one of tesoreria.finance.
- * - `due`: the app asks them to.
- * - `pending`: the new passkey, from the moment it's made until the chain confirms the swap.
- * - `ready`: this session made the pending passkey or proved it holds it, so the swap to its key is sponsored.
- * - `onItsWay`: while a passkey is pending, a key change of theirs was sent with no receipt yet, or landed. Meanwhile
- *   the pending passkey isn't replaced (`startKeyChange`): the page waits instead of making another.
+ * `ready`: this session made the pending passkey or proved it holds it, so the swap to its key is sponsored.
+ * `onItsWay`: while a passkey is pending, a key change of theirs was sent with no receipt yet, or landed. Meanwhile the
+ * pending passkey isn't replaced: the page waits instead of making another.
  */
 export type KeyChangeState = {
   due: boolean;
@@ -25,13 +22,12 @@ export type KeyChangeState = {
   onItsWay: boolean;
 };
 
-/** The new passkey, as the page posts it. Unlike a registration's, never without its attestation: no older page starts a key change. */
+/** Unlike a registration's, never without its attestation: no older page starts a key change. */
 export type KeyChangeInput = Required<NewPasskey>;
 
-/** The Safe's key as the chain has it now (`readSafeKey`). */
 export type SafeKeyReader = (account: Address) => Promise<SafeKey>;
 
-/** A person's active and pending passkeys: at most one of each. */
+/** A person has at most one active passkey and one pending. */
 async function passkeysOf(db: Db, userId: string) {
   const rows = await db
     .select({ id: credentials.id, publicKey: credentials.publicKey, rpId: credentials.rpId, state: credentials.state })
@@ -45,8 +41,8 @@ async function passkeysOf(db: Db, userId: string) {
 }
 
 /**
- * This person's key changes that may have reached the chain: sent with no receipt yet (they can still land), or
- * landed. Only a failed one changed nothing. Whoever records it, the page or the server, the row is the same.
+ * Sent with no receipt yet (they can still land), or landed: only a failed one changed nothing. Whoever records it, the
+ * page or the server, the row is the same.
  */
 function keyChangesThatMayLand(db: Db, userId: string) {
   return db
@@ -62,9 +58,9 @@ function keyChangesThatMayLand(db: Db, userId: string) {
 }
 
 /**
- * The lock of a person's key change. A start (`startKeyChange`) holds it from reading whether the pending
- * passkey may be replaced to keeping the new one, and /api/bundler from checking a swap to the pending passkey to
- * recording it and sending it: so a pending passkey is never deleted while a swap to it goes out.
+ * A start (`startKeyChange`) holds it from reading whether the pending passkey may be replaced to keeping the new one,
+ * and /api/bundler from checking a swap to the pending passkey to recording it and sending it: so a pending passkey is
+ * never deleted while a swap to it goes out.
  */
 export function keyChangeLock(userId: string): string {
   return `key-change:${userId}`;
@@ -72,23 +68,21 @@ export function keyChangeLock(userId: string): string {
 
 /**
  * Longer than either holds it: /api/bundler waits 30 s at most for the bundler, and a start's chain read gets one try
- * of 15 s (the start route's CHAIN_READ_MS). A lock whose holder died frees itself after this.
+ * of 15 s (the start route's CHAIN_READ_MS).
  */
 export const KEY_CHANGE_LOCK_TTL_MS = 60_000;
 
-/** The server's passkey settings a key change depends on: its RP ID, and KEY_CHANGE_PILOT. */
 export type KeyChangeSite = { rpId: string; pilot?: Address };
 
 /**
- * Whether a key change is due: the site's passkeys are of another site than the person's active one, the old site's,
- * and, while KEY_CHANGE_PILOT (`pilot`) is set, only for that account: anyone else goes on with their old passkey.
- * Only then may one start: on the old site, a second passkey of it would make anyone's account ready.
+ * While KEY_CHANGE_PILOT (`pilot`) is set, only for that account: anyone else goes on with their old passkey. Only a
+ * due change may start: on the old site, a second passkey of it would make anyone's account ready.
  */
 function isDue(active: { rpId: string } | undefined, account: Address, { rpId, pilot }: KeyChangeSite): boolean {
   return active?.rpId === LEGACY_RP_ID && rpId !== LEGACY_RP_ID && (pilot === undefined || isAddressEqual(pilot, account));
 }
 
-/** `due` as `isDue` says. `onItsWay` only with a pending passkey: once the swap is confirmed, its operation is over, receipt or not. */
+/** `onItsWay` only with a pending passkey: once the swap is confirmed, its operation is over, receipt or not. */
 export async function keyChangeOf(
   db: Db,
   user: { id: string; account: Address },
@@ -106,18 +100,9 @@ export async function keyChangeOf(
 }
 
 /**
- * Keeps the new passkey a person just made as their pending one, and marks this session ready. It takes
- * one whose key change is due (`isDue`, with `rpId` and `pilot`), and checks the new one as a registration does
- * (`attestedKey`): for `rpId`, on this session's challenge.
- *
- * A pending passkey from before is replaced only if nothing says the Safe holds, or may come to hold, its key: a
- * Safe has one owner and no recovery, and it would be left with the key of a passkey the server forgot.
- * - The chain is read first (`readKey`). If the Safe holds that key, the change is confirmed instead and the start
- *   refused; if the chain can't be read, the start is refused too.
- * - The delete itself checks that no key change of theirs is on its way or landed, so one recorded after the read
- *   still keeps the pending passkey.
- * - It all happens holding their key change's lock (`keyChangeLock`), as /api/bundler sends a swap: while anything
- *   else of theirs holds it, the start is refused, to be tried again in a moment.
+ * A pending passkey from before is replaced only if nothing says the Safe holds, or may come to hold, its key: a Safe
+ * has one owner and no recovery. The delete itself checks that no key change of theirs is on its way or landed, so one
+ * recorded after the chain read still keeps the pending passkey.
  */
 export async function startKeyChange({
   db,
@@ -150,7 +135,7 @@ export async function startKeyChange({
   if (challenge === null) return fail(400, m.auth.late);
   const locked = await withLock(db, keyChangeLock(user.id), KEY_CHANGE_LOCK_TTL_MS, async () => {
     const { active, pending } = await passkeysOf(db, user.id);
-    if (!isDue(active, user.account, { rpId, pilot })) return fail(409, m.errors.generic); // nothing to change, or not theirs yet
+    if (!isDue(active, user.account, { rpId, pilot })) return fail(409, m.errors.generic);
     const publicKey = attestedKey(input, { challenge, rpId, origin });
     if (publicKey === null) return fail(400, m.auth.badPasskey);
     if (pending !== undefined) {
@@ -158,11 +143,11 @@ export async function startKeyChange({
       try {
         held = isSafeKey(await readKey(user.account), pending.publicKey);
       } catch {
-        return fail(503, m.errors.generic); // without the chain, nothing is replaced
+        return fail(503, m.errors.generic); // Without the chain, nothing is replaced.
       }
       if (held) {
         await activate(db, user.id, pending.id);
-        return fail(409, m.errors.generic); // changed already: no old-site passkey is left to change
+        return fail(409, m.errors.generic); // Changed already: no old-site passkey is left to change.
       }
       const deleted = await db
         .delete(credentials)
@@ -173,21 +158,16 @@ export async function startKeyChange({
     try {
       await db.insert(credentials).values({ id: input.credentialId, userId: user.id, publicKey, userHandle: input.userHandle, rpId, state: "pending" });
     } catch (error) {
-      if (isUniqueViolation(error)) return fail(409, m.errors.onItsWay); // another start of theirs got its pending passkey in first
+      if (isUniqueViolation(error)) return fail(409, m.errors.onItsWay); // Another start of theirs got its pending passkey in first.
       throw error;
     }
     session.keyChange = input.credentialId;
     await session.save();
     return { ok: true, publicKey } as const;
   });
-  return locked.ran ? locked.value : fail(503, m.errors.generic); // a swap of theirs is being sent, or another start runs: try again
+  return locked.ran ? locked.value : fail(503, m.errors.generic); // A swap of theirs is being sent, or another start runs: try again.
 }
 
-/**
- * Marks this session ready for the key change once it proves it holds the pending passkey: its answer to this
- * session's challenge, checked against the pending passkey's key and site. For a change resumed in another visit or
- * on another phone.
- */
 export async function proveKeyChange({
   db,
   session,
@@ -225,8 +205,6 @@ export async function proveKeyChange({
 }
 
 /**
- * Makes the pending passkey the active one once the chain shows the Safe holds its key, and retires the one it
- * replaces: "changed". "waiting" while the Safe holds another key (or isn't deployed), "none" with nothing pending.
  * Never from the browser's word, nor without the chain: only `readKey`, the Safe's key as the chain has it, makes a
  * passkey active. That includes a pending passkey with no active one, as a cut between the two updates would leave it.
  */
@@ -238,9 +216,8 @@ export async function confirmKeyChange(db: Db, user: { id: string; account: Addr
 }
 
 /**
- * The pending passkey becomes active, and the active one is retired first, as a person has at most one
- * (credentials_one_active), in one transaction. The retirement waits on the pending passkey still being pending, so
- * if it went meanwhile, nothing changes. Whether the pending passkey is the active one afterwards.
+ * The active passkey is retired first, as a person has at most one (credentials_one_active), and only while the pending
+ * one is still pending, so if it went meanwhile, nothing changes.
  */
 async function activate(db: Db, userId: string, pendingId: string): Promise<boolean> {
   const stillPending = alias(credentials, "still_pending");
@@ -267,8 +244,8 @@ async function activate(db: Db, userId: string, pendingId: string): Promise<bool
 }
 
 /**
- * The pending passkey's key if this session made or proved it (`ready`), or null: the one key change /api/bundler
- * sponsors. Never toward the old site, however that pending passkey got there: a change is only ever away from it.
+ * The one key change /api/bundler sponsors. Never toward the old site, however that pending passkey got there: a change
+ * is only ever away from it.
  */
 export async function keyChangeKeyFor(db: Db, user: { id: string }, session: Pick<Session, "keyChange">): Promise<Hex | null> {
   const { pending } = await passkeysOf(db, user.id);

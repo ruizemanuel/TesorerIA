@@ -6,15 +6,9 @@ export function jsonError(status: number, error: string): Response {
 }
 
 /**
- * The request's JSON body, checked against `schema`. Only `application/json` is read, so a form posted from
- * another site (which can't send that type without CORS) never reaches a route: with the lax cookie, that is
- * the CSRF defense.
- *
- * With `maxBytes`, a body above it is refused with 413, whether it says so in its content-length or not (a chunked
- * body has none, and a header can lie): the declared length is checked first, then the text actually read.
- *
- * It answers in the request's language and country (`messagesOf`); only the 415, which no person ever sees, stays in
- * technical English.
+ * Only `application/json` is read: a form posted from another site can't send that type without CORS, and with the
+ * lax cookie that is the CSRF defense. A chunked body has no content-length and a header can lie, so with `maxBytes`
+ * the text actually read is measured too. The 415, which no person ever sees, stays in technical English.
  */
 export async function readJson<T>(
   request: Request,

@@ -6,10 +6,8 @@ import { loadPublicFundScreen } from "./read-fund";
 import { fundPageMetadata } from "./site-metadata";
 
 /**
- * A fund's public pages, titled with its name in the link preview, in the fund's country. Its read
- * is the page's own, in the page's language for the fund's country and kept for 45 seconds, so the title costs no other
- * read of the chain. A fund that isn't public keeps the site's title. Its preview has the image of its language, whatever
- * the visitor's page says (fundPageMetadata, which gets what the site says on it).
+ * Its read is the page's own, in the page's language for the fund's country, so the title costs no other read of the
+ * chain.
  */
 export async function publicFundMetadata(address: string): Promise<Metadata> {
   if (!isAddress(address, { strict: false })) return {};

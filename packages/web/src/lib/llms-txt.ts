@@ -26,21 +26,17 @@ import { COUNTRIES } from "./countries";
 import { USDT_UNIT, WARS_UNIT } from "./format";
 import { ProposalAction, memberFundAbi } from "./fund-abi";
 
-/** `Fund.MAX_DEVIATION_BPS`, as a percentage: how far below the TWAP quote a conversion's minimum may be. */
+/** `Fund.MAX_DEVIATION_BPS`, as a percentage. */
 const MAX_DEVIATION_PERCENT = 2;
-/** `FundV2.MAX_FEE_BPS`, as a percentage: the most a fund may set aside from each contribution. */
+/** `FundV2.MAX_FEE_BPS`, as a percentage. */
 const MAX_FEE_PERCENT = 1;
-/** `FundV2.MAX_PROPOSALS_PER_WEEK`: what each member, and the agent, may propose in a week. */
+/** `FundV2.MAX_PROPOSALS_PER_WEEK`. */
 const MAX_PROPOSALS_PER_WEEK = 10;
-/** `FundV2.MAX_NOTE_BYTES`: the longest note of a proposal. */
+/** `FundV2.MAX_NOTE_BYTES`. */
 const MAX_NOTE_BYTES = 560;
 /** How many of `fundErrorAbi`'s errors are `Fund`'s: the rest are the ones `FundV2` adds. */
 const FUND_ERRORS = 20;
 
-/**
- * The functions of `abi`, once each, with their parameters' names: those that write to the fund (`calls`) and those
- * that only read it (`reads`).
- */
 function listFunctions(abi: Abi): { calls: string[]; reads: string[] } {
   const functions = abi.filter((item): item is AbiFunction => item.type === "function");
   const list = (those: AbiFunction[]) => [...new Set(those.map((item) => `- \`${formatAbiItem(item, { includeName: true })}\``))];
@@ -50,13 +46,8 @@ function listFunctions(abi: Abi): { calls: string[]; reads: string[] } {
   };
 }
 
-/** The functions of `Fund` the agent or this site uses. */
 const fundFunctions = () => listFunctions([...fundAbi, ...memberFundAbi]);
 
-/**
- * The functions of `FundV2` that `Fund`'s list doesn't have, as that list writes them: what version 2 adds or changes
- * (`convert` takes the members whose dollars it converts), and none of what is the same.
- */
 function fundV2Functions(): { calls: string[]; reads: string[] } {
   const v1 = fundFunctions();
   const known = new Set([...v1.calls, ...v1.reads]);
@@ -69,25 +60,17 @@ const address = (account: Address) => `${EXPLORER}/address/${account}`;
 const decimals = (unit: bigint) => unit.toString().length - 1;
 const amount = (value: bigint, unit: bigint) => Number(formatUnits(value, decimals(unit))).toLocaleString("en-US");
 
-/**
- * The site for an agent that reads it, in llmstxt.org's shape: the network, the two factories, the tokens, the
- * pool, the agent and its limits, the week's rule, what version 2 changes and the errors of both versions, all from
- * the constants the agent runs on. `origin` is this site's; `publicFund`, the real group's fund the portada shows, if
- * there is one.
- */
 export function llmsTxt(origin: string, publicFund: Address | null): string {
   // An error's selector is its signature's hash, cut to 4 bytes, as a function's is.
   const errorLine = (error: (typeof fundErrorAbi)[number]) => {
     const signature = formatAbiItem(error);
     return `- \`${signature}\` ${toFunctionSelector(signature)}`;
   };
-  // Fund's come first in fundErrorAbi; the ones after them are FundV2's own.
   const errors = fundErrorAbi.slice(0, FUND_ERRORS).map(errorLine);
   const errorsV2 = fundErrorAbi.slice(FUND_ERRORS).map(errorLine);
   const fund = publicFund === null ? null : getAddress(publicFund);
   const functions = fundFunctions();
   const functionsV2 = fundV2Functions();
-  // The agent's own limits this page gives are those of each currency the web creates funds in, from the table.
   const offered = CURRENCIES.filter((currency) => currency.offered);
   const [brl, mxn, cop] = [COUNTRIES.BR.currency, COUNTRIES.MX.currency, COUNTRIES.CO.currency];
   return `# TesorerIA

@@ -1,28 +1,22 @@
 import { type Address, isAddress, isAddressEqual } from "viem";
 import type { Messages } from "./i18n/messages";
 
-/** The last fund a member opened: RememberFund sets it, and the home page goes back to it. */
 export const LAST_FUND_COOKIE = "last_fund";
-/** A year, in seconds, like the language cookie. */
 export const LAST_FUND_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 
 type FundRow = { id: string; status: "draft" | "deploying" | "live"; address: string | null };
 
-/** Whether `a` and `b` are the same address, in any letter case. False for anything that isn't one. */
 function sameAddress(a: string | null | undefined, b: string): boolean {
   return a != null && isAddress(a, { strict: false }) && isAddress(b, { strict: false }) && isAddressEqual(a, b);
 }
 
-/** Where a fund of yours lives: its inicio once it's live, its draft's page until then (a fund being created too). */
 function fundHref(fund: FundRow): string {
   return fund.status === "live" && fund.address !== null ? `/f/${fund.address}` : `/f/borrador/${fund.id}`;
 }
 
 /**
- * Where the home page takes someone logged in, or null to stay on it: the last fund they opened if
- * they're still in it, else their first live fund, their first draft, or the invitation of a request of theirs, open
- * or expired but within reach of a proposal made in time (requestsOf): `requests` is newest first, so an open one goes
- * first. `lastFund` is the cookie, as the browser sent it: read, never trusted.
+ * `requests` is newest first, so an open one goes first. `lastFund` is the cookie as the browser sent it: read, never
+ * trusted.
  */
 export function homeTarget({
   funds,
@@ -40,13 +34,8 @@ export function homeTarget({
   return request === undefined ? null : `/invitacion/${request.inviteCode}`;
 }
 
-/** A row of Tus fondos: `href` is null for the fund on screen, and `tag` is what the row says after the name. */
 export type YourFund = { key: string; name: string; href: string | null; tag: "here" | "draft" | "requested" | null };
 
-/**
- * Tus fondos, in Tu cuenta: your funds as fundsOf lists them (live ones first), with `current` marked
- * and no link, then your open requests to join other funds, each linked to its invitation.
- */
 export function yourFunds({
   funds,
   requests,
@@ -68,7 +57,6 @@ export function yourFunds({
   return [...rows, ...asked];
 }
 
-/** What a row of Tus fondos says after the fund's name, behind a middle dot, or null when it has no tag. */
 export function fundTag(row: YourFund, m: Messages): string | null {
   return row.tag === null ? null : ` · ${m.account.fundTags[row.tag]}`;
 }

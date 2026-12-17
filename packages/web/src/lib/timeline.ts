@@ -8,7 +8,7 @@ import type { Messages } from "./i18n/messages";
 import type { OperationToken } from "./operations";
 import { sameName } from "./same-name";
 
-/** A centavo, in wARS: a conversion that got less than this under or over its USDT's credit keeps the plain sentence. */
+/** A centavo, in wARS. */
 const CENTAVO = 10n ** 16n;
 
 export type Actor = { kind: "agent" } | { kind: "member"; name: string } | { kind: "group" };
@@ -17,12 +17,8 @@ export type TimelineAction =
   | { kind: "receipt"; tx: Hash }
   | { kind: "vote"; proposalId: bigint; votes: number; required: number; canVote: boolean; voted: boolean; completes: boolean }
   | { kind: "execute"; proposalId: bigint; canExecute: boolean }
-  /**
-   * Proponer sumarlo, for someone who asked to join. `headsUp` goes with the button, only when it is offered:
-   * the requester's name is another person's here, so a member should check with the group before proposing.
-   */
   | { kind: "propose-member"; account: Address; canPropose: boolean; headsUp?: string }
-  /** A week's summary, by the contract's week: "Ver el resumen". */
+  /** By the contract's week. */
   | { kind: "summary"; week: number };
 
 export type TimelineItem = {
@@ -30,15 +26,11 @@ export type TimelineItem = {
   at: Date;
   actor: Actor;
   text: string;
-  /** For the comprobante: why, in the rules' words. */
   detail?: string;
-  /** At most one per item. */
   action?: TimelineAction;
-  /** Still on its way. */
   pending?: boolean;
 };
 
-/** An open or finished proposal, as the chain has it now. */
 export type ProposalState = { votes: number; executed: boolean; deadline: bigint; voted: boolean };
 
 export type TimelineExpense = { id: string; by: string; amount: bigint; note: string; status: ExpenseStatus; createdAt: Date };
@@ -51,26 +43,15 @@ export type TimelinePending = {
   createdAt: Date;
 };
 
-/** The agent's latest word on the USDT the fund still holds: it skipped converting it, or couldn't (F8). */
 export type ConversionHold = { usdt: bigint; code: string | null; at: Date };
 
-/**
- * Someone who asked to join the live fund (join-requests.ts): their account and name, and whether the request is
- * still open, as the database says. `at` is when they asked, or when it expired.
- */
 export type TimelineJoinRequest = { account: Address; name: string; at: Date; open: boolean };
 
-/** Why the agent hasn't converted, as it says it (no jargon): by its skip code, or the dictionary's `other`. */
 function holdWhy(m: Messages, code: string | null): string {
   const why = m.timeline.holdWhy;
   return code !== null && Object.hasOwn(why, code) ? why[code as SkipCode] : why.other;
 }
 
-/**
- * The fund's movements, newest first: its events, the expenses the agent still holds, and the
- * viewer's own operations on their way. The agent speaks in first person; a member's actions are in third;
- * what the group decided is the fund's. Every sentence is the dictionary's (`m`), in the page's language.
- */
 export function buildTimeline({
   events,
   clock,
@@ -99,52 +80,34 @@ export function buildTimeline({
   now,
   m,
 }: {
-  /** In chain order, oldest first, as readFundEvents gives them: the weekly cap in force is tracked along the way. */
+  /** In chain order, oldest first: the weekly cap in force is tracked along the way. */
   events: readonly FundEvent[];
   clock: BlockClock;
   agent: Address;
-  /** First names by checksummed account. */
+  /** By checksummed account. */
   names: ReadonlyMap<Address, string>;
   agreedExpense: string;
-  /** The cap the fund was created with (in the database); WeeklyCapChanged events update it. */
   initialWeeklyCap: bigint;
   startTime: bigint;
   votesRequired: number;
   memberCount: number;
-  /** By proposal id, for every ProposalCreated in `events`. */
   proposals: ReadonlyMap<bigint, ProposalState>;
-  /** The proposals (by id) that gave a contribution back: they and their payments say so. */
   giveBacks?: ReadonlySet<bigint>;
-  /**
-   * By the Conversion's `${transactionHash}:${logIndex}`, what it got under or over what its USDT was credited and
-   * whose it was (conversionLoss). Version 1 only: version 2 credits what each conversion got.
-   */
   conversions?: ReadonlyMap<string, ConversionDifference>;
   expenses: readonly TimelineExpense[];
   pending: readonly TimelinePending[];
-  /** The dollar the fund takes, or null if it takes none: a contribution in it is said in dollars (version 1: USDT). */
   dollar: Address | null;
-  /** Who asked to join (members' screens only), and whether the fund has room for one more on the chain. */
   joinRequests?: readonly TimelineJoinRequest[];
-  /** The names of the fund's current members, as the database has them: an open request with one of them gets a heads-up. */
   memberNames?: readonly string[];
   canAddMembers?: boolean;
-  /** Why the USDT waiting hasn't been converted yet, or null (read-fund.ts, conversionHold). */
   conversionHold?: ConversionHold | null;
-  /** The agent's summary of each week that closed: the contract's week, and when the agent wrote it. */
   summaries?: readonly { week: number; at: Date }[];
-  /** What the fund can pay now (v2: without the fee set aside): a payment or a give-back over it can't be executed yet. */
+  /** In version 2, without the fee set aside: a payment or a give-back over it can't be executed yet. */
   currencyBalance: bigint;
-  /**
-   * The fund's contract version: a version 2 contribution in pesos is said up to the centavo, as Aportar's button asked
-   * it (withFee sends a fraction of a centavo less); version 1's are whole centavos.
-   */
   version?: FundVersion;
-  /** A version 2 fund's fee, in basis points (FundV2.feeBps), for the weekly FeePaid; 0 in version 1, which has none. */
   feeBps?: number;
   viewerIsMember: boolean;
   now: Date;
-  /** The page's dictionary: its sentences, and the language and country it writes the amounts in. */
   m: Messages;
 }): TimelineItem[] {
   const t = m.timeline;
@@ -156,10 +119,13 @@ export function buildTimeline({
   const voteOnItsWay = pending.some((operation) => operation.kind === "vote");
   const executeOnItsWay = pending.some((operation) => operation.kind === "execute");
   const proposeOnItsWay = pending.some((operation) => operation.kind === "propose");
-  /** The accounts an open AddMember proposal would add: their request is told by the proposal now. */
+  /** An open AddMember proposal tells the request of the account it would add. */
   const beingProposed = new Set<Address>();
   const newcomer = (address: Address) => names.get(getAddress(address)) ?? t.newAccount;
-  /** A contribution in pesos, as Aportar's button said it. */
+  /**
+   * As Aportar's button asked it: a version 2 contribution in pesos up to the centavo, since withFee sends a fraction
+   * of a centavo less; version 1's are whole centavos.
+   */
   const contributedPesos = (amount: bigint) => formatMoney(version === 2 ? upToCentavo(amount) : amount, m);
   let cap = initialWeeklyCap;
 
@@ -228,8 +194,8 @@ export function buildTimeline({
           if (state.executed) tail = t.proposal.approved;
           else if (state.deadline <= nowSeconds) tail = hasVotes ? t.proposal.expiredWithVotes : t.proposal.expiredWithoutVotes;
           else if (hasVotes) {
-            // The vote that completed the count couldn't execute it then (castVote): the fund may still be short of what
-            // it pays out, a payment or a version 2 give-back.
+            // The vote that completed the count couldn't execute it then: the fund may still be short of what it pays
+            // out, a payment or a version 2 give-back.
             const paysOut = action === ProposalAction.Pay || action === ProposalAction.GiveBack;
             const short = paysOut && amount > currencyBalance ? amount - currencyBalance : 0n;
             if (short > 0n) tail = t.proposal.short(formatMoney(upToCentavo(short), m));
@@ -344,12 +310,11 @@ export function buildTimeline({
       quota: t.expense.quota(what),
     };
     const sentence = text[expense.status];
-    if (sentence === undefined) continue; // reimbursed or proposed: the chain tells it
+    if (sentence === undefined) continue; // Reimbursed or proposed: the chain tells it.
     const pendingNow = expense.status === "new" || expense.status === "sending";
     items.push({ id: `expense:${expense.id}`, at: expense.createdAt, actor: { kind: "agent" }, text: sentence, pending: pendingNow || undefined });
   }
 
-  // Who asked to join, for the group to propose: never on the public view, which has no requests.
   const asking = viewerIsMember ? joinRequests : [];
   const open = asking.filter((request) => request.open);
   // Names can't be refused, so a member who might propose the wrong account is told: the name is a member's, or another open request's.
@@ -397,15 +362,13 @@ export function buildTimeline({
   return items.sort((x, y) => y.at.getTime() - x.at.getTime());
 }
 
-/** A proposal that waits for the viewer: one they can vote, or one with its votes that they can carry out. */
 function waitsForViewer({ action }: TimelineItem): boolean {
   return (action?.kind === "vote" && action.canVote) || (action?.kind === "execute" && action.canExecute);
 }
 
 /**
- * Te toca: what waits for the viewer, oldest first, since a proposal expires 7 days after it's made; and
- * the rest of `items` (newest first, as buildTimeline gives them), for the inicio's latest without repeating it. A
- * closed fund has nothing: its proposals can no longer be voted or carried out.
+ * Te toca is oldest first, since a proposal expires 7 days after it's made; `items` come newest first. A closed fund
+ * has nothing there: its proposals can no longer be voted or carried out.
  */
 export function splitYourTurn(
   items: readonly TimelineItem[],
@@ -418,7 +381,6 @@ export function splitYourTurn(
   };
 }
 
-/** A sentence and, when there is one, the one that goes after it. */
 function joined(sentence: string, after: string): string {
   return after === "" ? sentence : `${sentence} ${after}`;
 }
@@ -430,7 +392,6 @@ function proposalText(
   amount: bigint,
   note: string,
   who: (address: Address) => string,
-  /** The name of someone being added: who asked to join, or "una cuenta nueva" without one. */
   newcomer: (address: Address) => string,
   agreedExpense: string,
 ): string {

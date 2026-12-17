@@ -4,16 +4,12 @@ import { type JoinState, MAX_OPEN_JOIN_REQUESTS } from "./join-requests";
 
 export type Invitation =
   | { kind: "join" }
-  // A live fund, to someone not in it: "Pedir sumarme", or "Pedir de nuevo" after `why` (it expired).
   | { kind: "request"; again: boolean; why?: string }
   | { kind: "closed"; why: string; link?: { href: string; label: string } };
 
 /**
- * What the invitation offers: "Sumarme" only where joinFund would take the person, so nobody
- * makes an account for a fund they can't join; on a live fund, asking to join and then where the request stands
- * (`join`, joinStateOf), unless the fund already has MAX_OPEN_JOIN_REQUESTS open requests from other people
- * (`othersWaiting`, openRequestsFromOthers): that is refused before any form, for the same reason. Otherwise why not,
- * and the way to the fund for someone already in it, in the language of `m`.
+ * "Sumarme" only where joinFund would take the person, and no request to join where the fund already has
+ * MAX_OPEN_JOIN_REQUESTS from other people, so nobody makes an account for a fund they can't join.
  */
 export function invitationFor(
   fund: Pick<DraftSummary, "id" | "status" | "address" | "members">,
