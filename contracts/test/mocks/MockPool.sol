@@ -5,20 +5,16 @@ import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {OracleLibrary} from "@uniswap/v3-periphery/contracts/libraries/OracleLibrary.sol";
 import {IUniswapV3SwapCallback} from "@uniswap/v3-core/contracts/interfaces/callback/IUniswapV3SwapCallback.sol";
 
-/// Fake pool with a fixed price: the TWAP is always `tick` (except for `cumulativeOffset`, to test rounding), and the swap delivers at that tick times `qualityBps`.
 contract MockPool {
     address public immutable token0;
     address public immutable token1;
     int24 public tick;
     uint256 public qualityBps = 10_000;
     int56 public cumulativeOffset;
-    /// Extra amount the pool asks for in the callback, on top of the swap's input.
     uint256 public overcharge;
-    /// If true, the pool calls the callback twice.
     bool public collectTwice;
-    /// The pool's fee tier, in hundredths of a bip (the real wARS/USDT pool is 0.01 %).
     uint24 public fee = 100;
-    /// If true, `observe` reverts with "OLD", as a real pool does when its history is shorter than the window.
+    /// A real pool's `observe` reverts with "OLD" when its history is shorter than the window.
     bool public observeReverts;
 
     constructor(address tokenA, address tokenB, int24 tick_) {

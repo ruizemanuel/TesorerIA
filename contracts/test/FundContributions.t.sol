@@ -51,8 +51,8 @@ contract FundContributionsTest is BaseFundTest {
     }
 
     function test_usdtCountsTowardTheBalanceCap() public {
-        _contributeUsdt(members[0], 270e6); // ≈ 433,588 wARS
-        usdt.mint(members[1], 20e6); // ≈ 32,118 wARS more: goes over 450,000
+        _contributeUsdt(members[0], 270e6); // ≈ 433,588 wARS.
+        usdt.mint(members[1], 20e6); // ≈ 32,118 wARS more: goes over 450,000.
         vm.startPrank(members[1]);
         usdt.approve(address(fund), 20e6);
         vm.expectRevert(Fund.BalanceCapExceeded.selector);
@@ -62,7 +62,7 @@ contract FundContributionsTest is BaseFundTest {
 
     // CIP-64 rule: the fund credits what actually arrived, measured by balance difference, never the amount sent.
     function test_contributeWarsCreditsOnlyWhatArrivesWithATransferFee() public {
-        wars.setFeeBps(100); // 1% never arrives
+        wars.setFeeBps(100);
         _contributeWars(members[0], 10_000e18);
         assertEq(wars.balanceOf(address(fund)), 9_900e18);
         assertEq(fund.contributed(members[0]), 9_900e18);

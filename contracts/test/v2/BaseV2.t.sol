@@ -32,7 +32,7 @@ abstract contract BaseFundV2Test is Test {
         dollar = new MockERC20("USDT", "USDT", 6);
         currency = new MockERC20("wARS", "wARS", 18);
         require(address(currency) < address(dollar), "currency must be token0, as wARS is on Celo");
-        // The real wARS/USDT pool's orientation: token0 = wARS, tick -350142.
+        // The real wARS/USDT pool's tick.
         int24 tick = -350142;
         pool = new MockPool(address(currency), address(dollar), tick);
         currency.mint(address(pool), 1_000_000_000e18);
@@ -60,7 +60,6 @@ abstract contract BaseFundV2Test is Test {
         p.feeBps = FEE_BPS;
     }
 
-    /// A fund with no dollar entry: no dollar and no pool.
     function _paramsNoDollar() internal view returns (FundV2.Params memory p) {
         p = _params();
         p.dollar = IERC20(address(0));
@@ -71,12 +70,10 @@ abstract contract BaseFundV2Test is Test {
         return FundV2(factory.createFund(p));
     }
 
-    /// What a contribution of `amount` credits after the default fee (`FEE_BPS`).
     function _net(uint256 amount) internal pure returns (uint256) {
         return amount - amount * FEE_BPS / 10_000;
     }
 
-    /// `m` contributes `amount` of the currency to `fund`, minted for the occasion.
     function _contribute(address m, uint256 amount) internal {
         currency.mint(m, amount);
         vm.startPrank(m);
@@ -85,7 +82,6 @@ abstract contract BaseFundV2Test is Test {
         vm.stopPrank();
     }
 
-    /// `m` contributes `amount` of the dollar to `fund`, minted for the occasion. It stays pending until converted.
     function _contributeDollar(address m, uint256 amount) internal {
         dollar.mint(m, amount);
         vm.startPrank(m);
@@ -94,7 +90,7 @@ abstract contract BaseFundV2Test is Test {
         vm.stopPrank();
     }
 
-    /// `who` proposes `action` on `fund`; a member proposer votes for it too, the agent does not.
+    /// A member proposer votes for it too; the agent does not.
     function _propose(address who, FundV2.Action action, address a, address b, uint256 amount)
         internal
         returns (uint256 id)
@@ -103,7 +99,6 @@ abstract contract BaseFundV2Test is Test {
         id = fund.propose(action, a, b, amount, "note");
     }
 
-    /// The members who haven't voted on `id` vote until it has `votesRequired` votes.
     function _castVotes(uint256 id) internal {
         address[] memory current = fund.members();
         for (uint256 i; i < current.length && fund.voteCount(id) < fund.votesRequired(); ++i) {
@@ -113,7 +108,6 @@ abstract contract BaseFundV2Test is Test {
         }
     }
 
-    /// Votes `id` through (see `_castVotes`) and executes it.
     function _pass(uint256 id) internal {
         _castVotes(id);
         fund.execute(id);

@@ -5,7 +5,6 @@ import {Vm} from "forge-std/Vm.sol";
 import {BaseFundTest} from "./Base.t.sol";
 import {Fund} from "../src/Fund.sol";
 
-/// The web app and the agent rebuild the timeline from events, so their data has to be exact.
 contract FundEventsTest is BaseFundTest {
     function test_usdtContributionEmitsTheUsdtReceivedAndTheWarsCredited() public {
         uint256 credited = fund.quoteUsdtInWars(10e6);

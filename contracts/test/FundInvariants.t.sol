@@ -8,12 +8,10 @@ import {BaseFundTest} from "./Base.t.sol";
 import {Fund} from "../src/Fund.sol";
 import {MockERC20} from "./mocks/MockERC20.sol";
 
-/// Runs, in random order, wARS contributions and complete governance actions (propose, vote up to N and execute).
 /// Each call is one coherent action: if it wouldn't be valid in the current state, it skips it instead of reverting.
 contract FundHandler is CommonBase, StdCheats, StdUtils {
     Fund public immutable fund;
     MockERC20 public immutable wars;
-    /// Every address the handler can touch: the initial members and the candidates to join.
     address[] internal _actors;
 
     constructor(Fund fund_, MockERC20 wars_, address[] memory actors_) {
@@ -65,7 +63,6 @@ contract FundHandler is CommonBase, StdCheats, StdUtils {
         _approveAndExecute(Fund.Action.SetVotesRequired, address(0), address(0), votes, seed);
     }
 
-    /// A random member proposes (and so votes), the next ones vote until N is reached, and anyone executes.
     function _approveAndExecute(Fund.Action action, address a, address b, uint256 amount, uint256 seed) internal {
         address[] memory list = fund.members();
         uint256 n = list.length;
@@ -79,7 +76,6 @@ contract FundHandler is CommonBase, StdCheats, StdUtils {
         fund.execute(id);
     }
 
-    /// The first actor who is not a member, starting from a random one.
     function _nonMember(uint256 seed) internal view returns (address, bool) {
         uint256 n = _actors.length;
         uint256 start = seed % n;
@@ -91,8 +87,6 @@ contract FundHandler is CommonBase, StdCheats, StdUtils {
     }
 }
 
-/// With member changes, N changes and contributions in any order, the member list (the one that counts votes and
-/// splits the close) matches `isMember`, and the contributions add up to `totalContributed`.
 contract FundInvariantsTest is BaseFundTest {
     FundHandler internal handler;
 

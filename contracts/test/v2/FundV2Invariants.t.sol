@@ -10,19 +10,15 @@ import {FundV2} from "../../src/FundV2.sol";
 import {MockERC20} from "../mocks/MockERC20.sol";
 import {MockPool} from "../mocks/MockPool.sol";
 
-/// Runs, in random order, contributions in the currency and the dollar, conversions by the agent, dollars sent straight
-/// to the fund, fee payments, reimbursements, complete governance actions (propose, vote up to N and execute) and the
-/// passing of time. Each call is one coherent action: if it wouldn't be valid in the current state, it skips it instead
-/// of reverting. It never proposes `Close`, so the fund stays open for the whole run.
+/// Each call is one coherent action: if it wouldn't be valid in the current state, it skips it instead of reverting.
+/// It never proposes `Close`, so the fund stays open for the whole run.
 contract FundV2Handler is CommonBase, StdCheats, StdUtils {
     FundV2 public immutable fund;
     MockERC20 public immutable currency;
     MockERC20 public immutable dollar;
     MockPool public immutable pool;
-    /// Every address the handler can touch: the initial members and the candidates to join.
     address[] internal _actors;
 
-    /// What `payFee` has sent to the fee recipient, the only way the currency reaches it.
     uint256 public feesPaid;
 
     constructor(FundV2 fund_, MockERC20 currency_, MockERC20 dollar_, MockPool pool_, address[] memory actors_) {
@@ -37,7 +33,6 @@ contract FundV2Handler is CommonBase, StdCheats, StdUtils {
         return _actors;
     }
 
-    // ---------------------------------------------------------------- Money in
     function contribute(uint256 seed, uint256 amount) external {
         uint256 room = _room();
         if (room == 0) return;
@@ -65,16 +60,13 @@ contract FundV2Handler is CommonBase, StdCheats, StdUtils {
         vm.stopPrank();
     }
 
-    /// Dollars no member contributed: sent to the fund address directly, they belong to no one's pending. They don't
-    /// count toward the balance cap, so they can be worth far more than the room left, and the contributions the handler
-    /// goes on making (which fail the run if the fund refuses them) show that they never keep the fund from taking any.
+    /// Stray dollars don't count toward the balance cap, so they can be worth far more than the room left, and the
+    /// contributions the handler goes on making (which fail the run if the fund refuses them) show that they never keep
+    /// the fund from taking any.
     function sendStrayDollar(uint256 amount) external {
         dollar.mint(address(fund), _amount(amount, _dollarsWorth(fund.balanceCap())));
     }
 
-    // ---------------------------------------------------------------- Agent
-    /// The agent converts some members' pending dollars (all of a member's, or part of it) at a pool that delivers
-    /// between the TWAP less the fund's 2 % limit and the TWAP, with the minimum set at that limit.
     function convert(uint256 seed, uint256 amountSeed, uint256 quality) external {
         address[] memory list = fund.members();
         address[] memory picked = new address[](list.length);
@@ -120,7 +112,6 @@ contract FundV2Handler is CommonBase, StdCheats, StdUtils {
         fund.reimburseAgreedExpense(m, amount, ref);
     }
 
-    // ---------------------------------------------------------------- Fee
     function payFee() external {
         uint256 owed = fund.feeOwed();
         if (owed == 0) return;
@@ -128,7 +119,6 @@ contract FundV2Handler is CommonBase, StdCheats, StdUtils {
         feesPaid += owed;
     }
 
-    // ---------------------------------------------------------------- Governance
     function pay(uint256 seed, uint256 amount) external {
         uint256 available = fund.availableCurrency();
         if (available == 0) return;
@@ -167,12 +157,10 @@ contract FundV2Handler is CommonBase, StdCheats, StdUtils {
         _proposeAndPass(FundV2.Action.ReplaceMember, _member(oldSeed), newMember, 0, oldSeed);
     }
 
-    // ---------------------------------------------------------------- Payments the fund must refuse
     // These try to pay out more than `availableCurrency()` (but no more than the fund's whole balance, fee set aside
     // included). The fund refuses each with `InsufficientBalance`, which they expect; a refusal for any other reason
     // fails the run, and a payment that goes through breaks `invariant_feeOwedBackedByCurrency`.
 
-    /// A passed vote to pay a member more than the fund can pay.
     function payBeyondAvailable(uint256 seed, uint256 extra) external {
         uint256 owed = fund.feeOwed();
         if (owed == 0) return;
@@ -185,7 +173,6 @@ contract FundV2Handler is CommonBase, StdCheats, StdUtils {
         }
     }
 
-    /// A passed vote to give a member back more than the fund can pay, from a member who contributed that much.
     function giveBackBeyondAvailable(uint256 seed, uint256 extra) external {
         uint256 owed = fund.feeOwed();
         if (owed == 0) return;
@@ -201,7 +188,6 @@ contract FundV2Handler is CommonBase, StdCheats, StdUtils {
         }
     }
 
-    /// The agent reimburses a member more than the fund can pay, within the weekly cap.
     function reimburseBeyondAvailable(uint256 seed, uint256 extra, bytes32 ref) external {
         uint256 owed = fund.feeOwed();
         if (owed == 0) return;
@@ -218,22 +204,15 @@ contract FundV2Handler is CommonBase, StdCheats, StdUtils {
         }
     }
 
-    // ---------------------------------------------------------------- Time
-    /// Moves on up to ten days, so the weekly cap and the weekly proposal limit start over now and then.
     function warp(uint256 secs) external {
         vm.warp(block.timestamp + bound(secs, 1, 10 days));
     }
 
-    // ---------------------------------------------------------------- Helpers
-    /// Proposes and votes `action` through, then anyone executes it. If every member is out of proposals this week, it
-    /// does nothing.
     function _proposeAndPass(FundV2.Action action, address a, address b, uint256 amount, uint256 seed) internal {
         (uint256 id, bool proposed) = _proposeAndVote(action, a, b, amount, seed);
         if (proposed) fund.execute(id);
     }
 
-    /// A member with proposals left this week (the limit is per proposer) proposes, and so votes, and the next ones
-    /// vote until N is reached.
     function _proposeAndVote(FundV2.Action action, address a, address b, uint256 amount, uint256 seed)
         internal
         returns (uint256 id, bool proposed)
@@ -259,13 +238,10 @@ contract FundV2Handler is CommonBase, StdCheats, StdUtils {
         return (id, true);
     }
 
-    /// The fund must refuse a payment of more than it can pay for lack of balance, and for no other reason. If it let
-    /// one through, it would dip into the fee set aside, which `invariant_feeOwedBackedByCurrency` catches.
     function _requireRefusedForBalance(bytes memory reason) internal pure {
         require(bytes4(reason) == FundV2.InsufficientBalance.selector, "refused for another reason");
     }
 
-    /// The first member, starting from a random one, whose contributions are more than `amount`; zero if there is none.
     function _memberWhoContributedMoreThan(uint256 seed, uint256 amount) internal view returns (address, uint256) {
         address[] memory list = fund.members();
         uint256 first = seed % list.length;
@@ -282,7 +258,6 @@ contract FundV2Handler is CommonBase, StdCheats, StdUtils {
         return list[seed % list.length];
     }
 
-    /// The first actor who is not a member, starting from a random one.
     function _nonMember(uint256 seed) internal view returns (address, bool) {
         uint256 n = _actors.length;
         uint256 start = seed % n;
@@ -293,22 +268,18 @@ contract FundV2Handler is CommonBase, StdCheats, StdUtils {
         return (address(0), false);
     }
 
-    /// How much the fund can still take in before it passes its balance cap, in the currency. The cap counts what the
-    /// fund can pay and the pending dollars, never the dollars sent to it directly.
     function _room() internal view returns (uint256) {
         uint256 balance = fund.availableCurrency() + fund.quoteDollar(fund.totalPendingDollar());
         uint256 cap = fund.balanceCap();
         return balance >= cap ? 0 : cap - balance;
     }
 
-    /// About how many dollars (in the dollar's smallest unit) are worth `value` of the currency, rounded up to at least 1.
     function _dollarsWorth(uint256 value) internal view returns (uint256) {
         uint256 oneDollar = 10 ** dollar.decimals();
         return Math.max(1, value * oneDollar / fund.quoteDollar(oneDollar));
     }
 
-    /// An amount in [1, max] over many orders of magnitude, so dust (where rounding bites) comes up as often as big
-    /// amounts do.
+    /// Spread over many orders of magnitude, so dust (where rounding bites) comes up as often as big amounts do.
     function _amount(uint256 raw, uint256 max) internal pure returns (uint256) {
         uint256 shift = uint256(keccak256(abi.encode(raw))) % (Math.log2(max) + 1);
         uint256 amount = bound(raw, 1, max) >> shift;
@@ -316,9 +287,6 @@ contract FundV2Handler is CommonBase, StdCheats, StdUtils {
     }
 }
 
-/// With contributions in two tokens, conversions, member changes, payments and fee payments in any order: what members
-/// are credited and have pending adds up, the dollars and the currency the fund holds cover what it owes, and the fee
-/// recipient gets nothing but the fee.
 contract FundV2InvariantsTest is BaseFundV2Test {
     FundV2Handler internal handler;
 
@@ -353,8 +321,6 @@ contract FundV2InvariantsTest is BaseFundV2Test {
         targetSelector(FuzzSelector({addr: address(handler), selectors: selectors}));
     }
 
-    /// Everyone's credited contributions are what the fund counts as contributed. A member who left took theirs with
-    /// them, and one who was replaced passed theirs on.
     function invariant_contributedSumsToTotal() public view {
         address[] memory list = fund.members();
         uint256 sum;
@@ -364,8 +330,6 @@ contract FundV2InvariantsTest is BaseFundV2Test {
         assertEq(sum, fund.totalContributed());
     }
 
-    /// The pending dollars of the current members are all the pending dollars there are: a member who left had theirs
-    /// returned and cleared, and one who was replaced passed theirs on.
     function invariant_pendingSumsToTotal() public view {
         address[] memory list = fund.members();
         uint256 sum;
@@ -375,9 +339,6 @@ contract FundV2InvariantsTest is BaseFundV2Test {
         assertEq(sum, fund.totalPendingDollar());
     }
 
-    /// Whoever is not a member holds nothing: a member who left had what they contributed paid out and their pending
-    /// dollars returned, one who was replaced passed both on, and neither can be credited again until they rejoin. It
-    /// covers every address the handler touches, those who were members at some point and those who could become one.
     function invariant_nonMembersHoldNothing() public view {
         address[] memory actors = handler.actors();
         for (uint256 i; i < actors.length; ++i) {
@@ -387,17 +348,14 @@ contract FundV2InvariantsTest is BaseFundV2Test {
         }
     }
 
-    /// Every pending dollar is in the fund, whether or not anyone has sent it extra dollars.
     function invariant_pendingBackedByDollars() public view {
         assertLe(fund.totalPendingDollar(), dollar.balanceOf(address(fund)));
     }
 
-    /// The fee set aside is in the fund's currency balance, and no payment, share or reimbursement reaches it.
     function invariant_feeOwedBackedByCurrency() public view {
         assertGe(currency.balanceOf(address(fund)), fund.feeOwed());
     }
 
-    /// The fee recipient has received what `payFee` sent, and nothing else.
     function invariant_recipientOnlyGetsFees() public view {
         assertEq(currency.balanceOf(feeRecipient), handler.feesPaid());
     }

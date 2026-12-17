@@ -35,11 +35,10 @@ contract FundCloseTest is BaseFundTest {
         for (uint256 i; i < 5; ++i) assertEq(wars.balanceOf(members[i]), 1_000e18);
     }
 
-    // What reaches the contract directly is credited to no one and is split by contribution.
     function test_directTransferIsSplitByContribution() public {
         _contributeWars(members[0], 30_000e18);
         _contributeWars(members[1], 10_000e18);
-        wars.mint(address(fund), 4_000e18); // for example, a withdrawal sent to the contract by mistake
+        wars.mint(address(fund), 4_000e18);
         assertEq(fund.totalContributed(), 40_000e18);
         _close();
         assertEq(wars.balanceOf(members[0]), 33_000e18);
@@ -60,7 +59,6 @@ contract FundCloseTest is BaseFundTest {
         fund.propose(Fund.Action.Pay, members[1], address(0), 1, "x");
     }
 
-    // What closing takes away: open proposals, votes, conversions and USDT contributions.
     function test_closingCancelsOpenProposalsAndAgentActions() public {
         _contributeUsdt(members[0], 10e6);
         uint256 pending = _propose(members[0], Fund.Action.Pay, members[1], 1);
@@ -81,7 +79,6 @@ contract FundCloseTest is BaseFundTest {
         vm.stopPrank();
     }
 
-    // What arrives after closing (for example, a withdrawal still in transit) is split with the close's rule.
     function test_distributeRemainderSplitsWhatArrivedAfterClosing() public {
         _contributeWars(members[0], 30_000e18);
         _contributeWars(members[1], 10_000e18);
@@ -139,10 +136,10 @@ contract FundCloseTest is BaseFundTest {
         _close();
         uint256 paidOut = wars.balanceOf(members[0]) + wars.balanceOf(members[1]) + wars.balanceOf(members[2]);
         assertLe(paidOut, x + y + z);
-        assertLe(wars.balanceOf(address(fund)), 5); // rounding dust: under 1 wei per member
+        assertLe(wars.balanceOf(address(fund)), 5); // Rounding dust: under 1 wei per member.
     }
 
-    // Review fix: part of the balance also arrives by direct transfer, so the split really rounds.
+    // Part of the balance arrives by direct transfer, so the split really rounds.
     function testFuzz_closeSplitsByContributionWithRounding(uint96 a, uint96 b, uint96 c, uint96 extraW, uint64 extraU)
         public
     {
@@ -179,7 +176,6 @@ contract FundCloseTest is BaseFundTest {
         assertLt(usdt.balanceOf(address(fund)), 3);
     }
 
-    // Review fix: with no contributions, the balance is split equally and the division remainder stays in the contract.
     function testFuzz_closeWithoutContributionsSplitsEqually(uint96 w, uint64 u) public {
         uint256 bw = bound(w, 1, 1_000_000e18);
         uint256 bu = bound(u, 1, 1_000_000e6);

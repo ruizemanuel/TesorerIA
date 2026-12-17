@@ -5,18 +5,16 @@ import {BaseFundV2Test} from "./BaseV2.t.sol";
 import {FundV2} from "../../src/FundV2.sol";
 
 contract FundV2CloseTest is BaseFundV2Test {
-    /// Members[0] proposes closing the fund and it passes.
     function _closeFund() internal {
         _pass(_propose(members[0], FundV2.Action.Close, address(0), address(0), 0));
     }
 
-    // ---------------------------------------------------------------- Closing
     function test_closePaysPendingThenSplitsByContributed() public {
         _contribute(members[0], 100_000e18);
         _contribute(members[1], 50_000e18);
-        _contributeDollar(members[0], 20e6); // pending, and not yet credited to anyone's share
-        _contributeDollar(members[2], 15e6); // pending, from a member who contributed no currency
-        dollar.mint(address(fund), 10e6); // a stray dollar, sent straight to the fund: no member's
+        _contributeDollar(members[0], 20e6);
+        _contributeDollar(members[2], 15e6);
+        dollar.mint(address(fund), 10e6);
         uint256 available = fund.availableCurrency();
         uint256 total = fund.totalContributed();
         uint256 c0 = fund.contributed(members[0]);
@@ -39,7 +37,6 @@ contract FundV2CloseTest is BaseFundV2Test {
         assertEq(dollar.balanceOf(members[2]), 15e6);
         assertEq(dollar.balanceOf(members[3]), 0);
         assertEq(dollar.balanceOf(members[4]), 0);
-        // The currency goes pro rata by contributed, and nothing goes to a member who contributed none.
         assertEq(currency.balanceOf(members[0]), available * c0 / total);
         assertEq(currency.balanceOf(members[1]), available * c1 / total);
         assertEq(currency.balanceOf(members[2]), 0);
@@ -110,7 +107,7 @@ contract FundV2CloseTest is BaseFundV2Test {
         fund = _create(_paramsNoDollar());
         _contribute(members[0], 100_000e18);
         _contribute(members[1], 50_000e18);
-        dollar.mint(address(fund), 7e6); // a dollar sent straight to a fund that has none is ignored
+        dollar.mint(address(fund), 7e6); // A dollar sent straight to a fund that has none is ignored.
         uint256 available = fund.availableCurrency();
         uint256 total = fund.totalContributed();
         uint256 c0 = fund.contributed(members[0]);
@@ -129,11 +126,9 @@ contract FundV2CloseTest is BaseFundV2Test {
         }
     }
 
-    // ---------------------------------------------------------------- After closing
-    // What arrives after closing is split with the close's rule: the currency by what the fund can pay, and the dollar.
     function test_distributeRemainderSplitsLateArrivals() public {
-        _contribute(members[0], 100_000e18); // credits 99_750e18
-        _contribute(members[1], 50_000e18); // credits 49_875e18: exactly half of members[0]'s
+        _contribute(members[0], 100_000e18);
+        _contribute(members[1], 50_000e18); // Credits 49_875e18: exactly half of members[0]'s.
         uint256 owed = fund.feeOwed();
         assertEq(owed, 375e18);
         _closeFund();
@@ -163,7 +158,6 @@ contract FundV2CloseTest is BaseFundV2Test {
         fund.distributeRemainder();
         assertEq(currency.balanceOf(address(fund)), owed);
 
-        // The fee is still collected after the remainder was split.
         fund.payFee();
         assertEq(currency.balanceOf(feeRecipient), owed);
         assertEq(currency.balanceOf(address(fund)), 0);
@@ -197,7 +191,7 @@ contract FundV2CloseTest is BaseFundV2Test {
         _contribute(members[0], 100_000e18);
         _closeFund();
         currency.mint(address(fund), 4_000e18);
-        dollar.mint(address(fund), 9e6); // ignored: the fund has no dollar
+        dollar.mint(address(fund), 9e6); // Ignored: the fund has no dollar.
         vm.expectEmit(address(fund));
         emit FundV2.RemainderDistributed(4_000e18, 0);
         fund.distributeRemainder();
@@ -241,13 +235,11 @@ contract FundV2CloseTest is BaseFundV2Test {
         fund.reimburseAgreedExpense(members[0], 1, bytes32(0));
         vm.stopPrank();
 
-        // The fee is still collected, and a late arrival is still split.
         fund.payFee();
         currency.mint(address(fund), 1_000e18);
         fund.distributeRemainder();
     }
 
-    // ---------------------------------------------------------------- Rounding and the fee owed
     function testFuzz_closeNeverTouchesFeeOwed(
         uint96 a,
         uint96 b,
@@ -259,13 +251,13 @@ contract FundV2CloseTest is BaseFundV2Test {
         _contribute(members[0], bound(a, 1, 100_000e18));
         _contribute(members[1], bound(b, 1, 100_000e18));
         _contribute(members[2], bound(c, 1, 100_000e18));
-        uint256 pA = bound(pendingA, 0, 30e6); // small enough to stay under the balance cap
+        uint256 pA = bound(pendingA, 0, 30e6); // Small enough to stay under the balance cap.
         uint256 pB = bound(pendingB, 0, 30e6);
         uint256 stray = bound(strayD, 0, 30e6);
         if (pA > 0) _contributeDollar(members[0], pA);
         if (pB > 0) _contributeDollar(members[3], pB);
         dollar.mint(address(fund), stray);
-        currency.mint(address(fund), bound(a, 0, 1_000e18)); // a direct transfer, credited to no one
+        currency.mint(address(fund), bound(a, 0, 1_000e18));
 
         uint256 owed = fund.feeOwed();
         uint256 available = fund.availableCurrency();

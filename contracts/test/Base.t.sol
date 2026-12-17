@@ -25,7 +25,7 @@ abstract contract BaseFundTest is Test {
         usdt = new MockERC20("USDT", "USDT", 6);
         wars = new MockERC20("wARS", "wARS", 18);
         require(address(wars) < address(usdt), "wARS must be token0, as on Celo");
-        // The real pool's orientation: token0 = wARS, tick -350142.
+        // The real pool's tick.
         int24 tick = -350142;
         pool = new MockPool(address(wars), address(usdt), tick);
         wars.mint(address(pool), 1_000_000_000e18);

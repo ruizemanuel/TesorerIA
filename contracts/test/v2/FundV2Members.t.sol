@@ -7,12 +7,10 @@ import {FundV2} from "../../src/FundV2.sol";
 contract FundV2MembersTest is BaseFundV2Test {
     address internal newcomer = makeAddr("newcomer");
 
-    /// Proposes `action` as members[0], votes it through and executes it.
     function _passAs0(FundV2.Action action, address a, address b) internal {
         _pass(_propose(members[0], action, a, b, 0));
     }
 
-    /// Proposes `action` as members[1] and votes it through, then expects the execution to revert with `err`.
     function _expectExecuteReverts(FundV2.Action action, address a, address b, bytes4 err) internal {
         uint256 id = _propose(members[1], action, a, b, 0);
         _castVotes(id);
@@ -20,13 +18,12 @@ contract FundV2MembersTest is BaseFundV2Test {
         fund.execute(id);
     }
 
-    // ---------------------------------------------------------------- Removal with pending dollars
     function test_removeReturnsShareOfAvailableAndAllOwnPending() public {
         _contribute(members[0], 100_000e18);
         _contribute(members[1], 50_000e18);
         _contributeDollar(members[0], 30e6);
         _contributeDollar(members[1], 20e6);
-        dollar.mint(address(fund), 10e6); // a stray dollar, sent straight to the fund: no member's
+        dollar.mint(address(fund), 10e6);
         uint256 share = fund.availableCurrency() * fund.contributed(members[0]) / fund.totalContributed();
         uint256 totalBefore = fund.totalContributed();
         uint256 contributedBefore = fund.contributed(members[0]);
@@ -78,7 +75,7 @@ contract FundV2MembersTest is BaseFundV2Test {
     }
 
     function test_removeNeverPaysFeeOwed() public {
-        _contribute(members[0], 100_000e18); // the only contributor: its share is everything the fund can pay
+        _contribute(members[0], 100_000e18); // The only contributor: its share is everything the fund can pay.
         uint256 owed = fund.feeOwed();
         assertGt(owed, 0);
         assertEq(currency.balanceOf(address(fund)), _net(100_000e18) + owed);
@@ -119,7 +116,6 @@ contract FundV2MembersTest is BaseFundV2Test {
         fund.convert(who, amounts, 0);
     }
 
-    // ---------------------------------------------------------------- Replacement
     function test_replaceMovesContributedAndPending() public {
         _contribute(members[0], 100_000e18);
         _contributeDollar(members[0], 30e6);
@@ -145,7 +141,6 @@ contract FundV2MembersTest is BaseFundV2Test {
         assertEq(fund.members()[0], newcomer, "the newcomer takes the old member's place in the list");
     }
 
-    // ---------------------------------------------------------------- Rules of v1
     function test_addAndReplaceRejectFundAddress() public {
         _expectExecuteReverts(FundV2.Action.AddMember, address(fund), address(0), FundV2.InvalidParams.selector);
         _expectExecuteReverts(FundV2.Action.ReplaceMember, members[0], address(fund), FundV2.InvalidParams.selector);
@@ -172,7 +167,6 @@ contract FundV2MembersTest is BaseFundV2Test {
     }
 
     function test_memberRulesAsV1() public {
-        // the agent can't join, nor take a member's place; neither can the zero address or a current member
         _expectExecuteReverts(FundV2.Action.AddMember, agent, address(0), FundV2.InvalidParams.selector);
         _expectExecuteReverts(FundV2.Action.ReplaceMember, members[0], agent, FundV2.InvalidParams.selector);
         _expectExecuteReverts(FundV2.Action.AddMember, address(0), address(0), FundV2.InvalidParams.selector);
@@ -180,15 +174,14 @@ contract FundV2MembersTest is BaseFundV2Test {
         _expectExecuteReverts(FundV2.Action.ReplaceMember, members[0], members[1], FundV2.InvalidParams.selector);
         _expectExecuteReverts(FundV2.Action.ReplaceMember, outsider, newcomer, FundV2.InvalidParams.selector);
 
-        // only a member can be removed, and a removal has to leave more members than votesRequired (3): with 5
-        // members one can go, and the next would leave 3
+        // A removal has to leave more members than votesRequired (3): with 5 members one can go, and the next would
+        // leave 3.
         _expectExecuteReverts(FundV2.Action.RemoveMember, outsider, address(0), FundV2.InvalidParams.selector);
         _passAs0(FundV2.Action.RemoveMember, members[4], address(0));
         assertEq(fund.members().length, 4);
         _expectExecuteReverts(FundV2.Action.RemoveMember, members[3], address(0), FundV2.InvalidParams.selector);
         assertTrue(fund.isMember(members[3]));
 
-        // at most MAX_MEMBERS (10)
         for (uint256 i; fund.members().length < fund.MAX_MEMBERS(); ++i) {
             _passAs0(FundV2.Action.AddMember, makeAddr(string.concat("extra", vm.toString(i))), address(0));
         }

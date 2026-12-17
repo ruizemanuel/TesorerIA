@@ -11,7 +11,6 @@ import {IUniswapV3Factory} from "@uniswap/v3-core/contracts/interfaces/IUniswapV
 import {IUniswapV3Pool} from "@uniswap/v3-core/contracts/interfaces/IUniswapV3Pool.sol";
 
 contract FundV2CreationTest is BaseFundV2Test {
-    // ---------------------------------------------------------------- What gets created
     function test_createsFundWithCurrencyDollarAndFee() public view {
         assertEq(address(fund.currency()), address(currency));
         assertEq(address(fund.dollar()), address(dollar));
@@ -70,7 +69,6 @@ contract FundV2CreationTest is BaseFundV2Test {
         assertEq(fund.currentWeek(), 1);
     }
 
-    // ---------------------------------------------------------------- Currency, dollar and pool
     function test_rejectsZeroCurrency() public {
         FundV2.Params memory p = _params();
         p.currency = IERC20(address(0));
@@ -130,13 +128,11 @@ contract FundV2CreationTest is BaseFundV2Test {
     }
 
     function test_noDollarFundNeverReadsThePool() public {
-        // A pool that can't serve a TWAP (a history younger than the window) doesn't matter without a dollar.
         pool.setObserveReverts(true);
         FundV2 f = _create(_paramsNoDollar());
         assertEq(address(f.pool()), address(0));
     }
 
-    // ---------------------------------------------------------------- Fee and caps
     function test_rejectsFeeAboveMax() public {
         FundV2.Params memory p = _params();
         p.feeBps = 101;
@@ -171,7 +167,6 @@ contract FundV2CreationTest is BaseFundV2Test {
         _create(p);
     }
 
-    // ---------------------------------------------------------------- Agent and members
     function test_rejectsZeroAgent() public {
         FundV2.Params memory p = _params();
         p.agent = address(0);
@@ -179,8 +174,6 @@ contract FundV2CreationTest is BaseFundV2Test {
         _create(p);
     }
 
-    /// The fund can't be its own agent or one of its members, as `SetAgent` and adding or replacing a member already
-    /// require. Its address is known before it exists: it is the next one the factory creates.
     function test_rejectsTheFundItselfAsAgentOrMember() public {
         address predicted = vm.computeCreateAddress(address(factory), vm.getNonce(address(factory)));
 
@@ -201,7 +194,6 @@ contract FundV2CreationTest is BaseFundV2Test {
     function test_membersRulesAsV1() public {
         FundV2.Params memory p = _params();
 
-        // Fewer than 3 members.
         address[] memory two = new address[](2);
         two[0] = members[0];
         two[1] = members[1];
@@ -210,7 +202,6 @@ contract FundV2CreationTest is BaseFundV2Test {
         vm.expectRevert(FundV2.InvalidParams.selector);
         _create(p);
 
-        // More than 10 members.
         address[] memory eleven = new address[](11);
         for (uint256 i; i < 11; ++i) {
             eleven[i] = address(uint160(1000 + i));
@@ -220,25 +211,21 @@ contract FundV2CreationTest is BaseFundV2Test {
         vm.expectRevert(FundV2.InvalidParams.selector);
         _create(p);
 
-        // A duplicate member.
         p = _params();
         p.members[4] = p.members[0];
         vm.expectRevert(FundV2.InvalidParams.selector);
         _create(p);
 
-        // The zero address as a member.
         p = _params();
         p.members[2] = address(0);
         vm.expectRevert(FundV2.InvalidParams.selector);
         _create(p);
 
-        // The agent as a member.
         p = _params();
         p.agent = members[1];
         vm.expectRevert(FundV2.InvalidParams.selector);
         _create(p);
 
-        // Fewer than 2 votes.
         p = _params();
         p.votesRequired = 1;
         vm.expectRevert(FundV2.InvalidParams.selector);
@@ -274,7 +261,6 @@ contract FundV2CreationTest is BaseFundV2Test {
         assertEq(f.votesRequired(), 9);
     }
 
-    // ---------------------------------------------------------------- The factory
     function test_factoryRejectsZeroAddresses() public {
         vm.expectRevert(FundFactoryV2.InvalidParams.selector);
         new FundFactoryV2(IUniswapV3Factory(address(0)), feeRecipient);

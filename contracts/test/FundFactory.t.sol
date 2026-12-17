@@ -29,8 +29,7 @@ contract FundFactoryTest is BaseFundTest {
         assertEq(f.members().length, 5);
     }
 
-    // The deploy appends the ERC-8021 attribution suffix after the constructor arguments: it must not change what
-    // gets deployed (the constructor only decodes the arguments it expects).
+    // The ERC-8021 attribution suffix the deploy appends: the constructor only decodes the arguments it expects.
     function test_attributionSuffixAfterTheConstructorArgsDeploysTheSameCode() public {
         bytes memory initcode = abi.encodePacked(
             type(FundFactory).creationCode,

@@ -3,8 +3,8 @@ pragma solidity 0.8.37;
 
 import {MockPool} from "../mocks/MockPool.sol";
 
-/// Pool that fills only `fillBps` of what a swap asks for, as a real Uniswap v3 pool does when an exact-input swap
-/// runs out of in-range liquidity before its price limit: it takes less of the input and delivers proportionally less.
+/// A real Uniswap v3 pool fills an exact-input swap only in part when it runs out of in-range liquidity before its
+/// price limit: it takes less of the input and delivers proportionally less.
 contract MockPoolPartialFill is MockPool {
     uint256 public fillBps = 10_000;
 

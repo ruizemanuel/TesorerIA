@@ -5,7 +5,6 @@ import {BaseFundV2Test} from "./BaseV2.t.sol";
 import {FundV2} from "../../src/FundV2.sol";
 
 contract FundV2ContributionsTest is BaseFundV2Test {
-    // ---------------------------------------------------------------- Contributing
     function test_contributeCreditsNetAndAccruesFee() public {
         _contribute(members[0], 10_025e18);
         assertEq(fund.contributed(members[0]), _net(10_025e18));
@@ -40,7 +39,7 @@ contract FundV2ContributionsTest is BaseFundV2Test {
     /// CIP-64 rule: the fund credits and takes the fee on what actually arrived, measured by balance difference,
     /// never on the amount sent.
     function test_contributeCreditsOnlyWhatArrivesWithATransferFee() public {
-        currency.setFeeBps(100); // 1% never arrives
+        currency.setFeeBps(100);
         currency.mint(members[0], 10_000e18);
         vm.startPrank(members[0]);
         currency.approve(address(fund), 10_000e18);
@@ -60,7 +59,6 @@ contract FundV2ContributionsTest is BaseFundV2Test {
     function test_balanceCapCountsAvailableOnly() public {
         uint256 a = BALANCE_CAP * 10_000 / 9_975;
         _contribute(members[0], a);
-        // The raw balance is above the cap; only what is available counts toward it.
         assertGt(currency.balanceOf(address(fund)), BALANCE_CAP);
         assertLe(fund.availableCurrency(), BALANCE_CAP);
 
@@ -87,7 +85,6 @@ contract FundV2ContributionsTest is BaseFundV2Test {
         fund.contribute(0);
     }
 
-    // ---------------------------------------------------------------- Paying the fee
     function test_payFeeSendsOwedToRecipient() public {
         _contribute(members[0], 10_025e18);
         uint256 owed = fund.feeOwed();

@@ -7,8 +7,6 @@ import {IUniswapV3Pool} from "@uniswap/v3-core/contracts/interfaces/IUniswapV3Po
 import {Fund} from "../../src/Fund.sol";
 import {FundFactory} from "../../src/FundFactory.sol";
 
-/// Runs against a local fork of Celo mainnet (created by `setUp`): `forge test --match-path "test/fork/*" -vv`.
-/// With `FACTORY=<address>` it runs on the factory deployed on mainnet instead of a fresh one.
 contract FundForkTest is Test {
     IERC20 constant WARS = IERC20(0x0DC4F92879B7670e5f4e4e6e3c801D229129D90D);
     IERC20 constant USDT = IERC20(0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e);
@@ -19,8 +17,7 @@ contract FundForkTest is Test {
     address[] members;
 
     function setUp() public {
-        // Without the network (a sandbox, a plane), there's no Celo to fork: the suite is skipped, not failed, so a plain
-        // `forge test` passes offline. The unit, fuzz and invariant tests cover the contracts with mocks.
+        // Offline there's no Celo to fork: the suite is skipped, not failed, so a plain `forge test` passes.
         try vm.createSelectFork(vm.rpcUrl("celo")) {}
         catch {
             vm.skip(true, "no network to fork Celo mainnet");
@@ -45,14 +42,12 @@ contract FundForkTest is Test {
         return FundFactory(deployed);
     }
 
-    /// The deployed factory runs exactly this repo's code: same bytecode and immutables as a fresh build.
     function test_deployedFactoryMatchesTheSource() public {
         address deployed = vm.envOr("FACTORY", address(0));
         vm.skip(deployed == address(0));
         assertEq(deployed.code, address(new FundFactory(WARS, USDT, POOL)).code);
     }
 
-    /// The pool has plenty of USDT and wARS: on the fork, it "lends" them to the members.
     function _give(IERC20 token, address to, uint256 amount) internal {
         vm.prank(address(POOL));
         token.transfer(to, amount);
@@ -104,10 +99,7 @@ contract FundForkTest is Test {
         assertEq(WARS.balanceOf(members[0]), 45_000e18);
     }
 
-    /// Closing through the fund's governance, and then splitting what arrives later, pay out the real tokens
-    /// in proportion to what each member contributed. Only rounding dust stays in the fund.
     function test_closeAndDistributeRemainderPayOutTheRealTokens() public {
-        // Uneven shares: member 0 puts in wARS only, member 1 wARS and USDT, member 2 nothing.
         _give(WARS, members[0], 100_000e18);
         _give(WARS, members[1], 30_000e18);
         _give(USDT, members[1], 100e6);
@@ -126,7 +118,7 @@ contract FundForkTest is Test {
         assertEq(fund.contributed(members[2]), 0);
         assertGt(USDT.balanceOf(address(fund)), 0);
 
-        // Close: a member proposes (and votes), a second member votes, anyone executes.
+        // The proposer votes too, so a second member's vote is enough.
         vm.prank(members[0]);
         uint256 id = fund.propose(Fund.Action.Close, address(0), address(0), 0, "close the fund");
         vm.prank(members[1]);
@@ -143,7 +135,6 @@ contract FundForkTest is Test {
         assertLt(WARS.balanceOf(address(fund)), fund.members().length);
         assertLt(USDT.balanceOf(address(fund)), fund.members().length);
 
-        // Later, real wARS and USDT reach the closed fund (an exchange withdrawal in transit): a non-member splits them.
         _give(WARS, address(fund), 7_777e18 + 13);
         _give(USDT, address(fund), 33e6 + 7);
         warsBefore = _balancesOf(WARS);
@@ -157,7 +148,6 @@ contract FundForkTest is Test {
         assertLt(WARS.balanceOf(address(fund)), fund.members().length);
         assertLt(USDT.balanceOf(address(fund)), fund.members().length);
 
-        // The member who never contributed got nothing, and the other two got a real payout.
         assertEq(WARS.balanceOf(members[2]), 0);
         assertEq(USDT.balanceOf(members[2]), 0);
         assertGt(WARS.balanceOf(members[0]), 0);
@@ -170,7 +160,6 @@ contract FundForkTest is Test {
         for (uint256 i; i < members.length; ++i) b[i] = token.balanceOf(members[i]);
     }
 
-    /// What each member should get from the fund's current balance of `token`: balance * contributed / total.
     function _sharesOf(IERC20 token) private view returns (uint256[] memory s) {
         s = new uint256[](members.length);
         uint256 balance = token.balanceOf(address(fund));
@@ -179,7 +168,6 @@ contract FundForkTest is Test {
         }
     }
 
-    /// Each member's balance of `token` rose by the expected share, within 1 wei of rounding.
     function _assertPaid(IERC20 token, uint256[] memory before, uint256[] memory shares) private view {
         for (uint256 i; i < members.length; ++i) {
             assertApproxEqAbs(token.balanceOf(members[i]) - before[i], shares[i], 1);

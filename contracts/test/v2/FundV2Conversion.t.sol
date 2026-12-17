@@ -12,8 +12,8 @@ import {Attacker, MockPoolHostile} from "../mocks/MockPoolHostile.sol";
 import {MockPoolPartialFill} from "./MockPoolPartialFill.sol";
 
 contract FundV2ConversionTest is BaseFundV2Test {
-    /// The fund of every test: m0 has 60 pending dollars and m1 has 40. It has room under its cap for the fuzz test's
-    /// thousands of dollars (the default cap is only ~ 280 dollars at this pool's price).
+    /// The fund has room under its cap for the fuzz test's thousands of dollars: the default cap is only ~ 280 dollars
+    /// at this pool's price.
     function setUp() public override {
         super.setUp();
         fund = _create(_roomyParams());
@@ -62,7 +62,7 @@ contract FundV2ConversionTest is BaseFundV2Test {
         l[2] = c;
     }
 
-    /// What the (mock) pool delivers for `dollarAmount`: exactly the TWAP quote.
+    /// The mock pool delivers exactly the TWAP quote.
     function _out(uint256 dollarAmount) internal view returns (uint256) {
         return fund.quoteDollar(dollarAmount);
     }
@@ -71,7 +71,6 @@ contract FundV2ConversionTest is BaseFundV2Test {
         return share * FEE_BPS / 10_000;
     }
 
-    // ---------------------------------------------------------------- Crediting
     function test_convertCreditsEachMemberTheirShareNetOfFee() public {
         uint256 out = _out(100e6);
         uint256 s0 = out * 60 / 100;
@@ -109,13 +108,12 @@ contract FundV2ConversionTest is BaseFundV2Test {
         assertEq(fund.pendingDollar(members[1]), 40e6);
         assertEq(fund.totalPendingDollar(), 70e6);
         assertEq(dollar.balanceOf(address(fund)), 70e6);
-        // The only member converting is the whole of the conversion's total, so they get all of it, net of the fee.
+        // The only member converting gets all of it, net of the fee.
         assertEq(fund.contributed(members[0]), out - _fee(out));
         assertEq(fund.contributed(members[1]), 0);
         assertEq(fund.feeOwed(), _fee(out));
     }
 
-    /// What the split can't divide evenly belongs to no one: it stays in the fund, in what it can pay or split.
     function test_convertLeavesRoundingDustUnassigned() public {
         _contributeDollar(members[2], 7);
         uint256 a0 = 33_333_333;
@@ -127,7 +125,7 @@ contract FundV2ConversionTest is BaseFundV2Test {
         uint256 s1 = out * a1 / total;
         uint256 s2 = out * a2 / total;
         uint256 dust = out - (s0 + s1 + s2);
-        assertGt(dust, 0); // the amounts do leave a remainder
+        assertGt(dust, 0);
 
         uint256 availableBefore = fund.availableCurrency();
         vm.prank(agent);
@@ -144,7 +142,6 @@ contract FundV2ConversionTest is BaseFundV2Test {
         assertEq(currency.balanceOf(address(fund)), credited + fund.feeOwed() + dust);
     }
 
-    /// What is credited plus what is set aside as the fee never exceeds what the swap delivered.
     function testFuzz_convertSplitNeverExceedsOut(uint256 a0, uint256 a1, uint256 a2) public {
         a0 = bound(a0, 1, 1_000e6);
         a1 = bound(a1, 1, 1_000e6);
@@ -162,10 +159,9 @@ contract FundV2ConversionTest is BaseFundV2Test {
         assertLe(credited + fund.feeOwed(), received);
         // What is credited plus the fee is the sum of the shares, each rounded down by less than one unit.
         assertLt(received - (credited + fund.feeOwed()), 3);
-        assertEq(fund.totalPendingDollar(), 100e6); // m0's and m1's dollars, untouched
+        assertEq(fund.totalPendingDollar(), 100e6); // m0's and m1's dollars, untouched.
     }
 
-    // ---------------------------------------------------------------- Who and with what
     function test_onlyAgentConverts() public {
         vm.prank(members[0]);
         vm.expectRevert(FundV2.OnlyAgent.selector);
@@ -211,7 +207,6 @@ contract FundV2ConversionTest is BaseFundV2Test {
         vm.expectRevert(FundV2.InsufficientPending.selector);
         fund.convert(_list(members[0], members[1]), _amounts(70e6, 30e6), 0);
 
-        // A member with nothing pending, and someone who isn't a member at all.
         vm.expectRevert(FundV2.InsufficientPending.selector);
         fund.convert(_list(members[2]), _amounts(1), 0);
         vm.expectRevert(FundV2.InsufficientPending.selector);
@@ -220,8 +215,6 @@ contract FundV2ConversionTest is BaseFundV2Test {
         vm.stopPrank();
     }
 
-    // ---------------------------------------------------------------- The price
-    /// The minimum can't be more than 2% below the TWAP quote of the whole conversion, and exactly 2% is allowed.
     function test_minOutFloorIsTwapLessTwoPercent() public {
         uint256 floor = _out(100e6) * 9_800 / 10_000;
         vm.startPrank(agent);
@@ -229,7 +222,7 @@ contract FundV2ConversionTest is BaseFundV2Test {
         vm.expectRevert(FundV2.MinOutTooLow.selector);
         fund.convert(_list(members[0], members[1]), _amounts(60e6, 40e6), floor - 1);
 
-        pool.setQuality(9_800); // delivers 2% less: exactly the floor
+        pool.setQuality(9_800); // Delivers 2% less: exactly the floor.
         uint256 received = fund.convert(_list(members[0], members[1]), _amounts(60e6, 40e6), floor);
         vm.stopPrank();
         assertEq(received, floor);
@@ -238,19 +231,17 @@ contract FundV2ConversionTest is BaseFundV2Test {
 
     function test_poorSwapReverts() public {
         uint256 floor = _out(100e6) * 9_800 / 10_000;
-        pool.setQuality(9_700); // delivers 3% less
+        pool.setQuality(9_700);
         vm.prank(agent);
         vm.expectRevert(FundV2.InsufficientOutput.selector);
         fund.convert(_list(members[0], members[1]), _amounts(60e6, 40e6), floor);
-        // The whole conversion reverted: nothing was taken from anyone.
         assertEq(fund.pendingDollar(members[0]), 60e6);
         assertEq(fund.pendingDollar(members[1]), 40e6);
         assertEq(dollar.balanceOf(address(fund)), 100e6);
     }
 
-    /// A pool that fills only part of the swap (here 99%, so what arrives still clears the minimum): the members were
-    /// debited for the whole total, so a conversion that doesn't take all of it from the fund reverts, and no one's
-    /// pending dollars are left behind as dollars nobody can convert.
+    /// The members are debited for the whole total, so a conversion that doesn't take all of it from the fund reverts,
+    /// and no one's pending dollars are left behind as dollars nobody can convert.
     function test_partialFillReverts() public {
         MockPoolPartialFill shallow = new MockPoolPartialFill(address(currency), address(dollar), -350142);
         currency.mint(address(shallow), 1_000_000_000e18);
@@ -262,7 +253,7 @@ contract FundV2ConversionTest is BaseFundV2Test {
 
         uint256 floor = _out(100e6) * 9_800 / 10_000;
         shallow.setFill(9_900);
-        assertGe(_out(100e6) * 9_900 / 10_000, floor); // the currency that arrives would pass the minimum
+        assertGe(_out(100e6) * 9_900 / 10_000, floor); // The currency that arrives would pass the minimum.
 
         vm.prank(agent);
         vm.expectRevert(FundV2.InsufficientOutput.selector);
@@ -275,7 +266,6 @@ contract FundV2ConversionTest is BaseFundV2Test {
         assertEq(fund.contributed(members[0]), 0);
         assertEq(fund.contributed(members[1]), 0);
 
-        // The same pool filling all of it converts as usual.
         shallow.setFill(10_000);
         vm.prank(agent);
         uint256 received = fund.convert(_list(members[0], members[1]), _amounts(60e6, 40e6), floor);
@@ -284,7 +274,6 @@ contract FundV2ConversionTest is BaseFundV2Test {
         assertEq(dollar.balanceOf(address(fund)), 0);
     }
 
-    // ---------------------------------------------------------------- The swap's callback
     function test_hostilePoolCannotOvercharge() public {
         uint256 floor = _out(100e6) * 9_800 / 10_000;
         pool.setOvercharge(1);
@@ -306,7 +295,6 @@ contract FundV2ConversionTest is BaseFundV2Test {
         vm.prank(address(pool));
         vm.expectRevert(FundV2.OnlyPool.selector);
         fund.uniswapV3SwapCallback(0, 1e6, "");
-        // From someone else.
         vm.prank(outsider);
         vm.expectRevert(FundV2.OnlyPool.selector);
         fund.uniswapV3SwapCallback(0, 1e6, "");
@@ -315,7 +303,6 @@ contract FundV2ConversionTest is BaseFundV2Test {
         fund.uniswapV3SwapCallback(0, 1e6, "");
     }
 
-    /// New fund on a pool that, in the middle of the swap, lets a third party call the fund's callback.
     function _fundWithHostilePool() internal returns (Attacker attacker) {
         MockPoolHostile hostile = new MockPoolHostile(address(currency), address(dollar), -350142);
         currency.mint(address(hostile), 1_000_000_000e18);
@@ -341,20 +328,17 @@ contract FundV2ConversionTest is BaseFundV2Test {
         vm.prank(agent);
         fund.convert(_list(members[0]), _amounts(10e6), floor);
         assertEq(attacker.lastError(), abi.encodeWithSelector(FundV2.OnlyPool.selector));
-        assertEq(dollar.balanceOf(address(fund)), 40e6); // it only paid the swap's 10 dollars
+        assertEq(dollar.balanceOf(address(fund)), 40e6); // It only paid the swap's 10 dollars.
         assertEq(dollar.balanceOf(address(pool)), 10e6);
         assertEq(fund.pendingDollar(members[0]), 40e6);
     }
 
-    // ---------------------------------------------------------------- The pool's orientation
-    /// With the dollar as the pool's token0 the fund sells token0 for token1 (zeroForOne), and the callback pays the
-    /// dollar's delta, which is the pool's amount0.
     function test_convertWhenTheDollarIsToken0() public {
         MockERC20 d = new MockERC20("USDT", "USDT", 6);
         MockERC20 c = new MockERC20("wARS", "wARS", 18);
         // Token addresses depend on deployment order; redeploy the currency until the dollar sorts first.
         while (address(c) < address(d)) c = new MockERC20("wARS", "wARS", 18);
-        int24 tick = 350142; // with the dollar as token0, the price is the currency per dollar
+        int24 tick = 350142; // With the dollar as token0, the price is the currency per dollar.
         MockPool reversed = new MockPool(address(c), address(d), tick);
         assertEq(reversed.token0(), address(d));
         c.mint(address(reversed), 1_000_000_000e18);
@@ -381,10 +365,10 @@ contract FundV2ConversionTest is BaseFundV2Test {
         uint256 received = fund.convert(_list(members[0], members[1]), _amounts(60e6, 40e6), out * 99 / 100);
 
         assertEq(received, out);
-        assertApproxEqRel(received, 160_588e18, 0.001e18); // the same price as the wARS/USDT pool, 1,605.88 per dollar
+        assertApproxEqRel(received, 160_588e18, 0.001e18); // The same price as the wARS/USDT pool, 1,605.88 per dollar.
         assertEq(d.balanceOf(address(fund)), 0);
-        assertEq(d.balanceOf(address(reversed)), 1_000_000e6 + 100e6); // the pool got the dollars
-        assertEq(c.balanceOf(address(fund)), out); // and the fund got the currency
+        assertEq(d.balanceOf(address(reversed)), 1_000_000e6 + 100e6);
+        assertEq(c.balanceOf(address(fund)), out);
         assertEq(fund.contributed(members[0]), s0 - _fee(s0));
         assertEq(fund.contributed(members[1]), s1 - _fee(s1));
         assertEq(fund.pendingDollar(members[0]), 0);

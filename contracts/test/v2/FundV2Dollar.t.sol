@@ -10,7 +10,6 @@ import {MockERC20} from "../mocks/MockERC20.sol";
 import {MockPool} from "../mocks/MockPool.sol";
 
 contract FundV2DollarTest is BaseFundV2Test {
-    // ---------------------------------------------------------------- Contributing dollars
     function test_contributeDollarIsPendingNotCredited() public {
         dollar.mint(members[0], 100e6);
         vm.startPrank(members[0]);
@@ -40,7 +39,7 @@ contract FundV2DollarTest is BaseFundV2Test {
 
     /// CIP-64 rule: the fund records what actually arrived, measured by balance difference, never the amount sent.
     function test_contributeDollarKeepsOnlyWhatArrivesWithATransferFee() public {
-        dollar.setFeeBps(100); // 1% never arrives
+        dollar.setFeeBps(100);
         dollar.mint(members[0], 10e6);
         vm.startPrank(members[0]);
         dollar.approve(address(fund), 10e6);
@@ -70,8 +69,8 @@ contract FundV2DollarTest is BaseFundV2Test {
     }
 
     function test_dollarContributionRespectsBalanceCap() public {
-        _contribute(members[0], 200_000e18); // 199,500 available
-        _contributeDollar(members[1], 150e6); // ~ 240,882 more: ~ 440,382, under the 450,000 cap
+        _contribute(members[0], 200_000e18); // 199,500 available.
+        _contributeDollar(members[1], 150e6); // ~ 240,882 more: ~ 440,382, under the 450,000 cap.
         assertLe(fund.balanceInCurrency(), BALANCE_CAP);
 
         // Another 10 USDT (~ 16,058) takes the available currency plus every pending dollar over the cap.
@@ -84,11 +83,9 @@ contract FundV2DollarTest is BaseFundV2Test {
         vm.stopPrank();
     }
 
-    /// The cap counts the available currency and the PENDING dollars at the TWAP, on `contribute` as on
-    /// `contributeDollar`.
     function test_pendingDollarsCountTowardTheCapOnContribute() public {
-        _contributeDollar(members[0], 150e6); // ~ 240,882 pending
-        _contribute(members[1], 200_000e18); // 199,500 more: ~ 440,382, under the 450,000 cap
+        _contributeDollar(members[0], 150e6); // ~ 240,882 pending.
+        _contribute(members[1], 200_000e18); // 199,500 more: ~ 440,382, under the 450,000 cap.
 
         // Another 20,000 (19,950 net) would take it to ~ 460,332.
         currency.mint(members[2], 20_000e18);
@@ -103,7 +100,7 @@ contract FundV2DollarTest is BaseFundV2Test {
     /// Dollars sent to the fund directly belong to no one and are never counted toward the cap, so no amount of them can
     /// keep members from contributing. `balanceInCurrency` is the full-value view and still counts them.
     function test_strayDollarsNeverCountTowardBalanceCap() public {
-        dollar.mint(address(fund), 1_000e6); // ~ 1.6 million wARS, far above the 450,000 cap
+        dollar.mint(address(fund), 1_000e6); // ~ 1.6 million wARS, far above the 450,000 cap.
         assertGt(fund.balanceInCurrency(), BALANCE_CAP);
 
         _contribute(members[0], 1_000e18);
@@ -114,11 +111,9 @@ contract FundV2DollarTest is BaseFundV2Test {
         assertEq(dollar.balanceOf(address(fund)), 1_010e6);
     }
 
-    /// With dollars sent directly the cap still binds: it counts what is available and what is pending, and nothing
-    /// else.
     function test_capStillBindsWhenStrayDollarsAreThere() public {
         dollar.mint(address(fund), 1_000e6);
-        _contributeDollar(members[1], 10e6); // ~ 16,058 pending
+        _contributeDollar(members[1], 10e6); // ~ 16,058 pending.
 
         // 440,000 (438,900 net) and the pending dollars take it to ~ 454,958.
         currency.mint(members[0], 440_000e18);
@@ -137,7 +132,6 @@ contract FundV2DollarTest is BaseFundV2Test {
         vm.stopPrank();
     }
 
-    /// With nothing pending, `contribute` never reads the pool, even if dollars (1 wei is enough) were sent to the fund.
     function test_contributeIgnoresStrayDollarsAndDoesNotReadPoolWithNothingPending() public {
         dollar.mint(address(fund), 1);
         pool.setObserveReverts(true);
@@ -151,7 +145,6 @@ contract FundV2DollarTest is BaseFundV2Test {
         fund.balanceInCurrency();
     }
 
-    // ---------------------------------------------------------------- Quoting
     function test_quoteDollarUsesTwap() public view {
         uint256 quote = fund.quoteDollar(1e6);
         assertEq(quote, OracleLibrary.getQuoteAtTick(-350142, 1e6, address(dollar), address(currency)));
@@ -170,14 +163,13 @@ contract FundV2DollarTest is BaseFundV2Test {
         fund.quoteDollar(uint256(type(uint128).max) + 1);
     }
 
-    /// The quote doesn't depend on which token the pool lists first: `OracleLibrary` orders the two by address, so the
-    /// quote is the dollar's worth in the currency at that pool's tick whichever way round the pool is.
+    /// `OracleLibrary` orders the two tokens by address, so the quote doesn't depend on which one the pool lists first.
     function test_quoteDollarWhenTheDollarIsToken0() public {
         MockERC20 d = new MockERC20("USDT", "USDT", 6);
         MockERC20 c = new MockERC20("wARS", "wARS", 18);
         // Token addresses depend on deployment order; redeploy the currency until the dollar sorts first.
         while (address(c) < address(d)) c = new MockERC20("wARS", "wARS", 18);
-        // With the dollar as token0, the pool's price is the currency per dollar: tick +350142.
+        // With the dollar as token0, the pool's price is the currency per dollar.
         int24 tick = 350142;
         MockPool reversed = new MockPool(address(c), address(d), tick);
         assertEq(reversed.token0(), address(d));
@@ -199,7 +191,7 @@ contract FundV2DollarTest is BaseFundV2Test {
     function test_balanceInCurrencyCountsAllDollars() public {
         _contribute(members[0], 10_000e18);
         _contributeDollar(members[1], 100e6);
-        dollar.mint(address(fund), 50e6); // sent straight to the fund, not as a contribution
+        dollar.mint(address(fund), 50e6);
         assertEq(fund.totalPendingDollar(), 100e6);
         assertEq(dollar.balanceOf(address(fund)), 150e6);
 
@@ -208,7 +200,6 @@ contract FundV2DollarTest is BaseFundV2Test {
         assertEq(fund.balanceInCurrency(), expected);
     }
 
-    // ---------------------------------------------------------------- A fund without a dollar
     function test_noDollarFundRejectsDollarCalls() public {
         fund = _create(_paramsNoDollar());
         vm.prank(members[0]);
@@ -224,7 +215,6 @@ contract FundV2DollarTest is BaseFundV2Test {
         fund.convert(new address[](0), new uint256[](0), 0);
     }
 
-    /// A fund with no dollar never reads a pool, so dollars someone sends it can't keep it from taking contributions.
     function test_noDollarFundIgnoresDollarSentDirectly() public {
         fund = _create(_paramsNoDollar());
         dollar.mint(address(fund), 1_000e6);

@@ -11,7 +11,7 @@ contract FundGovernanceTest is BaseFundTest {
         super.setUp();
         _contributeWars(members[0], 30_000e18);
         _contributeWars(members[1], 10_000e18);
-        _contributeUsdt(members[1], 10e6); // ≈ 16,058.8 wARS
+        _contributeUsdt(members[1], 10e6);
     }
 
     function _pass(Fund.Action action, address a, address b, uint256 amount) internal returns (uint256 id) {
@@ -20,7 +20,6 @@ contract FundGovernanceTest is BaseFundTest {
         fund.execute(id);
     }
 
-    /// The member list holds exactly these addresses, in any order.
     function _assertMembers(address[] memory expected) internal view {
         address[] memory list = fund.members();
         assertEq(list.length, expected.length);
@@ -65,8 +64,7 @@ contract FundGovernanceTest is BaseFundTest {
         assertEq(fund.totalContributed(), totalBefore - contributionM1);
     }
 
-    // Final review: removing a member from the middle leaves the other four in the list (the last one too), and
-    // the last one's vote still counts.
+    // The last member, too, stays in the list, and its vote still counts.
     function test_removingAMemberFromTheMiddleUpdatesTheList() public {
         _pass(Fund.Action.RemoveMember, members[2], address(0), 0);
         address[] memory expected = new address[](4);
@@ -88,7 +86,6 @@ contract FundGovernanceTest is BaseFundTest {
         assertEq(wars.balanceOf(members[1]), 1_000e18);
     }
 
-    // N < M: a removal has to leave more members than the votes required.
     function test_cannotRemoveIfNWouldReachTheMembers() public {
         _pass(Fund.Action.SetVotesRequired, address(0), address(0), 4);
         uint256 id = _propose(members[0], Fund.Action.RemoveMember, members[4], address(0), 0);
@@ -97,7 +94,6 @@ contract FundGovernanceTest is BaseFundTest {
         fund.execute(id);
     }
 
-    // A group of 3 (N = 2) can't remove anyone, but it can replace a member who lost their passkey.
     function test_groupOfThreeCanReplaceButNotRemove() public {
         Fund.Params memory p = _params();
         address[] memory three = new address[](3);
@@ -128,7 +124,6 @@ contract FundGovernanceTest is BaseFundTest {
         assertEq(fund.members().length, 5);
     }
 
-    // Final review: the newcomer takes the old member's spot in the list, votes and is counted; the old one can't vote.
     function test_replaceMemberSwapsTheListEntryAndTheNewcomerVotes() public {
         _pass(Fund.Action.ReplaceMember, members[2], newcomer, 0);
         address[] memory expected = new address[](5);
@@ -170,10 +165,9 @@ contract FundGovernanceTest is BaseFundTest {
         fund.execute(id);
     }
 
-    // Execution uses the current N.
     function test_executeUsesTheCurrentVotesRequired() public {
         uint256 payment = _propose(members[0], Fund.Action.Pay, members[2], 1_000e18);
-        _castVotes(payment, 1, 3); // 3 votes: enough with N = 3
+        _castVotes(payment, 1, 3); // 3 votes: enough with N = 3.
         _pass(Fund.Action.SetVotesRequired, address(0), address(0), 4);
         vm.expectRevert(Fund.NotEnoughVotes.selector);
         fund.execute(payment);
@@ -182,7 +176,6 @@ contract FundGovernanceTest is BaseFundTest {
         assertEq(wars.balanceOf(members[2]), 1_000e18);
     }
 
-    // If the recipient is no longer a member, the payment reverts.
     function test_paymentToARemovedMemberReverts() public {
         uint256 payment = _propose(members[0], Fund.Action.Pay, members[2], 1_000e18);
         _castVotes(payment, 1, 2);
@@ -192,7 +185,6 @@ contract FundGovernanceTest is BaseFundTest {
         fund.execute(payment);
     }
 
-    // Once the agent is fired, its functions revert and the group keeps operating.
     function test_firedAgentCannotOperate() public {
         _pass(Fund.Action.SetAgent, address(0), address(0), 0);
         assertEq(fund.agent(), address(0));

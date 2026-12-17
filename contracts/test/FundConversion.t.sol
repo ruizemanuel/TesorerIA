@@ -22,7 +22,7 @@ contract FundConversionTest is BaseFundTest {
     }
 
     function test_emitsConversion() public {
-        uint256 expected = fund.quoteUsdtInWars(10e6); // the mock pool delivers exactly the TWAP quote
+        uint256 expected = fund.quoteUsdtInWars(10e6); // The mock pool delivers exactly the TWAP quote.
         vm.expectEmit(address(fund));
         emit Fund.Conversion(10e6, expected);
         vm.prank(agent);
@@ -42,11 +42,9 @@ contract FundConversionTest is BaseFundTest {
         fund.convert(10e6, expected * 97 / 100);
     }
 
-    // Final review: the margin is exactly 2%. A minimum right at 98% of the quote passes (and so does a pool
-    // that delivers exactly that); one wei less doesn't.
     function test_minOutExactlyAt98PercentIsAccepted() public {
         uint256 floor = fund.quoteUsdtInWars(10e6) * 9_800 / 10_000;
-        pool.setQuality(9_800); // delivers 2% less: exactly the floor
+        pool.setQuality(9_800); // Delivers 2% less: exactly the floor.
         vm.prank(agent);
         uint256 received = fund.convert(10e6, floor);
         assertEq(received, floor);
@@ -73,7 +71,7 @@ contract FundConversionTest is BaseFundTest {
 
     function test_ifThePoolDeliversLessThanMinOutItReverts() public {
         uint256 expected = fund.quoteUsdtInWars(10e6);
-        pool.setQuality(9_850); // delivers 1.5% less
+        pool.setQuality(9_850);
         vm.prank(agent);
         vm.expectRevert(Fund.InsufficientOutput.selector);
         fund.convert(10e6, expected * 99 / 100);
@@ -97,7 +95,6 @@ contract FundConversionTest is BaseFundTest {
         fund.uniswapV3SwapCallback(0, 1e6, "");
     }
 
-    // The pool itself can't collect more than the USDT being converted...
     function test_poolCannotCollectMoreThanTheAmountConverted() public {
         pool.setOvercharge(1);
         uint256 expected = fund.quoteUsdtInWars(10e6);
@@ -106,7 +103,6 @@ contract FundConversionTest is BaseFundTest {
         fund.convert(10e6, expected * 99 / 100);
     }
 
-    // ...nor collect twice in the same conversion.
     function test_poolCannotCollectTwice() public {
         pool.setCollectTwice(true);
         uint256 expected = fund.quoteUsdtInWars(10e6);
@@ -115,7 +111,6 @@ contract FundConversionTest is BaseFundTest {
         fund.convert(10e6, expected * 99 / 100);
     }
 
-    /// New fund on a pool that, in the middle of the swap, lets a third party call the fund's callback.
     function _fundWithHostilePool() internal returns (Attacker attacker) {
         MockPoolHostile hostile = new MockPoolHostile(address(wars), address(usdt), -350142);
         wars.mint(address(hostile), 1_000_000_000e18);
@@ -125,7 +120,6 @@ contract FundConversionTest is BaseFundTest {
         attacker = hostile.attacker();
     }
 
-    // Final review: while the conversion runs (`_swapUsdtLimit` set), only the pool can collect through the callback.
     function test_nonPoolCannotCollectDuringTheConversion() public {
         _fundWithHostilePool();
         uint256 expected = fund.quoteUsdtInWars(10e6);
@@ -141,7 +135,7 @@ contract FundConversionTest is BaseFundTest {
         vm.prank(agent);
         fund.convert(10e6, expected * 99 / 100);
         assertEq(attacker.lastError(), abi.encodeWithSelector(Fund.OnlyPool.selector));
-        assertEq(usdt.balanceOf(address(fund)), 40e6); // it only paid the swap's 10 USDT
+        assertEq(usdt.balanceOf(address(fund)), 40e6); // It only paid the swap's 10 USDT.
         assertEq(usdt.balanceOf(address(pool)), 10e6);
     }
 }

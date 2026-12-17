@@ -9,8 +9,6 @@ import {FundV2} from "../../src/FundV2.sol";
 import {FundFactoryV2} from "../../src/FundFactoryV2.sol";
 import {MockPool} from "../mocks/MockPool.sol";
 
-/// Runs against a local fork of Celo mainnet (created by `setUp`): `forge test --match-path "test/fork/FundV2Fork.t.sol" -vv`.
-/// Nothing is sent to the real network: the fork is a local EVM that only reads Celo's state.
 contract FundV2ForkTest is Test {
     IUniswapV3Factory constant UNISWAP_FACTORY = IUniswapV3Factory(0xAfE208a311B21f13EF87E33A90049fC17A7acDEc);
     address constant FEE_RECIPIENT = 0x5Dc9C76C6999C6C604b3D91C040D17b125ca4581;
@@ -29,8 +27,7 @@ contract FundV2ForkTest is Test {
     address[] members;
 
     function setUp() public {
-        // Without the network (a sandbox, a plane), there's no Celo to fork: the suite is skipped, not failed, so a plain
-        // `forge test` passes offline. The unit, fuzz and invariant tests cover the contracts with mocks.
+        // Offline there's no Celo to fork: the suite is skipped, not failed, so a plain `forge test` passes.
         try vm.createSelectFork(vm.rpcUrl("celo")) {}
         catch {
             vm.skip(true, "no network to fork Celo mainnet");
@@ -60,7 +57,6 @@ contract FundV2ForkTest is Test {
         p.feeBps = FEE_BPS;
     }
 
-    /// The pool has plenty of USDT: on the fork, it "lends" them to the members.
     function _give(IERC20 token, address to, uint256 amount) internal {
         vm.prank(address(WARS_POOL));
         token.transfer(to, amount);
@@ -70,7 +66,6 @@ contract FundV2ForkTest is Test {
         FundV2 fund = FundV2(factory.createFund(_params(WARS, USDT, WARS_POOL)));
         address m = members[0];
 
-        // The TWAP prices a dollar at a sane number of wARS (as in v1's fork test).
         uint256 oneDollar = fund.quoteDollar(1e6);
         assertGt(oneDollar, 1_000e18);
         assertLt(oneDollar, 3_000e18);
@@ -127,15 +122,14 @@ contract FundV2ForkTest is Test {
         assertEq(fund.feeOwed(), fee);
         assertEq(WMXN.balanceOf(address(fund)), 1_000e18);
         assertEq(fund.availableCurrency(), net);
-        // With no dollar the fund never reads a pool, and takes no dollar contribution.
+        // With no dollar the fund never reads a pool.
         assertEq(fund.balanceInCurrency(), net);
         vm.prank(m);
         vm.expectRevert(FundV2.NoDollar.selector);
         fund.contributeDollar(1);
     }
 
-    /// wBRL's pool is the real one for (wBRL, USDT) at its fee tier and it serves a TWAP: the contract accepts it. Whether
-    /// the agent ever uses it is decided later, off-chain.
+    /// wBRL's pool is the real one for (wBRL, USDT) at its fee tier and it serves a TWAP: the contract accepts it.
     function test_wbrlFundCanBeCreatedWithItsPool() public {
         FundV2 fund = FundV2(factory.createFund(_params(WBRL, USDT, WBRL_POOL)));
         assertEq(address(fund.currency()), address(WBRL));
@@ -145,7 +139,6 @@ contract FundV2ForkTest is Test {
         assertEq(factory.funds(0), address(fund));
     }
 
-    /// A pool that is not the one Uniswap's factory has for (wARS, USDT) is rejected, even if it looks like it.
     function test_rejectsAPoolThatIsNotUniswaps() public {
         MockPool fake = new MockPool(address(WARS), address(USDT), -350142);
         vm.expectRevert(FundFactoryV2.InvalidPool.selector);
@@ -153,8 +146,7 @@ contract FundV2ForkTest is Test {
         assertEq(factory.fundCount(), 0);
     }
 
-    /// What `createFund` costs with the real factory and the real pool, for the bundler: measured with the
-    /// pool cold, as it is on the first call of a transaction.
+    /// Measured for the bundler with the pool cold, as it is on the first call of a transaction.
     function test_createFundGas() public {
         FundV2.Params memory p = _params(WARS, USDT, WARS_POOL);
         uint256 gasBefore = gasleft();

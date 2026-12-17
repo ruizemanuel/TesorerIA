@@ -34,7 +34,7 @@ contract FundProposalsTest is BaseFundTest {
 
     function test_paymentWithEnoughVotesIsExecuted() public {
         uint256 id = _propose(members[0], Fund.Action.Pay, members[1], 20_000e18);
-        _castVotes(id, 1, 3); // members 1 and 2: with the proposer that makes 3
+        _castVotes(id, 1, 3); // Members 1 and 2: with the proposer that makes 3.
         vm.prank(outsider);
         fund.execute(id);
         assertEq(wars.balanceOf(members[1]), 20_000e18);

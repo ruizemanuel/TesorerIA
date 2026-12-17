@@ -12,7 +12,6 @@ contract FundV2PaymentsTest is BaseFundV2Test {
         _contribute(members[1], 200_000e18);
     }
 
-    // ---------------------------------------------------------------- Reimbursement (agent)
     function test_reimburseWithinWeeklyCapFromAvailable() public {
         uint256 availableBefore = fund.availableCurrency();
         vm.expectEmit(true, false, false, true, address(fund));
@@ -35,7 +34,7 @@ contract FundV2PaymentsTest is BaseFundV2Test {
 
     function test_reimburseCannotTouchFeeOwed() public {
         FundV2.Params memory p = _params();
-        p.weeklyCap = BALANCE_CAP; // the cap must not be what stops the agent here
+        p.weeklyCap = BALANCE_CAP; // The cap must not be what stops the agent here.
         fund = _create(p);
         _contribute(members[0], 10_025e18);
         uint256 owed = fund.feeOwed();
@@ -69,7 +68,6 @@ contract FundV2PaymentsTest is BaseFundV2Test {
         vm.stopPrank();
     }
 
-    // ---------------------------------------------------------------- Pay
     function test_payProposalPaysMember() public {
         uint256 id = _propose(members[0], FundV2.Action.Pay, members[1], address(0), 1_000e18);
         _castVotes(id);
@@ -97,7 +95,6 @@ contract FundV2PaymentsTest is BaseFundV2Test {
         assertFalse(fund.getProposal(id).executed);
     }
 
-    // ---------------------------------------------------------------- GiveBack
     function test_giveBackPaysAndLowersContributed() public {
         _contribute(members[0], 100_000e18);
         uint256 contributedBefore = fund.contributed(members[0]);
@@ -124,7 +121,6 @@ contract FundV2PaymentsTest is BaseFundV2Test {
         vm.expectRevert(FundV2.GiveBackTooLarge.selector);
         fund.execute(id);
 
-        // Everything contributed can be given back.
         id = _propose(members[0], FundV2.Action.GiveBack, members[0], address(0), fund.contributed(members[0]));
         _pass(id);
         assertEq(fund.contributed(members[0]), 0);

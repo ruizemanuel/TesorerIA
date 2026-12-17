@@ -5,7 +5,6 @@ import {BaseFundV2Test} from "./BaseV2.t.sol";
 import {FundV2} from "../../src/FundV2.sol";
 
 contract FundV2ProposalsTest is BaseFundV2Test {
-    // ---------------------------------------------------------------- Proposal limits
     function test_tenProposalsPerWeekThenReverts() public {
         for (uint256 i; i < 10; ++i) {
             _propose(members[0], FundV2.Action.SetWeeklyCap, address(0), address(0), 1);
@@ -23,7 +22,6 @@ contract FundV2ProposalsTest is BaseFundV2Test {
         for (uint256 i; i < 10; ++i) {
             _propose(members[0], FundV2.Action.SetWeeklyCap, address(0), address(0), 1);
         }
-        // Another member, and the agent, have their own count.
         _propose(members[1], FundV2.Action.SetWeeklyCap, address(0), address(0), 1);
         _propose(agent, FundV2.Action.SetWeeklyCap, address(0), address(0), 1);
         assertEq(fund.proposalsInWeek(0, members[1]), 1);
@@ -74,7 +72,6 @@ contract FundV2ProposalsTest is BaseFundV2Test {
         assertEq(fund.proposalCount(), 1);
     }
 
-    // ---------------------------------------------------------------- SetAgent
     function test_setAgentRejectsZeroFundAndMember() public {
         address[3] memory bad = [address(0), address(fund), members[1]];
         for (uint256 i; i < bad.length; ++i) {
@@ -96,7 +93,6 @@ contract FundV2ProposalsTest is BaseFundV2Test {
         assertEq(fund.agent(), newAgent);
     }
 
-    // ---------------------------------------------------------------- SetWeeklyCap
     function test_setWeeklyCapUpToBalanceCap() public {
         uint256 id = _propose(members[0], FundV2.Action.SetWeeklyCap, address(0), address(0), BALANCE_CAP);
         _castVotes(id);
@@ -112,7 +108,6 @@ contract FundV2ProposalsTest is BaseFundV2Test {
         assertEq(fund.weeklyCap(), BALANCE_CAP);
     }
 
-    // ---------------------------------------------------------------- Voting and expiry, as v1
     function test_votingAndExpiryAsV1() public {
         uint256 id = _propose(members[0], FundV2.Action.SetWeeklyCap, address(0), address(0), 1_000e18);
         assertEq(fund.voteCount(id), 1, "the proposer's vote is counted");
