@@ -4,6 +4,7 @@ import type { Messages } from "../lib/i18n/messages";
 import type { FundScreen } from "../lib/read-fund";
 import { splitYourTurn } from "../lib/timeline";
 import { AgentButton, TabBar, TopBar } from "./bars";
+import { AREA, FUND_GRID, PHONE_COLUMN } from "./fund-grid";
 import { FundHeader } from "./fund-header";
 import { type KeyChangeAsk, KeyChangeCard } from "./key-change-card";
 import { LatestMovements, movementsPath } from "./latest-movements";
@@ -51,8 +52,8 @@ export function FundScreenView({
     <div className="min-h-dvh pb-24 lg:pb-0">
       <TopBar fundName={view.name} address={view.address} userName={userName} m={m} />
       {publicView && <PublicNotice m={m} />}
-      <main className="grid gap-3 lg:mx-auto lg:max-w-[1120px] lg:grid-cols-[380px_1fr] lg:items-start lg:gap-4 lg:p-7">
-        <div className="grid gap-3 lg:gap-4">
+      <main className={`grid gap-3 ${FUND_GRID}`}>
+        <div className={AREA.header}>
           <FundHeader
             view={view}
             readOnly={publicView}
@@ -61,21 +62,23 @@ export function FundScreenView({
             account={publicView ? undefined : user?.account}
             m={m}
           />
-          <div className="mx-auto grid w-full max-w-[560px] gap-3 px-4 lg:max-w-none lg:gap-4 lg:px-0">
-            {!publicView && keyChange !== undefined && <KeyChangeCard due={keyChange.due} resume={keyChange.resume} />}
-            <YourTurn items={yourTurn} {...list} />
-            <WeekList view={view} justPaid={previousBalance !== undefined} m={m} fundCountry={screen.country} />
-            <Card className="lg:hidden">
-              <CardTitle>{m.movements.latest}</CardTitle>
-              <LatestMovements shown={PHONE_LATEST} {...movements} />
-            </Card>
-            <RulesCard view={view} m={m} />
-          </div>
         </div>
-        <Card className="hidden lg:block">
-          <CardTitle>{m.movements.title}</CardTitle>
-          <LatestMovements shown={DESKTOP_LATEST} {...movements} />
-        </Card>
+        <div className={`grid gap-3 lg:gap-4 ${PHONE_COLUMN} ${AREA.side}`}>
+          {!publicView && keyChange !== undefined && <KeyChangeCard due={keyChange.due} resume={keyChange.resume} />}
+          <YourTurn items={yourTurn} {...list} />
+          <WeekList view={view} justPaid={previousBalance !== undefined} m={m} fundCountry={screen.country} />
+          <Card className="lg:hidden">
+            <CardTitle>{m.movements.latest}</CardTitle>
+            <LatestMovements shown={PHONE_LATEST} {...movements} />
+          </Card>
+          <Card className="hidden lg:block">
+            <CardTitle>{m.movements.latest}</CardTitle>
+            <LatestMovements shown={DESKTOP_LATEST} {...movements} />
+          </Card>
+        </div>
+        <div className={`${PHONE_COLUMN} pt-3 lg:pt-0 ${AREA.rules}`}>
+          <RulesCard view={view} m={m} />
+        </div>
       </main>
       {!publicView && <TabBar address={view.address} active="inicio" chat={chat} m={m} />}
       {!publicView && <LiveFund fund={view.address} block={screen.block} />}

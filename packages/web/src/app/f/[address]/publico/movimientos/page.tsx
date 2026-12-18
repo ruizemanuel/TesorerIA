@@ -30,7 +30,7 @@ export default async function PublicMovementsPage({ params }: { params: Promise<
       <TopBar fundName={view.name} address={view.address} m={m} />
       <PublicNotice m={m} />
       <MobileBar fundName={view.name} address={view.address} m={m} />
-      <main className="mx-auto max-w-[560px] p-4 lg:max-w-[1120px] lg:p-7">
+      <main className="mx-auto max-w-[560px] p-4 lg:max-w-[1180px] lg:p-7">
         <Card>
           <div className="-ml-3 -mt-2 flex items-center gap-1">
             <Link href={home} aria-label={m.panels.back} className="grid size-11 place-items-center rounded-full text-primary">

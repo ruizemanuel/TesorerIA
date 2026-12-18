@@ -24,7 +24,7 @@ export function FundNameRow({ fundName, address, userName, m }: { fundName: stri
 
 export function MobileBar(props: { fundName: string; address: string; userName?: string; m: Messages }) {
   return (
-    <header className="border-b-4 border-primary bg-surface lg:hidden">
+    <header className="border-b border-line bg-surface lg:hidden">
       <div className="mx-auto max-w-[560px] px-4 py-1.5">
         <FundNameRow {...props} />
       </div>
@@ -34,13 +34,15 @@ export function MobileBar(props: { fundName: string; address: string; userName?:
 
 export function TopBar({ fundName, address, userName, m }: { fundName: string; address: string; userName?: string; m: Messages }) {
   return (
-    <header className="hidden items-center justify-between border-b-4 border-primary bg-surface px-7 py-2 lg:flex">
-      <Link href="/">
-        <Logo />
-      </Link>
-      <div className="flex items-center gap-3">
-        <h1 className="text-sm font-bold text-primary [font-stretch:87%]">{fundName}</h1>
-        {userName && <AccountLink address={address} userName={userName} m={m} />}
+    <header className="hidden border-b border-line bg-surface lg:block">
+      <div className="mx-auto flex max-w-[1180px] items-center justify-between px-7 py-2">
+        <Link href="/">
+          <Logo />
+        </Link>
+        <div className="flex items-center gap-3">
+          <h1 className="text-sm font-bold text-primary [font-stretch:87%]">{fundName}</h1>
+          {userName && <AccountLink address={address} userName={userName} m={m} />}
+        </div>
       </div>
     </header>
   );

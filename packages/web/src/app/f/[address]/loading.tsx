@@ -1,22 +1,19 @@
 "use client";
 
+import { AREA, FUND_GRID } from "../../../components/fund-grid";
 import { useMessages } from "../../../lib/i18n/client";
 
 export default function Loading() {
   const m = useMessages();
   const block = "rounded-2xl bg-line";
   return (
-    <div
-      className="mx-auto grid max-w-[560px] gap-3 p-4 lg:max-w-[1120px] lg:grid-cols-[380px_1fr] lg:items-start lg:gap-4 lg:p-7"
-      role="status"
-      aria-busy="true"
-      aria-label={m.fund.loading}
-    >
-      <div className="grid gap-3 lg:gap-4">
-        <div className={`${block} h-44`} />
+    <div className={`mx-auto grid max-w-[560px] gap-3 p-4 ${FUND_GRID}`} role="status" aria-busy="true" aria-label={m.fund.loading}>
+      <div className={`${block} h-44 ${AREA.header}`} />
+      <div className={`grid gap-3 lg:gap-4 ${AREA.side}`}>
         <div className={`${block} h-64`} />
+        <div className={`${block} h-32 lg:h-[26rem]`} />
       </div>
-      <div className={`${block} h-32 lg:h-[26rem]`} />
+      <div className={`${block} h-20 ${AREA.rules}`} />
     </div>
   );
 }

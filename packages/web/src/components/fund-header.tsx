@@ -26,13 +26,13 @@ export function FundHeader({
   const { me } = view;
   const money = (units: bigint) => <span className="money">{formatMoney(units, m)}</span>;
   return (
-    <section className="lg:rounded-3xl lg:border lg:border-line/70 lg:bg-surface">
-      <div className="mx-auto max-w-[560px] px-4 pb-6 pt-1.5 lg:max-w-none lg:p-6">
+    <section>
+      <div className="mx-auto max-w-[560px] px-4 pb-6 pt-1.5 lg:max-w-none lg:p-0">
         <div className="lg:hidden">
           <FundNameRow fundName={view.name} address={view.address} userName={userName} m={m} />
         </div>
         <p className="mt-3 text-sm text-muted lg:mt-0">{m.fund.inFund}</p>
-        <p className="money mt-1 text-[60px] font-semibold leading-none tracking-[-0.045em] lg:text-[64px]">
+        <p className="money mt-1 text-[length:clamp(40px,14.5vw,56px)] font-medium leading-none tracking-[-0.04em] lg:text-[length:clamp(56px,5.5vw,72px)]">
           {previousBalance === undefined ? <BigAmount text={formatMoney(view.balance, m)} /> : <CountUp from={previousBalance} to={view.balance} />}
         </p>
         {me !== null && (

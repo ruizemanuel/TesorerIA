@@ -54,6 +54,13 @@ describe("RulesCard: the rules on a fund's Inicio", () => {
     );
   });
 
+  it("sits on the page as a section with its own heading, not in a card", () => {
+    const html = renderToStaticMarkup(createElement(RulesCard, { view: view(), m: es }));
+    expect(html).toMatch(/^<section/);
+    expect(html).toContain("<h2");
+    expect(html).not.toContain("rounded-3xl");
+  });
+
   it("says no fee for a version 1 fund, which has none", () => {
     for (const m of [es, en]) {
       const html = renderToStaticMarkup(createElement(RulesCard, { view: view(), m }));
