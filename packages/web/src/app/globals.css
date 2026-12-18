@@ -35,6 +35,14 @@ body {
   font-stretch: 80%;
 }
 
+/*
+ * Encode Sans's tabular figures run about 0.5 em a character, at 100 % and at 75 % wide alike, and "MXN 899,999.99"
+ * about 0.54; 0.56 leaves a margin. 100cqi is the nearest `@container`'s width.
+ */
+@utility amount-fit {
+  font-size: min(var(--amount-max), calc(100cqi / var(--amount-chars) / 0.56));
+}
+
 .marked {
   background: linear-gradient(transparent 30%, var(--color-highlight) 30%, var(--color-highlight) 90%, transparent 90%);
   padding: 0 3px;

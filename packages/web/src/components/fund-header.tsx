@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { Address } from "viem";
 import { formatMoney } from "../lib/format";
 import type { FundView } from "../lib/fund-view";
@@ -6,7 +7,7 @@ import { AccountHolding } from "./account-holding";
 import { FundNameRow } from "./bars";
 import { CountUp } from "./count-up";
 import { PanelLink } from "./panel-link";
-import { BigAmount, buttonClass } from "./ui";
+import { BigAmount, amountWidth, buttonClass } from "./ui";
 
 export function FundHeader({
   view,
@@ -25,15 +26,19 @@ export function FundHeader({
 }) {
   const { me } = view;
   const money = (units: bigint) => <span className="money">{formatMoney(units, m)}</span>;
+  const balance = formatMoney(view.balance, m);
   return (
     <section>
-      <div className="mx-auto max-w-[560px] px-4 pb-6 pt-1.5 lg:max-w-none lg:p-0">
+      <div className="@container mx-auto max-w-[560px] px-4 pb-6 pt-1.5 lg:max-w-none lg:p-0">
         <div className="lg:hidden">
           <FundNameRow fundName={view.name} address={view.address} userName={userName} m={m} />
         </div>
         <p className="mt-3 text-sm text-muted lg:mt-0">{m.fund.inFund}</p>
-        <p className="money mt-1 text-[length:clamp(40px,14.5vw,56px)] font-medium leading-none tracking-[-0.04em] lg:text-[length:clamp(56px,5.5vw,72px)]">
-          {previousBalance === undefined ? <BigAmount text={formatMoney(view.balance, m)} /> : <CountUp from={previousBalance} to={view.balance} />}
+        <p
+          className="money amount-fit mt-1 font-medium leading-none tracking-[-0.04em] [--amount-max:56px] lg:[--amount-max:clamp(56px,5.5vw,72px)]"
+          style={{ "--amount-chars": amountWidth(balance) } as CSSProperties}
+        >
+          {previousBalance === undefined ? <BigAmount text={balance} /> : <CountUp from={previousBalance} to={view.balance} />}
         </p>
         {me !== null && (
           <>

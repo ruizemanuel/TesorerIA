@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { LiveFundCard } from "../src/components/live-fund-card";
 import { WARS_UNIT } from "../src/lib/format";
 import type { FundView } from "../src/lib/fund-view";
+import { messagesFor } from "../src/lib/i18n/messages";
 import { es } from "./support/messages";
 
 function view(): FundView {
@@ -62,5 +63,12 @@ describe("LiveFundCard: the portada's real fund, in a blue card", () => {
     expect(empty).toContain("146.050");
     expect(empty).not.toContain("<ol");
     expect(empty).not.toContain("bg-surface");
+  });
+
+  it("sizes the balance to the card's width and its length, so a currency code never pushes it out of the card", () => {
+    const english = renderToStaticMarkup(
+      createElement(LiveFundCard, { name: "Fútbol de los jueves", view: view(), m: messagesFor("en", "AR"), fundCountry: "AR" }),
+    );
+    expect(english).toMatch(/<div class="[^"]*@container[^"]*"><p[^>]*>Fútbol de los jueves, live\.<\/p><p class="[^"]*\bamount-fit\b[^"]*" style="--amount-chars:12\.5"/);
   });
 });

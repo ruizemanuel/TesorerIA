@@ -64,8 +64,15 @@ export function CardTitle({ className = "", ...props }: ComponentProps<"h2">) {
 export type Tone = "default" | "onBrand";
 
 /** Groups of thousands have three digits, so a separator and two digits at the end can only be the cents. */
+const CENTS = /^(.*?)([.,]\d{2})$/;
+
+export function amountWidth(text: string): number {
+  const cents = CENTS.exec(text)?.[2];
+  return cents === undefined ? text.length : text.length - cents.length / 2;
+}
+
 export function BigAmount({ text, tone = "default" }: { text: string; tone?: Tone }) {
-  const match = /^(.*?)([.,]\d{2})$/.exec(text);
+  const match = CENTS.exec(text);
   if (match === null) return <>{text}</>;
   return (
     <>
