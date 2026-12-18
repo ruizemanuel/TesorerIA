@@ -7,7 +7,7 @@ import { Button } from "./ui";
 
 export function NetworkWarning() {
   const m = useMessages();
-  return <p className="rounded-[14px] border-2 border-owe bg-owe-tint p-3 text-[15px] font-bold text-owe">{m.network.warning}</p>;
+  return <p className="rounded-2xl border-2 border-owe bg-owe-tint p-3 text-[15px] font-bold text-owe">{m.network.warning}</p>;
 }
 
 export function AddressBox({ address }: { address: string }) {
@@ -28,7 +28,7 @@ export function AddressBox({ address }: { address: string }) {
       <NetworkWarning />
       {/* The QR is SVG this component generated from the address itself. */}
       <div className="mx-auto size-44 [&>svg]:size-full" aria-hidden="true" dangerouslySetInnerHTML={{ __html: svg }} />
-      <p className="narrow break-all rounded-[14px] bg-surface p-3 text-center text-[15px] font-semibold [font-variant-numeric:lining-nums_tabular-nums]">
+      <p className="narrow break-all rounded-2xl bg-surface p-3 text-center text-[15px] font-semibold [font-variant-numeric:lining-nums_tabular-nums]">
         {address}
       </p>
       <Button

@@ -35,7 +35,7 @@ export function CreateFundForm({ loggedIn, country, offered }: { loggedIn: boole
                 key={code}
                 href={`/crear?country=${code}`}
                 aria-current={code === country ? "page" : undefined}
-                className={`inline-flex min-h-11 flex-1 items-center justify-center rounded-[14px] border text-[15px] ${
+                className={`inline-flex min-h-11 flex-1 items-center justify-center rounded-full border text-[15px] ${
                   code === country ? "border-primary bg-tint font-bold text-primary" : "border-field-line text-ink hover:bg-tint/70"
                 }`}
               >

@@ -40,7 +40,7 @@ export function AccountPanel({
   return (
     <div className="grid gap-4">
       <p>{m.account.loggedInAs(userName)}</p>
-      <div className="grid gap-1 rounded-[14px] bg-surface p-4">
+      <div className="grid gap-1 rounded-2xl bg-surface p-4">
         {balances === null ? (
           <p className="text-muted">{failed ? m.account.readFailed : m.account.reading}</p>
         ) : (

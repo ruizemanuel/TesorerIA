@@ -11,7 +11,7 @@ export function NotFoundView({ m }: { m: Messages["notFound"] }) {
     <main className="mx-auto grid max-w-[560px] gap-4 p-4 pt-10">
       <Logo />
       <Card className="grid gap-4">
-        <h1 className="text-2xl font-bold [font-stretch:87%]">{m.title}</h1>
+        <h1 className="text-[26px] font-semibold [font-stretch:87%]">{m.title}</h1>
         <p className="text-muted">{m.body}</p>
         <ButtonLink href="/">{m.home}</ButtonLink>
       </Card>

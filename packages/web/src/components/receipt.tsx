@@ -12,7 +12,7 @@ export function receiptPanels(items: readonly TimelineItem[], now: Date, m: Mess
 export function Receipt({ item, now, m }: { item: TimelineItem; now: Date; m: Messages }) {
   const tx = item.action?.kind === "receipt" ? item.action.tx : undefined;
   return (
-    <div className="grid gap-3 rounded-[14px] bg-surface p-4">
+    <div className="grid gap-3 rounded-2xl bg-surface p-4">
       <p className="text-[15px] font-semibold [font-variant-numeric:lining-nums_tabular-nums]">{item.text}</p>
       {item.detail && <p className="text-sm">{item.detail}</p>}
       <p className="text-xs text-muted">{formatWhen(item.at, now, m)}</p>

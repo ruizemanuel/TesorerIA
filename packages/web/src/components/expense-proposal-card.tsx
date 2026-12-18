@@ -35,18 +35,18 @@ export function ExpenseProposalCard({
   const [error, setError] = useState("");
 
   if (part.state === "input-streaming") return null;
-  if (part.state === "output-error") return <p className="rounded-[14px] bg-surface p-3">{m.chat.badCard}</p>;
+  if (part.state === "output-error") return <p className="rounded-2xl bg-surface p-3">{m.chat.badCard}</p>;
   if (part.state === "output-available") {
     const status = part.output.status;
     return (
-      <p role="status" className="rounded-[14px] bg-tint p-3 font-semibold text-primary">
+      <p role="status" className="rounded-2xl bg-tint p-3 font-semibold text-primary">
         {status === "dismissed" ? m.chat.card.notLoaded : expenseOutcome(status, m)}
       </p>
     );
   }
   if (part.state !== "input-available") return null;
   const preview = proposalPreview(part.input, rules, m);
-  if (preview.amount === null) return <p className="rounded-[14px] bg-surface p-3">{m.chat.badCard}</p>;
+  if (preview.amount === null) return <p className="rounded-2xl bg-surface p-3">{m.chat.badCard}</p>;
   const units = preview.amount;
   const toolCallId = part.toolCallId;
   const input = part.input;
@@ -84,7 +84,7 @@ export function ExpenseProposalCard({
   }
 
   return (
-    <div className="grid gap-3 rounded-[14px] border border-line bg-surface p-3">
+    <div className="grid gap-3 rounded-2xl border border-line bg-surface p-3">
       <p className="font-bold">{m.fund.addExpense}</p>
       <dl className="grid gap-1 text-sm">
         <div>

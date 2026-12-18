@@ -74,7 +74,7 @@ export function Panel({
             <BackArrow />
           </button>
           {icon}
-          <h2 id="panel-title" className="text-lg font-bold [font-stretch:87%]">
+          <h2 id="panel-title" className="text-lg font-semibold [font-stretch:87%]">
             {title}
           </h2>
         </header>

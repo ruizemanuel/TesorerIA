@@ -94,14 +94,14 @@ export function ExpensePanel({
     >
       <fieldset className="grid gap-2">
         <legend className="mb-1 font-semibold">{m.expense.which}</legend>
-        <label className="flex min-h-11 items-center gap-3 rounded-[14px] bg-surface px-3">
+        <label className="flex min-h-11 items-center gap-3 rounded-2xl bg-surface px-3">
           <input type="radio" name="kind" value="agreed" checked={kind === "agreed"} onChange={() => setKind("agreed")} />{" "}
           {m.expense.agreed(agreedExpense)}
         </label>
-        <label className="flex min-h-11 items-center gap-3 rounded-[14px] bg-surface px-3">
+        <label className="flex min-h-11 items-center gap-3 rounded-2xl bg-surface px-3">
           <input type="radio" name="kind" value="other" checked={kind === "other"} onChange={() => setKind("other")} /> {m.expense.other}
         </label>
-        <label className="flex min-h-11 items-center gap-3 rounded-[14px] bg-surface px-3">
+        <label className="flex min-h-11 items-center gap-3 rounded-2xl bg-surface px-3">
           <input type="radio" name="kind" value="give-back" checked={kind === "give-back"} onChange={() => setKind("give-back")} />{" "}
           {m.expense.giveBack}
         </label>
@@ -117,7 +117,7 @@ export function ExpensePanel({
         <input className={FIELD} name="note" maxLength={MAX_NOTE_LENGTH} placeholder={fields.notePlaceholder} />
       </label>
       {message ? (
-        <p role="status" className="rounded-[14px] bg-tint p-3 font-semibold text-primary">
+        <p role="status" className="rounded-2xl bg-tint p-3 font-semibold text-primary">
           {message}
         </p>
       ) : twin !== null ? (

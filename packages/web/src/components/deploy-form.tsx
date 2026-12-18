@@ -46,7 +46,7 @@ export function DeployForm({ fundId, memberCount, chosenVotes }: { fundId: strin
       <label className="grid gap-1">
         <span className="font-semibold">{m.deploy.votesNeeded}</span>
         <select
-          className="min-h-12 rounded-[14px] border border-field-line bg-surface px-3"
+          className="min-h-12 rounded-2xl border border-field-line bg-surface px-3"
           value={votes}
           onChange={(event) => setVotes(Number(event.target.value))}
         >

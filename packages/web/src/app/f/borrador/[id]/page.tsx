@@ -31,7 +31,7 @@ export default async function DraftPage({ params }: { params: Promise<{ id: stri
           <Logo />
           <LanguageSwitch />
         </div>
-        <h1 className="text-2xl font-bold [font-stretch:87%]">{draft.name}</h1>
+        <h1 className="text-[26px] font-semibold [font-stretch:87%]">{draft.name}</h1>
         <Card className="grid gap-3">
           <CardTitle>{m.deploy.joined}</CardTitle>
           <ol className="grid">

@@ -76,7 +76,7 @@ export function ChatPanel({ fund, userName, rules }: { fund: string; userName: s
           <li className="grid gap-3">
             <div className="flex gap-2">
               <Avatar kind="agent" />
-              <p className="rounded-[14px] bg-surface p-3">{m.chat.greeting(firstName)}</p>
+              <p className="rounded-2xl bg-surface p-3">{m.chat.greeting(firstName)}</p>
             </div>
             <div className="flex flex-wrap gap-2">
               {m.chat.suggestions.map((suggestion) => (
@@ -89,7 +89,7 @@ export function ChatPanel({ fund, userName, rules }: { fund: string; userName: s
         )}
         {messages.filter((message) => message.role === "user" || isShownAnswer(message)).map((message) =>
           message.role === "user" ? (
-            <li key={message.id} className="ml-10 justify-self-end whitespace-pre-wrap rounded-[14px] bg-primary p-3 text-white">
+            <li key={message.id} className="ml-10 justify-self-end whitespace-pre-wrap rounded-2xl bg-primary p-3 text-white">
               {message.parts.map((part) => (part.type === "text" ? part.text : "")).join("")}
             </li>
           ) : (
@@ -99,7 +99,7 @@ export function ChatPanel({ fund, userName, rules }: { fund: string; userName: s
                 {message.parts.map((part, i) => {
                   if (part.type === "text" && part.text !== "") {
                     return (
-                      <p key={i} className="whitespace-pre-wrap rounded-[14px] bg-surface p-3">
+                      <p key={i} className="whitespace-pre-wrap rounded-2xl bg-surface p-3">
                         {part.text}
                       </p>
                     );
@@ -117,7 +117,7 @@ export function ChatPanel({ fund, userName, rules }: { fund: string; userName: s
                   }
                   return null;
                 })}
-                {isRefusal(message) && <p className="rounded-[14px] bg-surface p-3">{m.chat.refused}</p>}
+                {isRefusal(message) && <p className="rounded-2xl bg-surface p-3">{m.chat.refused}</p>}
               </div>
             </li>
           ),

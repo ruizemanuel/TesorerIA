@@ -8,7 +8,7 @@ function AgentPanelLoading() {
   return (
     <div role="status" aria-busy="true" aria-label={m.fund.loading} className="flex gap-2">
       <span className="size-8 flex-none rounded-full bg-line" />
-      <span className="h-12 flex-1 rounded-[14px] bg-line" />
+      <span className="h-12 flex-1 rounded-2xl bg-line" />
     </div>
   );
 }

@@ -4,7 +4,7 @@ import { useMessages } from "../../../lib/i18n/client";
 
 export default function Loading() {
   const m = useMessages();
-  const block = "rounded-[14px] bg-line";
+  const block = "rounded-2xl bg-line";
   return (
     <div
       className="mx-auto grid max-w-[560px] gap-3 p-4 lg:max-w-[1120px] lg:grid-cols-[380px_1fr] lg:items-start lg:gap-4 lg:p-7"

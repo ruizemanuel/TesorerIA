@@ -53,7 +53,7 @@ export default async function EnterPage({ searchParams }: Search) {
         <LanguageSwitch />
       </div>
       <Card className="grid gap-4">
-        <h1 className="text-2xl font-bold [font-stretch:87%]">{m.login.title}</h1>
+        <h1 className="text-[26px] font-semibold [font-stretch:87%]">{m.login.title}</h1>
         <p className="text-muted">{m.login.lead}</p>
         <LoginButton next={target} />
       </Card>

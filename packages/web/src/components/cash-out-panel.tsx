@@ -18,7 +18,7 @@ import { useRefresh } from "./refresh-provider";
 import { Button, ButtonLink, FIELD } from "./ui";
 
 const LOOK_EVERY_MS = 10_000;
-const ADDRESS = "narrow break-all rounded-[14px] bg-surface p-3 text-center text-[15px] font-semibold [font-variant-numeric:lining-nums_tabular-nums]";
+const ADDRESS = "narrow break-all rounded-2xl bg-surface p-3 text-center text-[15px] font-semibold [font-variant-numeric:lining-nums_tabular-nums]";
 
 export function CashOutPanel({
   fund,
@@ -96,7 +96,7 @@ export function CashOutPanel({
   return (
     <div className="grid gap-4">
       {passed !== null && (
-        <p role="status" className="rounded-[14px] bg-surface p-4 font-semibold">
+        <p role="status" className="rounded-2xl bg-surface p-4 font-semibold">
           {m.cashOut.passed(<span className="money">{formatMoney(passed, m)}</span>, m.country.ripioApp)}
         </p>
       )}
@@ -149,7 +149,7 @@ export function CashOutPanel({
         </div>
       )}
 
-      <div className="grid gap-3 rounded-[14px] bg-surface p-4">
+      <div className="grid gap-3 rounded-2xl bg-surface p-4">
         {onItsWay ? (
           !sentNow && <p className="font-semibold">{m.cashOut.onItsWay}</p>
         ) : fresh === null ? (

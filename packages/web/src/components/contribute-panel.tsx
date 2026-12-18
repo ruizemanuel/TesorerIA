@@ -171,7 +171,7 @@ export function ContributePanel({
   return (
     <div className="grid gap-4">
       {tokens.length > 1 && (
-        <div className="grid grid-cols-2 gap-1 rounded-[14px] bg-tint p-1" role="tablist">
+        <div className="grid grid-cols-2 gap-1 rounded-2xl bg-tint p-1" role="tablist">
           {tokens.map((token) => (
             <button
               key={token}
@@ -212,7 +212,7 @@ export function ContributePanel({
 
         <AddressBox address={account} />
 
-        <div className="grid gap-2 rounded-[14px] bg-surface p-2">
+        <div className="grid gap-2 rounded-2xl bg-surface p-2">
           {onItsWay ? (
             !sentNow && <p className="p-2 font-semibold">{m.contribute.onItsWay}</p>
           ) : held === null ? (

@@ -13,7 +13,7 @@ export function HomeRules({ view, m, fundCountry }: { view: FundView; m: Message
   );
   return (
     <Card className="grid gap-2">
-      <h2 className="text-lg font-bold [font-stretch:87%]">{r.title}</h2>
+      <h2 className="text-lg font-semibold [font-stretch:87%]">{r.title}</h2>
       <p>{r.alone(view.agreedExpense, <span className="money">{moneyFor(COUNTRIES[fundCountry], m)(view.weeklyCap)}</span>)}</p>
       {/* FundView has no member count: the week's list has a row per member. */}
       <p>{r.vote(view.name, view.votesRequired, view.rows.length)}</p>

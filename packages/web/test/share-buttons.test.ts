@@ -54,9 +54,9 @@ describe("SummaryPanel: a week's summary and the two ways to send it", () => {
 
   it("has WhatsApp as its one primary button", () => {
     const markup = panel("es", true);
-    // The primary variant's classes carry "bg-primary px-4 text-white"; the secondary's, "bg-tint".
-    expect(markup.match(/ bg-primary px-4 text-white/g)).toHaveLength(1);
-    expect(/<a class="[^"]* bg-primary px-4 text-white/.test(markup)).toBe(true);
+    // The primary variant's classes carry "bg-primary px-5 text-white"; the secondary's, "bg-tint".
+    expect(markup.match(/ bg-primary px-5 text-white/g)).toHaveLength(1);
+    expect(/<a class="[^"]* bg-primary px-5 text-white/.test(markup)).toBe(true);
   });
 
   it("shows the text alone in the public view: nobody to send it to", () => {

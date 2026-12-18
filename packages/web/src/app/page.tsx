@@ -52,7 +52,7 @@ export default async function Home() {
         </div>
         <div className="grid items-start gap-6 lg:grid-cols-2 lg:gap-10">
           <div className="grid gap-5">
-            <h1 className="narrow text-[44px] font-bold leading-[1.05] lg:text-[56px]">{m.home.title}</h1>
+            <h1 className="text-[42px] font-semibold leading-[1.05] tracking-[-0.04em] lg:text-[60px]">{m.home.title}</h1>
             <p className="max-w-[46ch] text-[17px] text-muted">{m.home.lead}</p>
             <div className="grid max-w-[420px] grid-cols-2 gap-2">
               <ButtonLink href="/crear">{m.home.create}</ButtonLink>
@@ -81,7 +81,7 @@ export default async function Home() {
         </div>
       </div>
       <Card className="grid gap-3">
-        <h2 className="text-lg font-bold [font-stretch:87%]">{m.home.howItWorks}</h2>
+        <h2 className="text-lg font-semibold">{m.home.howItWorks}</h2>
         <ol className="grid gap-2">
           {m.home.steps(m.country.currency.dollar !== null).map((step, i) => (
             <li key={step} className="flex gap-3">

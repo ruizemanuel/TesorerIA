@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { countUpStart } from "../lib/count-up";
 import { WARS_UNIT, formatMoney } from "../lib/format";
 import { useMessages } from "../lib/i18n/client";
+import { BigAmount } from "./ui";
 
 export function CountUp({ from, to }: { from: bigint; to: bigint }) {
   const m = useMessages();
@@ -31,5 +32,5 @@ export function CountUp({ from, to }: { from: bigint; to: bigint }) {
     frame = requestAnimationFrame(step);
     return () => cancelAnimationFrame(frame);
   }, [from, to]);
-  return <>{formatMoney(value, m)}</>;
+  return <BigAmount text={formatMoney(value, m)} />;
 }

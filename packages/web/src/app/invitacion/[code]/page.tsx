@@ -44,7 +44,7 @@ export default async function InvitePage({ params }: { params: Promise<{ code: s
           <LanguageSwitch />
         </div>
         <Card className="grid gap-4">
-          <h1 className="text-2xl font-bold [font-stretch:87%]">{m.invitation.title(draft.creatorName, <em>{draft.name}</em>)}</h1>
+          <h1 className="text-[26px] font-semibold [font-stretch:87%]">{m.invitation.title(draft.creatorName, <em>{draft.name}</em>)}</h1>
           <p>
             {m.invitation.rules(
               <Money units={draft.weeklyFee} speech={m} />,

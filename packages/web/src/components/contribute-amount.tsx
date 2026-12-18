@@ -34,7 +34,7 @@ export function ContributeAmount({
   const id = useId();
   const unit = unitOf(token, speech);
   return (
-    <div className="grid gap-1.5 rounded-[14px] bg-bg p-4 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary">
+    <div className="grid gap-1.5 rounded-2xl bg-bg p-4 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary">
       <div className="flex flex-wrap items-baseline justify-between gap-x-2 text-[13px] text-muted">
         <label htmlFor={`${id}-amount`} className="font-semibold">
           {label}

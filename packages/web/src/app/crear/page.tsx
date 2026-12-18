@@ -37,7 +37,7 @@ export default async function CreatePage({ searchParams }: { searchParams: Searc
           <LanguageSwitch />
         </div>
         <Card className="grid gap-4">
-          <h1 className="text-2xl font-bold [font-stretch:87%]">{m.create.title}</h1>
+          <h1 className="text-[26px] font-semibold [font-stretch:87%]">{m.create.title}</h1>
           <p className="text-muted">{m.create.lead}</p>
           <CreateFundForm loggedIn={user !== null} country={country} offered={offeredNow()} />
         </Card>
