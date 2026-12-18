@@ -10,6 +10,10 @@ function sameAddress(a: string | null | undefined, b: string): boolean {
   return a != null && isAddress(a, { strict: false }) && isAddress(b, { strict: false }) && isAddressEqual(a, b);
 }
 
+export function paidRecently(week: bigint, lastPaidWeek: bigint | null): boolean {
+  return lastPaidWeek !== null && lastPaidWeek + 1n >= week;
+}
+
 function fundHref(fund: FundRow): string {
   return fund.status === "live" && fund.address !== null ? `/f/${fund.address}` : `/f/borrador/${fund.id}`;
 }

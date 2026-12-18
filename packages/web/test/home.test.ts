@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { getAddress } from "viem";
 import { describe, expect, it } from "vitest";
 import { HomeJudges } from "../src/components/home-judges";
-import { type YourFund, fundTag, homeTarget, yourFunds } from "../src/lib/home";
+import { type YourFund, fundTag, homeTarget, paidRecently, yourFunds } from "../src/lib/home";
 import { type Messages, messagesFor } from "../src/lib/i18n/messages";
 import { en, es } from "./support/messages";
 
@@ -152,5 +152,15 @@ describe("the portada's steps for the visitor's country", () => {
     expect([hasDollar(messagesFor("es", "AR")), hasDollar(messagesFor("en", "AR"))]).toEqual([true, true]);
     expect([hasDollar(messagesFor("es", "MX")), hasDollar(messagesFor("en", "MX"))]).toEqual([false, false]);
     expect(messagesFor("es", "AR").home.steps(hasDollar(messagesFor("es", "AR"))).join(" ")).toContain("USDT");
+  });
+});
+
+describe("paidRecently: whether the portada shows the live fund", () => {
+  it("shows it when someone paid this week or the last", () => {
+    expect([paidRecently(5n, 5n), paidRecently(5n, 4n), paidRecently(0n, 0n)]).toEqual([true, true, true]);
+  });
+
+  it("hides it two weeks after the last payment, and for a fund nobody paid into", () => {
+    expect([paidRecently(5n, 3n), paidRecently(5n, null)]).toEqual([false, false]);
   });
 });

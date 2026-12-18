@@ -50,7 +50,7 @@ export default async function Home() {
           <Logo />
           <LanguageSwitch />
         </div>
-        <HomeHero m={m} live={real === null ? null : { view: real.view, country: real.country }} />
+        <HomeHero m={m} real={real === null ? null : { view: real.view, country: real.country, lastPaidWeek: real.lastPaidWeek }} />
       </div>
       <section className="grid gap-8 border-t border-line pt-10 lg:pt-14">
         <h2 className="text-[40px] font-extrabold leading-none tracking-[-0.02em] [font-stretch:75%] lg:text-[56px]">{m.home.howItWorks}</h2>
