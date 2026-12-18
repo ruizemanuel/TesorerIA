@@ -17,6 +17,7 @@ export function isCountryCode(value: unknown): value is CountryCode {
  */
 export const PAGE_COUNTRY_HEADER = "x-page-country";
 
+/** In English the mark is the currency's code, since there "$" would read as dollars. */
 export type MoneyStyle = { mark: string; space: boolean; thousands: "." | ","; decimal: "," | "."; percentSpace: boolean };
 
 export type CountryWords = {

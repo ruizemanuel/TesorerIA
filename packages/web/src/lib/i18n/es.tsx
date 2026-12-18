@@ -351,6 +351,7 @@ export const es = {
     share: (amount: ReactNode) => <>Si se cerrara hoy, te tocan {amount}.</>,
     contribute: "Aportar",
     addExpense: "Cargar gasto",
+    /** Not "sin aportar": the agent's reimbursements land there too, and those are the member's to keep. */
     inYourAccount: (amounts: ReactNode) => <>En tu cuenta tenés {amounts}.</>,
     and: "y",
     /** It opens the panel of the same name. */
