@@ -55,9 +55,9 @@ export function WeekRows({
   return (
     <ol className="mt-2">
       {view.rows.map((row) => (
-        <li key={row.member} className="flex items-center gap-3 border-t border-line py-2.5">
+        <li key={row.member} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line py-2.5">
           <span className="money w-6 text-xl font-bold text-num [font-stretch:75%]">{row.position}</span>
-          <span className="flex-1 text-[15px] font-semibold">
+          <span className="min-w-20 flex-[1_1_0%] break-words text-[15px] font-semibold">
             <span className={row.isMe ? "marked" : undefined}>
               {row.name}
               {row.isMe ? m.common.you : ""}
@@ -72,7 +72,7 @@ export function WeekRows({
               ✓
             </span>
           ) : (
-            <span className="money text-[13px] font-semibold text-owe">{m.week.owes(money(row.owed))}</span>
+            <span className="ml-auto text-right text-[13px] font-semibold lining-nums tabular-nums text-owe">{m.week.owes(money(row.owed))}</span>
           )}
         </li>
       ))}

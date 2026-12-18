@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { type Address, getAddress } from "viem";
 import { describe, expect, it } from "vitest";
 import { WeekList } from "../src/components/week-list";
-import { ProgressBar, WeekProgress } from "../src/components/week-progress";
+import { ProgressBar, WeekProgress, WeekRows } from "../src/components/week-progress";
 import { WARS_UNIT } from "../src/lib/format";
 import { countPaid, type FundView, type MemberRow } from "../src/lib/fund-view";
 import { es } from "./support/messages";
@@ -107,5 +107,16 @@ describe("WeekList: the title, the dues, the sentence and the rows", () => {
     const at = ["Esta semana", "Cuota semanal de", "Pagaron la cuota 5 de 8.", "Miembro 1"].map((text) => html.indexOf(text));
     expect(at.every((index) => index >= 0)).toBe(true);
     expect(at).toEqual([...at].sort((a, b) => a - b));
+  });
+});
+
+describe("WeekRows: one row a member", () => {
+  it("drops what a member owes below the name when the row is too narrow, so a phone never scrolls sideways", () => {
+    const html = renderToStaticMarkup(createElement(WeekRows, { view: view(FIVE_OF_EIGHT), m: es, fundCountry: "AR" }));
+    expect(html).toMatch(/<li class="[^"]*\bflex-wrap\b/);
+    const owes = html.match(/<span class="([^"]*)">falta pagar/)?.[1] ?? "";
+    expect(owes.split(" ")).toEqual(expect.arrayContaining(["ml-auto", "text-right", "tabular-nums"]));
+    expect(owes).not.toMatch(/\bmoney\b/);
+    expect(html).toMatch(/<span class="[^"]*\bbreak-words\b[^"]*"><span>Miembro 1</);
   });
 });
