@@ -349,6 +349,8 @@ export const en: Dictionary = {
     dues: (amount: string) => `Weekly dues: ${amount}`,
     owes: (amount: string) => `${amount} left to pay`,
     paid: "paid",
+    paidCount: (paid: number, members: number) =>
+      paid === 0 ? "Nobody has paid yet." : paid === members ? "Everyone has paid." : paid === 1 ? `1 of ${members} has paid.` : `${paid} of ${members} have paid.`,
   },
   rules: {
     title: "The rules",

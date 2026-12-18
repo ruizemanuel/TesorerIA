@@ -359,6 +359,8 @@ export const pt: Dictionary = {
     dues: (amount: string) => `Cota semanal de ${amount}`,
     owes: (amount: string) => `falta pagar ${amount}`,
     paid: "pagou",
+    paidCount: (paid: number, members: number) =>
+      paid === 0 ? "Ninguém pagou a cota ainda." : paid === members ? "Todos já pagaram." : paid === 1 ? `1 de ${members} pagou a cota.` : `${paid} de ${members} pagaram a cota.`,
   },
   rules: {
     title: "As regras",

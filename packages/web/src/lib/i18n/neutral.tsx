@@ -344,6 +344,8 @@ export const neutral: Dictionary = {
     dues: (amount: string) => `Cuota semanal de ${amount}`,
     owes: (amount: string) => `falta pagar ${amount}`,
     paid: "pagó",
+    paidCount: (paid: number, members: number) =>
+      paid === 0 ? "Todavía nadie pagó la cuota." : paid === members ? "Ya pagaron todos." : paid === 1 ? `Pagó la cuota 1 de ${members}.` : `Pagaron la cuota ${paid} de ${members}.`,
   },
   rules: {
     title: "Las reglas",
