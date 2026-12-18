@@ -38,6 +38,10 @@ export type FundView = {
   me: { owed: bigint; ahead: bigint; share: bigint } | null;
 };
 
+export function countPaid(rows: readonly MemberRow[]): number {
+  return rows.filter((row) => row.owed === 0n).length;
+}
+
 /**
  * Paid ahead under this part of a weekly fee (1 %) isn't said: it's what's left of the margin Aportar adds to USDT
  * (USDT_MARGIN_BPS, 0,3 %) after its conversion, and its cents, not money put in ahead.
