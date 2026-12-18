@@ -81,4 +81,9 @@ describe("CreateFundForm", () => {
     expect(render("AR", ["AR", "MX", "BR"], "es")).not.toContain("country=CO");
     expect(render("CO", ["CO"], "es")).not.toContain("¿De dónde es el grupo?");
   });
+
+  it("puts the countries two by two on a phone, so a bold Argentina never touches its border", () => {
+    const nav = render("AR", ["AR", "MX", "BR", "CO"]).match(/<nav[^>]*class="([^"]*)"/)?.[1] ?? "";
+    expect(nav.split(" ")).toEqual(expect.arrayContaining(["grid", "grid-cols-2", "sm:flex"]));
+  });
 });

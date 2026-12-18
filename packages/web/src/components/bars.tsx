@@ -11,7 +11,7 @@ function AccountLink({ address, userName, m }: { address: string; userName: stri
 export function FundNameRow({ fundName, address, userName, m }: { fundName: string; address: string; userName?: string; m: Messages }) {
   return (
     <div className="flex min-h-11 items-center justify-between">
-      <h1 className="text-sm font-bold text-primary [font-stretch:87%]">{fundName}</h1>
+      <h1 className="text-sm font-semibold text-primary [font-stretch:87%]">{fundName}</h1>
       {/* The circle is 32 px inside a 44 px touch target: pull it out so the circle sits on the 16 px margin. */}
       {userName && (
         <div className="-mr-1.5">
@@ -40,7 +40,7 @@ export function TopBar({ fundName, address, userName, m }: { fundName: string; a
           <Logo />
         </Link>
         <div className="flex items-center gap-3">
-          <h1 className="text-sm font-bold text-primary [font-stretch:87%]">{fundName}</h1>
+          <h1 className="text-sm font-semibold text-primary [font-stretch:87%]">{fundName}</h1>
           {userName && <AccountLink address={address} userName={userName} m={m} />}
         </div>
       </div>

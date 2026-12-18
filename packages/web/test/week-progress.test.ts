@@ -76,6 +76,13 @@ describe("ProgressBar: one segment a member, or one fraction for a big group", (
     expect(html).toContain("width:40%");
   });
 
+  it("draws segments up to 12 members and one continuous bar from 13", () => {
+    expect(segments(bar(3, 12))).toHaveLength(12);
+    const thirteen = bar(3, 13);
+    expect(segments(thirteen)).toHaveLength(0);
+    expect(thirteen).toContain("width:");
+  });
+
   it("draws nothing for a fund without members", () => {
     expect(bar(0, 0)).toBe("");
   });

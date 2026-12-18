@@ -28,7 +28,7 @@ export function CreateFundForm({ loggedIn, country, offered }: { loggedIn: boole
           <span id={countryLabel} className="font-semibold">
             {m.create.country}
           </span>
-          <nav aria-labelledby={countryLabel} className="flex gap-2">
+          <nav aria-labelledby={countryLabel} className="grid grid-cols-2 gap-2 sm:flex">
             {offered.map((code) => (
               // A plain link: the server builds the page again in that country.
               <a
