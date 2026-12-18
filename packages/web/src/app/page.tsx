@@ -3,11 +3,11 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { getAddress } from "viem";
+import { HomeHero } from "../components/home-hero";
 import { HomeJudges } from "../components/home-judges";
 import { HomeRules } from "../components/home-rules";
 import { LanguageSwitch } from "../components/language-switch";
-import { ButtonLink, Card, Logo } from "../components/ui";
-import { WeekList } from "../components/week-list";
+import { Logo } from "../components/ui";
 import { currentUser } from "../lib/current-user";
 import { getDb } from "../lib/db/client";
 import { env } from "../lib/env";
@@ -44,53 +44,27 @@ export default async function Home() {
   const real = publicFund ? await liveFund(publicFund) : null;
 
   return (
-    <main className="mx-auto grid max-w-[560px] gap-8 p-4 pt-8 lg:max-w-[1120px] lg:p-7 lg:pt-12">
-      <div className="grid gap-5">
+    <main className="mx-auto grid max-w-[560px] gap-12 p-4 pt-8 lg:max-w-[1240px] lg:gap-16 lg:p-7 lg:pt-10">
+      <div className="grid gap-8 lg:gap-14">
         <div className="flex items-center justify-between">
           <Logo />
           <LanguageSwitch />
         </div>
-        <div className="grid items-start gap-6 lg:grid-cols-2 lg:gap-10">
-          <div className="grid gap-5">
-            <h1 className="text-[42px] font-semibold leading-[1.05] tracking-[-0.04em] lg:text-[60px]">{m.home.title}</h1>
-            <p className="max-w-[46ch] text-[17px] text-muted">{m.home.lead}</p>
-            <div className="grid max-w-[420px] grid-cols-2 gap-2">
-              <ButtonLink href="/crear">{m.home.create}</ButtonLink>
-              {real ? (
-                <ButtonLink href={`/f/${real.view.address}/publico`} variant="secondary">
-                  {m.home.seeReal}
-                </ButtonLink>
-              ) : (
-                <ButtonLink href="/entrar" variant="secondary">
-                  {m.home.logIn}
-                </ButtonLink>
-              )}
-            </div>
-            {real && (
-              <ButtonLink href="/entrar" variant="link" className="justify-self-start">
-                {m.home.haveFund}
-              </ButtonLink>
-            )}
-          </div>
-          {real && (
-            <div className="grid gap-2">
-              <p className="text-sm text-muted">{m.home.live(<span className="font-semibold text-ink">{real.view.name}</span>)}</p>
-              <WeekList view={real.view} m={m} fundCountry={real.country} />
-            </div>
-          )}
-        </div>
+        <HomeHero m={m} live={real === null ? null : { view: real.view, country: real.country }} />
       </div>
-      <Card className="grid gap-3">
-        <h2 className="text-lg font-semibold">{m.home.howItWorks}</h2>
-        <ol className="grid gap-2">
+      <section className="grid gap-8 border-t border-line pt-10 lg:pt-14">
+        <h2 className="text-[40px] font-extrabold leading-none tracking-[-0.02em] [font-stretch:75%] lg:text-[56px]">{m.home.howItWorks}</h2>
+        <ol className="grid gap-6 lg:grid-cols-3 lg:gap-10">
           {m.home.steps(m.country.currency.dollar !== null).map((step, i) => (
-            <li key={step} className="flex gap-3">
-              <span className="w-6 text-xl font-bold text-num [font-stretch:75%]">{i + 1}</span>
-              <span>{step}</span>
+            <li key={step} className="flex gap-4 lg:grid lg:gap-3">
+              <span className="w-7 flex-none text-[40px] font-extrabold leading-none text-primary [font-stretch:75%] lg:w-auto lg:text-[72px]">
+                {i + 1}
+              </span>
+              <span className="text-[17px]">{step}</span>
             </li>
           ))}
         </ol>
-      </Card>
+      </section>
       {real && <HomeRules view={real.view} m={m} fundCountry={real.country} />}
       <HomeJudges m={m} />
     </main>

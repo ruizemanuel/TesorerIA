@@ -53,6 +53,12 @@ describe("HomeRules: the portada's card with the real fund's own numbers", () =>
     expect(html).toContain("Si te vas, el grupo vota tu salida");
   });
 
+  it("sits on the page as a section ruled off by a thin line, not in a card", () => {
+    const html = renderToStaticMarkup(createElement(HomeRules, { view: view(), m: es, fundCountry: "AR" }));
+    expect(html).toMatch(/^<section class="[^"]*\bborder-t\b/);
+    expect(html).not.toContain("rounded-3xl");
+  });
+
   it("links the fund's own contract, not the FundFactory", () => {
     const html = renderToStaticMarkup(createElement(HomeRules, { view: view(), m: es, fundCountry: "AR" }));
     expect(html).toContain(`href="https://celo.blockscout.com/address/${FUND}"`);
