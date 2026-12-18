@@ -13,7 +13,7 @@ Built for the [Agents on Open Rails](https://www.loops.house/agents-on-open-rail
 - **The old address:** `tesoreriaia.vercel.app`, the app's first address, redirects to `tesoreria.finance`.
 
 <p>
-  <img src="docs/screenshots/home.png" alt="The home page in English, with the real group's week live and its members shown as Member 1 to 8" width="49%">
+  <img src="docs/screenshots/home.png" alt="The home page in English: the title, a link to create a fund, another to see the real one, and how it works" width="49%">
   <img src="docs/screenshots/real-fund.png" alt="The real group's fund, read-only: ARS 105.10 in the fund, all eight members paid up, and the agent's activity" width="49%">
 </p>
 <p>
@@ -132,7 +132,7 @@ Its settings (the production values live in Vercel, never in the repo; see [`pac
 | `AGENT_PRIVATE_KEY` | The agent's key. |
 | `AGENT_SEND` | `on` lets the agent send transactions; `off` by default. |
 | `HEARTBEAT_SECRET` | Shared with the heartbeat's callers: the Cloudflare Worker (a Worker secret) and GitHub Actions (a repository secret, with `HEARTBEAT_URL` as a repository variable). |
-| `PUBLIC_FUND` | Optional: the fund the home page shows, if its group turned its public view on. |
+| `PUBLIC_FUND` | Optional: a fund whose group turned its public view on. The home page links to it, and shows its week live beside the title while someone paid into it in the contract's current or previous week, and it isn't closed. |
 | `CHAT_MODEL` | The chat's model on the Vercel AI Gateway (`anthropic/claude-sonnet-5.5`). Without it there is no chat. `mock` is the end-to-end test's scripted model, on the fork only. |
 | `CHAT_MEMBER_DAILY_LIMIT`, `CHAT_DAILY_LIMIT` | The chat's messages in 24 hours: per member (30 by default) and among everyone (150). |
 | `CREATE_FUND_DAILY_LIMIT` | The new `createFund`s the paymaster signs in 24 hours among everyone (10 by default). Raise it when many people will create a fund at once. |
