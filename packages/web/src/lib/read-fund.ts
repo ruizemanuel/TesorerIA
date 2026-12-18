@@ -23,7 +23,7 @@ import { env } from "./env";
 import { MAX_MEMBERS, memberFundAbi } from "./fund-abi";
 import { readBalance } from "./fund-balance";
 import { countryCodeOf } from "./fund-country";
-import { type FundView, buildFundView } from "./fund-view";
+import { type FundView, buildFundView, lastPaidWeek } from "./fund-view";
 import { giveBackTransactions, proposalsIn } from "./give-backs";
 import { completeHistory } from "./history";
 import type { Locale } from "./i18n/locales";
@@ -54,6 +54,7 @@ export type FundScreen = {
    * give-backs are payments.
    */
   giveBackMax: bigint | null;
+  lastPaidWeek: bigint | null;
 };
 
 export { HistoryGapError, checkHistory, completeHistory } from "./history";
@@ -161,6 +162,7 @@ export async function loadFundScreen(
 
   // Version 2 has no conversion loss: its contract credits what each conversion got.
   const loss: ConversionLoss = snapshot.version === 1 ? conversionLoss(events) : { byMember: new Map(), byConversion: new Map() };
+  const paid = weeklyPaid({ fund: snapshot, events, weekOf, giveBacks });
   const view = buildFundView({
     snapshot,
     name: fund.name,
@@ -168,7 +170,7 @@ export async function loadFundScreen(
     balance,
     weeklyFee: fund.weeklyFee,
     joined,
-    paid: weeklyPaid({ fund: snapshot, events, weekOf, giveBacks }),
+    paid,
     names,
     viewer: publicView ? null : (viewer?.account ?? null),
     m,
@@ -226,6 +228,7 @@ export async function loadFundScreen(
     cashOutOnItsWay,
     proposalsLeft: member === null || seat < 0 ? null : (proposalQuota(snapshot, events, member)?.left ?? null),
     giveBackMax: seat < 0 ? null : (snapshot.contributed[seat] ?? null),
+    lastPaidWeek: lastPaidWeek(paid),
   };
 }
 

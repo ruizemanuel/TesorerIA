@@ -1,6 +1,6 @@
 import { type Address, getAddress } from "viem";
 import { describe, expect, it } from "vitest";
-import { buildFundView } from "../src/lib/fund-view";
+import { buildFundView, lastPaidWeek } from "../src/lib/fund-view";
 import { ANA, BETO, CARO, USDT_UNIT, WARS, snapshot, weeks } from "./support/fixtures";
 import { en, es } from "./support/messages";
 
@@ -132,5 +132,19 @@ describe("buildFundView", () => {
   it("says what's left of the week's cap, never below zero", () => {
     expect(view({ spentThisWeek: 45_000n * WARS }).leftThisWeek).toBe(15_000n * WARS);
     expect(view({ spentThisWeek: 70_000n * WARS, weeklyCap: 60_000n * WARS }).leftThisWeek).toBe(0n);
+  });
+});
+
+describe("lastPaidWeek: the last week anyone paid into the fund", () => {
+  it("finds the last week anyone paid in, across members", () => {
+    expect(lastPaidWeek(weeks([[ANA, 1n, FEE], [ANA, 3n, FEE], [BETO, 2n, FEE]]))).toBe(3n);
+  });
+
+  it("is null for a fund nobody paid into", () => {
+    expect(lastPaidWeek(new Map())).toBeNull();
+  });
+
+  it("skips weeks a give-back left at zero or below", () => {
+    expect(lastPaidWeek(weeks([[ANA, 2n, FEE], [ANA, 3n, FEE], [ANA, 3n, -FEE], [CARO, 4n, -FEE]]))).toBe(2n);
   });
 });

@@ -96,6 +96,7 @@ function screen(): FundScreen {
     cashOutOnItsWay: false,
     proposalsLeft: null,
     giveBackMax: null,
+    lastPaidWeek: null,
   };
 }
 

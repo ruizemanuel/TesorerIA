@@ -128,7 +128,7 @@ function screenIn(m: Messages): FundScreen {
     viewer: ANA,
     m,
   });
-  return { fundId, block: BLOCK, country: m.country.code, view, timeline: [], viewerIsMember: true, publicView: false, contributionOnItsWay: false, cashOutOnItsWay: false, weekSummaries: [], invite: null, proposalsLeft: null, giveBackMax: null };
+  return { fundId, block: BLOCK, country: m.country.code, view, timeline: [], viewerIsMember: true, publicView: false, contributionOnItsWay: false, cashOutOnItsWay: false, weekSummaries: [], invite: null, proposalsLeft: null, giveBackMax: null, lastPaidWeek: null };
 }
 
 afterEach(() => {
