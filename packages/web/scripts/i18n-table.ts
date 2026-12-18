@@ -172,6 +172,7 @@ const ARGS: Record<string, (k: Kit) => Case[]> = {
   "fund.inYourAccount": ({ m, bold, pesos, usdt }) => [call(createElement(Fragment, null, bold(pesos(1_016.1)), ` ${m.fund.and} `, bold(usdt(5))))],
   "week.dues": ({ pesos }) => [call(pesos(10_000))],
   "week.owes": ({ pesos }) => [call(pesos(10_000))],
+  "week.paidCount": () => [when("several", 5, 8), when("one", 1, 8), when("everyone", 8, 8), when("nobody", 0, 8)],
   "rules.text": ({ bold, pesos, expense }) => [call(bold(pesos(60_000)), expense, bold(pesos(45_000)), 5, 8)],
   "rules.fee": ({ m }) => [call(formatPercent(FEE_BPS, m))],
   "account.youHave": ({ bold, pesos }) => [call(bold(pesos(1_016.1)))],
