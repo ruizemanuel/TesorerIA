@@ -67,4 +67,10 @@ describe("HomeHero: the portada's title, its ways in and the live fund", () => {
     expect(html).toMatch(new RegExp(`href="/f/${FUND}/publico"[^>]*>Ver un fondo real<`));
     expect(html).toMatch(/href="\/entrar"[^>]*>Ya tengo un fondo: entrar</);
   });
+
+  it("leaves the card out for a closed fund, which nobody can pay into, even right after a payment", () => {
+    const html = renderToStaticMarkup(createElement(HomeHero, { m: es, real: { view: { ...view(), closed: true }, country: "AR", lastPaidWeek: 2n } }));
+    expect(html).not.toContain("en vivo");
+    expect(html).toContain(`href="/f/${FUND}/publico"`);
+  });
 });

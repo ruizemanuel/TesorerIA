@@ -12,7 +12,7 @@ export function HomeHero({
   m: Messages;
   real: { view: FundView; country: CountryCode; lastPaidWeek: bigint | null } | null;
 }) {
-  const card = real !== null && paidRecently(real.view.week, real.lastPaidWeek);
+  const card = real !== null && !real.view.closed && paidRecently(real.view.week, real.lastPaidWeek);
   return (
     <div className={`grid gap-8 ${card ? "lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-end lg:gap-14" : ""}`}>
       <div className="grid gap-6">
